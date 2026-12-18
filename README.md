@@ -24,3 +24,7 @@ Die V20-Skripte vereinheitlichen Zeitstempel vor der Umrechnung in Minuten und S
 Mit den unveränderten CSV-Dateien aus diesem Repository prüft `python check_regression.py` das archivierte V16-Replay, 50 Hybrid- und 60 Turbo-Szenarien in einem temporären Verzeichnis. V16 wird mit den gespeicherten Trades, der Equity und der Zusammenfassung verglichen. V20 prüft die Referenz, die Szenarien und die Kontorechnung. Der Test ersetzt keine Auswertung auf neuen Marktdaten.
 
 Für eigene V16-Läufe einen separaten Ausgabeordner verwenden. Die Referenzdateien in Demo_Lokal bleiben so erhalten. Für die separate Scalping-Studie werden zusätzlich pyarrow und externe Kursdateien benötigt.
+
+## Gold mit 100 EUR simulieren
+
+[GoldWF mit Walk-Forward, Kostenvergleich und Testbericht](GoldWF/README.md) startet mit `py -3.13 GoldWF/run.py --capital 100`. Die Simulation arbeitet nur mit den CSV-Dateien im Repository.
