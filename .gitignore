@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.nb[ci]
+.venv/
+.env
+V20/Results/
+*.ex5
