@@ -1,5 +1,9 @@
 # Ultima-Tradebot
 
+## Desktop-App starten
+
+Doppelklick auf **START_ULTIMA.bat** oder in PowerShell im Projektordner `py -3.13 .\ultima_gui.pyw`. Die [Anleitung und der 100-Euro-Vergleich](BotLab/README.md) erläutern die sechs Ansichten, die Unterschiede zwischen Signal-Replay und MT5-Test sowie die Grenzen des historischen SNOW5-Berichts. Die App simuliert ausschließlich.
+
 ## Aktueller Forschungsstand
 
 * [V20](V20/README_V20.txt) enthält den Python-Backtester für Hybrid und Turbo mit den historischen Brokerdaten im Stammordner. Die V16-Dateien bleiben für Vergleiche erhalten.

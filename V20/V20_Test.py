@@ -7,16 +7,20 @@ import Monster_Gold_FINAL as old
 from V18_Research import prepare, PERIODS, FLOOR,SLIP,MARGIN,SWAP,SYMS
 from V20_Engine import run20
 
-def main():
- p=argparse.ArgumentParser();p.add_argument('--data',type=Path,required=True);p.add_argument('--out',type=Path,default=Path('.'));a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
- c=json.loads(Path(__file__).with_name('V18_Boost_Test.json').read_text());grid,t,arr,sg,at,qu,spec,_=prepare(a.data)
- old.ROOT=a.data;g,sig0,stops,atr=old.prepare();h1=old.higher_tf(g,'1h',12);h4=old.higher_tf(g,'4h',48)
+def inputs(data):
+ c=json.loads(Path(__file__).with_name('V18_Boost_Test.json').read_text());grid,t,arr,sg,at,qu,spec,_=prepare(data)
+ old.ROOT=data;g,sig0,stops,atr=old.prepare();h1=old.higher_tf(g,'1h',12);h4=old.higher_tf(g,'4h',48)
  gap=((h4.ema50-h4.ema200).abs()/h4.atr).shift(1).reindex(h1.index.floor('4h')).to_numpy(float)
  pos=g.index.get_indexer(h1.index+pd.Timedelta(minutes=55));valid=(pos>=0)&(gap>=.5);pos=pos[valid];pos=pos[pos+1<len(g)];entry=g.index[pos+1];mask=(sig0[pos]!=0)&((entry-g.index[pos])==pd.Timedelta(minutes=5))&(entry.hour>=7)&(entry.hour<19);pos=pos[mask];entry=g.index[pos+1];ix=grid.get_indexer(entry);ok=ix>=0
  s=np.zeros(len(grid),np.int8);aa=np.zeros(len(grid));s[ix[ok]]=sig0[pos[ok]];aa[ix[ok]]=-stops[pos[ok]]
  sg=np.vstack([sg,s]);at=np.vstack([at,aa]);qu=np.vstack([qu,np.zeros_like(s)])
  for key,v in {'enabled':0,'risks':.01,'rrs':3.,'widths':1.,'holds':10080,'maps':0,'groups':0,'absolute':1,'trail_at':0.,'trail_gap':0.}.items():c[key].append(v)
  args=tuple(np.ascontiguousarray(arr[:,k,:]) for k in range(6))+(t,sg,at,qu,spec.point.to_numpy(),(spec.contract_size*spec.lot_step).to_numpy(),(spec.contract_size*spec.min_lot).to_numpy(),(spec.contract_size*spec.max_lot).to_numpy());params=[np.array(c[k]) for k in ('risks','rrs','widths','holds','maps','groups')]
+ return c,grid,arr,args,params
+
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--data',type=Path,required=True);p.add_argument('--out',type=Path,default=Path('.'));a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
+ c,grid,arr,args,params=inputs(a.data)
  rows=[];names=c['names']+['Legacy H1/H4 3R']
  def evaluate(name,period,cost,capital,enabled,boost=1.,threshold=10000.,cap=5.):
   lo,hi=map(grid.searchsorted,PERIODS[period]);last=np.array([np.flatnonzero(np.isfinite(arr[k,0,lo:hi]))[-1]+lo for k in range(len(SYMS))]);days=(grid[hi-1]-grid[lo]).total_seconds()/86400+1/1440
