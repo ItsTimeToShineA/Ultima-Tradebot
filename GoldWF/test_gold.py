@@ -50,3 +50,20 @@ class Execution(unittest.TestCase):
 
     def test_grid(self):
         self.assertEqual(len(set(CONFIGS)),96)
+
+    def test_fx_gap(self):
+        for d in (1,-1):
+            self.a[7,:]=0
+            self.a[7,0:4]=d
+            self.a[5,1:4]=np.nan
+            self.a[5,4]=2.
+            m,z=self.replay()
+            self.assertEqual(m['fx_exits'],1)
+            self.assertEqual(m['trades'],1)
+            self.assertEqual(z[0,1],1)
+            self.assertEqual(z[0,9],4)
+            self.assertAlmostEqual(m['end'],99.952)
+
+    def test_missing_fx_blocks_entry(self):
+        self.a[5,0]=np.nan
+        self.assertEqual(self.replay()[0]['trades'],0)

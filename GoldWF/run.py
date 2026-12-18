@@ -73,7 +73,7 @@ def simulate(a, spec, lo, hi, capital, config, stress, record):
     opened=np.zeros(2,np.int64)
     log=np.empty((2*(hi-lo) if record else 0,10))
     wins=loss=costs=0.
-    wide=count=good=reject=margin=adds=locked=gaps=0
+    fx_exits=wide=count=good=reject=margin=adds=locked=gaps=0
     direction=start=0
     added=False
     scale=1.5 if stress else 1.
@@ -85,12 +85,19 @@ def simulate(a, spec, lo, hi, capital, config, stress, record):
             lock=False
         op,h,l,c,spread,fx,atr,base,filt,event,day,t=a[:,i]
         spread*=scale
-        if n and not np.isfinite(fx):
-            raise ValueError('FX gap during position')
+        # A stale rate cannot fund a new trade. Liquidate existing legs at
+        # the first affected gold open, using the last known conversion only.
+        stale=not np.isfinite(fx) or fx<=0
+        if stale:
+            if not n: continue
+            fx=a[5,i-1]
+            if not np.isfinite(fx) or fx<=0:
+                raise ValueError('No valid prior conversion for open position')
+            fx_exits+=n
         signal=int(filt if reg else base)
         if exclude and event: signal=0
         # Flat at first open at or beyond deadline. Gaps get the available open.
-        expired=n>0 and (t-a[11,start]>=hold or t-a[11,i-1]>1 or i==hi-1)
+        expired=n>0 and (stale or t-a[11,start]>=hold or t-a[11,i-1]>1 or i==hi-1)
         if n and t-a[11,i-1]>1: gaps+=1
         mark=cash
         risk=used=0.
@@ -132,7 +139,7 @@ def simulate(a, spec, lo, hi, capital, config, stress, record):
             offset=spread if d<0 else 0.
             x=op+offset
             reason=0
-            if expired: reason=3
+            if expired: reason=4 if stale else 3
             elif d*((l if d>0 else h)+offset-sl[j])<=0:
                 x=min(x,sl[j]) if d>0 else max(x,sl[j])
                 reason=1
@@ -162,10 +169,10 @@ def simulate(a, spec, lo, hi, capital, config, stress, record):
         dd=max(dd,100*(1-equity/peak))
         if equity<=day0*.99: lock=True
     if n: raise ValueError('Open position at boundary')
-    return np.array([cash,dd,count,good,wins,loss,costs,reject,margin,adds,locked,gaps,wide]),log[:count]
+    return np.array([cash,dd,count,good,wins,loss,costs,reject,margin,adds,locked,gaps,wide,fx_exits]),log[:count]
 
 
-METRICS='end dd_pct trades wins gains losses costs_est below_minlot rejected_margin adds blocked_daily gaps wide'.split()
+METRICS='end dd_pct trades wins gains losses costs_est below_minlot rejected_margin adds blocked_daily gaps wide fx_exits'.split()
 
 def main(capital,out):
     if not np.isfinite(capital) or capital<=0: raise ValueError('Invalid capital')
