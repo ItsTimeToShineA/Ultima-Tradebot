@@ -18,3 +18,9 @@ py -3.13 -m venv .venv
 ```
 
 Die V20-Skripte vereinheitlichen Zeitstempel vor der Umrechnung in Minuten und Sekunden auf Nanosekunden. Die V18-Referenzprüfung mit den enthaltenen Daten erwartet 3.598,07 EUR. Dieser Wert dient dem Softwarevergleich. Die historischen Parameter wurden bereits anhand dieser Daten entwickelt. Es gibt keine Freigabe für Echtgeld.
+
+## Regressionstest
+
+Mit den unveränderten CSV-Dateien aus diesem Repository prüft `python check_regression.py` das archivierte V16-Replay, 50 Hybrid- und 60 Turbo-Szenarien in einem temporären Verzeichnis. V16 wird mit den gespeicherten Trades, der Equity und der Zusammenfassung verglichen. V20 prüft die Referenz, die Szenarien und die Kontorechnung. Der Test ersetzt keine Auswertung auf neuen Marktdaten.
+
+Für eigene V16-Läufe einen separaten Ausgabeordner verwenden. Die Referenzdateien in Demo_Lokal bleiben so erhalten. Für die separate Scalping-Studie werden zusätzlich pyarrow und externe Kursdateien benötigt.

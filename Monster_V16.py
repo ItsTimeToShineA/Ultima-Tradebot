@@ -50,6 +50,7 @@ def run(o,h,l,c,sp,fx,t,sig,atr,qual,point,step,minq,maxq,lo,hi,lastbar,en,rs,rp
     if total>vp:
      cut=.2*(total-vp);cash-=cut;vault+=cut;vp=total;bp=max(cash,bp-cut)
     losses[k]=losses[k]+1 if net<0 else 0
+    if count>=len(logs):raise ValueError("Trade log capacity exceeded")
     logs[count,0]=k;logs[count,1]=entry[k];logs[count,2]=j;logs[count,3]=s;logs[count,4]=q[k];logs[count,5]=ep[k];logs[count,6]=xp;logs[count,7]=risk[k];logs[count,8]=net;logs[count,9]=cash;logs[count,10]=vault;logs[count,11]=reason;count+=1
     side[k]=0;q[k]=0.;risk[k]=0.;lev[k]=0.;mtm[k]=0.
   equity=cash+mtm.sum();total=equity+vault;peak=max(peak,total);bp=max(bp,equity);dd=max(dd,100*(1-total/peak));bdd=max(bdd,100*(1-equity/bp));halt|=bdd>=12
@@ -57,13 +58,13 @@ def run(o,h,l,c,sp,fx,t,sig,atr,qual,point,step,minq,maxq,lo,hi,lastbar,en,rs,rp
  return cash,vault,dd,bdd,skips,halt,logs[:count],daily[:dn]
 def prepare(path,start="2025-09-01",end="2026-11-21"):
  b=pd.read_csv(path/'Snowball_Broker_Specs.csv',sep=';').set_index('symbol');eur,_=v15.load(path/'EURUSD.pro_M1_20250.csv');efx=eur.c.copy();efx.index+=pd.Timedelta(minutes=1)
- grid=pd.date_range(start,end,freq='min',inclusive='left');t=grid.asi8//60_000_000_000;data={};sig=np.zeros((5,len(grid)),np.int8);atr=np.zeros((5,len(grid)));qual=np.zeros((5,len(grid)),np.int8)
+ grid=pd.date_range(start,end,freq='min',inclusive='left');t=grid.as_unit('ns').asi8//60_000_000_000;data={};sig=np.zeros((5,len(grid)),np.int8);atr=np.zeros((5,len(grid)));qual=np.zeros((5,len(grid)),np.int8)
  for s in SYMS:
   d,_=v15.load(path/f'{s}.pro_M1_20250.csv');d['fx']=efx.reindex(d.index,method='ffill');
   if s=='USDJPY':d['fx']*=d.c.shift(1)
   d.dropna(inplace=True);d['prevsp']=d.sp.shift(1)+v13.MARKUP[s]/b.loc[s+'.pro','point'];d.dropna(inplace=True);data[s]=d
  for k,s,name,refine in [(2,'GOLD','revert_1_both',True),(3,'USDJPY','prey_0_long',True),(4,'US100','revert_1_long',False)]:
-  d=data[s];tt=d.index.asi8//60_000_000_000;c=d.c.to_numpy();h=d.h.to_numpy();l=d.l.to_numpy();ema=d.c.ewm(span=20,adjust=False).mean().to_numpy()
+  d=data[s];tt=d.index.as_unit('ns').asi8//60_000_000_000;c=d.c.to_numpy();h=d.h.to_numpy();l=d.l.to_numpy();ema=d.c.ewm(span=20,adjust=False).mean().to_numpy()
   for nm,ii,ss,aa in v15.signals(d):
    if nm!=name:continue
    for i,side,a in zip(ii,ss,aa):

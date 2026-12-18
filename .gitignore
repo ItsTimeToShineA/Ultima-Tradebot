@@ -5,3 +5,8 @@ __pycache__/
 .env
 V20/Results/
 *.ex5
+research/scalping/*.csv.gz
+Demo_Lokal_New/
+Research_Lokal/
+Risk_Lokal/
+Intelligence_Lokal/

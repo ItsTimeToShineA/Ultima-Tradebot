@@ -1,5 +1,5 @@
 ﻿#property strict
-#property version "2.001"
+#property version "2.002"
 #property description "SNOW5 R2 RESEARCH TESTER ONLY - module diagnostics and paired direction control"
 #include <Trade/Trade.mqh>
 #include "SNOW5_Signals.mqh"
@@ -267,17 +267,17 @@ void Enter(SnowSignal &s,datetime t)
    v=NormalizeDouble(MathFloor(MathMin(v,maxV)/step+1e-10)*step,8);
    if(v<minV||v>maxV){AuditEvent(t,k,d,"SKIP_MIN_LOT","rounded down",entry,sl,tp,v,friction,unit*v);return;}
    double after=eq-v*entryCost;
-   if(after<=0||risk+v*unit>MaxOpenRisk*after+1e-7||margin+v*unitMargin>.5*after+1e-7||nom+v*unitNom>7.5*after+1e-7){Skip(t,k,d,"PRE_CAP");return;}
+   if(after<=0||v*unit>frac*after+1e-7||risk+v*unit>MaxOpenRisk*after+1e-7||margin+v*unitMargin>.5*after+1e-7||nom+v*unitNom>7.5*after+1e-7){Skip(t,k,d,"PRE_CAP");return;}
    MqlTradeRequest req={};MqlTradeCheckResult chk={};MqlTradeResult res={};
    req.action=TRADE_ACTION_DEAL;req.symbol=sym;req.magic=MagicBase+k;req.volume=v;req.type=type;
-   req.price=entry;req.sl=sl;req.tp=tp;req.deviation=(ulong)SlippagePoints;req.comment="SNOW5 R1 K"+IntegerToString(k);
+   req.price=entry;req.sl=sl;req.tp=tp;req.deviation=(ulong)SlippagePoints;req.comment="SNOW5 R2 K"+IntegerToString(k);
    long filling=SymbolInfoInteger(sym,SYMBOL_FILLING_MODE);
    if((filling&SYMBOL_FILLING_FOK)!=0)req.type_filling=ORDER_FILLING_FOK;
    else if((filling&SYMBOL_FILLING_IOC)!=0)req.type_filling=ORDER_FILLING_IOC;
    else {Skip(t,k,d,"FILL_MODE");return;} // No RETURN/queued order risk.
    if(!OrderCheck(req,chk)||(chk.retcode!=0&&chk.retcode!=TRADE_RETCODE_DONE))
    {Skip(t,k,d,"ORDER_CHECK",IntegerToString(chk.retcode)+" "+chk.comment);return;}
-   if(chk.equity<=0||chk.margin>.5*chk.equity||risk+unit*v>MaxOpenRisk*chk.equity||nom+unitNom*v>7.5*chk.equity){Skip(t,k,d,"CHECK_CAP");return;}
+   if(chk.equity<=0||unit*v>frac*chk.equity+1e-7||chk.margin>.5*chk.equity||risk+unit*v>MaxOpenRisk*chk.equity||nom+unitNom*v>7.5*chk.equity){Skip(t,k,d,"CHECK_CAP");return;}
    // No repeat on failure or uncertain result; operator must reconcile before new entries.
    if(!CanAct())return;
    if(!OrderSend(req,res)||!Success(res.retcode))
@@ -299,13 +299,18 @@ void Enter(SnowSignal &s,datetime t)
    if(!SaveGV(Key(ticket,"r"),actualR)||!SaveGV(Key(ticket,"m"),0)||
       !SaveGV(Key(ticket,"seen"),(double)t))
    {Latch("Could not persist fill metadata");return;}
+   double filledVolume=PositionGetDouble(POSITION_VOLUME);
+   double filledRisk=StopRisk(sym,d,filledVolume,actualEP,actualSL);
+   double filledEquity=AccountInfoDouble(ACCOUNT_EQUITY);
+   bool singleOK=filledVolume>0 && filledEquity>0 && MathIsValidNumber(filledRisk) &&
+                 filledRisk<DBL_MAX && filledRisk<=frac*filledEquity+1e-7;
    double pr,pn;int pc;
    bool verified=Exposure(pr,pn,pc);
-   if(!verified||pr>MaxOpenRisk*AccountInfoDouble(ACCOUNT_EQUITY)||pn>7.5*AccountInfoDouble(ACCOUNT_EQUITY)||
+   if(!singleOK||!verified||pr>MaxOpenRisk*AccountInfoDouble(ACCOUNT_EQUITY)||pn>7.5*AccountInfoDouble(ACCOUNT_EQUITY)||
       AccountInfoDouble(ACCOUNT_MARGIN)>.5*AccountInfoDouble(ACCOUNT_EQUITY)||pc>3)
-      {postFillBreaches++;AuditEvent(t,k,d,verified?"CAP_BREACH":"CAP_UNKNOWN","postfill");Latch("Post-fill exposure cannot be confirmed within limits");}
+      {postFillBreaches++;AuditEvent(t,k,d,!singleOK?"SINGLE_CAP_OR_UNKNOWN":(verified?"CAP_BREACH":"CAP_UNKNOWN"),"postfill");Latch("Post-fill exposure cannot be confirmed within limits");}
    if(res.retcode==TRADE_RETCODE_DONE_PARTIAL)Latch("Partial fill; verify and reconcile manually");
-   PrintFormat("SNOW5 FILLED %s ticket=%I64u lots=%.4f SL=%.5f TP=%.5f planned risk=%.2f EUR",moduleNames[k],ticket,PositionGetDouble(POSITION_VOLUME),actualSL,actualTP,unit*v);
+   PrintFormat("SNOW5 FILLED %s ticket=%I64u lots=%.4f SL=%.5f TP=%.5f planned risk=%.2f EUR",moduleNames[k],ticket,filledVolume,actualSL,actualTP,unit*v);
 }
 void Manage(datetime t)
 {

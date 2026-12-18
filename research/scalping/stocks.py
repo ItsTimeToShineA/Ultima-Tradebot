@@ -17,7 +17,7 @@ def run():
         b["minute"]=b.index.hour*60+b.index.minute-570
         b=b[(b.minute>=0)&(b.minute<390)&b.date.isin(cand.index)]
         for date,g in b.groupby("date",sort=True):
-            if date not in cand.index or len(g)<80: continue
+            if date not in cand.index: continue
             r=cand.loc[date]
             if not isinstance(r,pd.Series): continue
             if list(g.minute.iloc[:5])!=list(range(5)): continue
@@ -31,7 +31,8 @@ def run():
             dollars=float(r.open*r.volume)
             spread=max(100/float(r.open),2 if dollars>=30e6 else 5 if dollars>=7.5e6 else 10)
             slip=4 if dollars>=30e6 else 7 if dollars>=7.5e6 else 12
-            shares=max(1,int(5000//entry)); value=shares*entry
+            if not 0 < entry <= 5000: continue
+            shares=int(5000//entry); value=shares*entry
             fee=(2*max(1,shares*.005)+.000195*shares)/value*10000+.25
             for hold in HOLDS:
                 if minute+2+hold not in bymin.index: continue

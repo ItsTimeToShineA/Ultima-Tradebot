@@ -150,7 +150,7 @@ def simulate_turbo(o,h,l,c,fx,sp_snap,day,mon,tod,secs,atr,sig,stops,
             if ntr>=N:
                 raise ValueError('Too many trades; increase buffer.')
             open_ix[ntr]=beg;exit_ix[ntr]=i;wins[ntr]=booked;reason[ntr]=reason_code
-            levs[ntr]=lev_eff;balances[ntr]=balance;cash_paid[ntr]=paid;vaults[ntr]=vault;vaults[ntr]=vault
+            levs[ntr]=lev_eff;balances[ntr]=balance;cash_paid[ntr]=paid;vaults[ntr]=vault
             entry_px[ntr]=entry;stop_px[ntr]=stop;target_px[ntr]=target;drs[ntr]=dr
             ntr+=1
             active=False;last_exit=i
@@ -181,6 +181,8 @@ def simulate_turbo(o,h,l,c,fx,sp_snap,day,mon,tod,secs,atr,sig,stops,
         if m5_peak>0:
             dd=1-balance/m5_peak
             if dd>max_m5_equity_dd:max_m5_equity_dd=dd
+        if ntr>=N:
+            raise ValueError('Trade log capacity exceeded at final close')
         open_ix[ntr]=beg;exit_ix[ntr]=i;wins[ntr]=booked;reason[ntr]=3
         levs[ntr]=lev_eff;balances[ntr]=balance;cash_paid[ntr]=paid;vaults[ntr]=vault
         entry_px[ntr]=entry;stop_px[ntr]=stop;target_px[ntr]=target;drs[ntr]=dr

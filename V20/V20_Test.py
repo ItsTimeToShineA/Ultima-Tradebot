@@ -30,7 +30,8 @@ def main():
  for period in ('full','dev','validation','check'):
   for cost in ((1.5,2.5) if period=='full' else (1.5,)):
    ref,_=evaluate('V18',period,cost,1500,base)
-   if period=='full' and cost==1.5:assert abs(ref['end']-3598.07)<.02,ref
+   if period=='full' and cost==1.5 and not abs(ref['end']-3598.07)<.02:
+    raise ValueError(f'V18 regression failed: {ref}')
    evaluate('Hybrid_1pct',period,cost,1500,added)
    evaluate('Hybrid_2pct_bis_3k',period,cost,1500,added,2.,3000.,5.)
    evaluate('Legacy_statt_Sniper',period,cost,1500,replace)
@@ -38,6 +39,7 @@ def main():
     n=str(int(fraction*100));r1,d1=evaluate('Kern_'+n,period,cost,1500*(1-fraction),base);r2,d2=evaluate('Isoliert_'+n,period,cost,1500*fraction,oldonly,2.,3000.,5.)
     d1,d2=d1.align(d2,join='outer');d=d1.ffill().fillna(r1['start'])+d2.ffill().fillna(r2['start']);end=r1['end']+r2['end'];days=(grid[grid.searchsorted(PERIODS[period][1])-1]-grid[grid.searchsorted(PERIODS[period][0])]).total_seconds()/86400+1/1440
     rows.append(dict(model='Getrennt_'+n,period=period,cost=cost,start=1500,end=end,reserve=r1['reserve']+r2['reserve'],ret=100*(end/1500-1),monthly=100*((end/1500)**(30.4375/days)-1),dd_daily=100*(1-d/np.maximum(d.cummax(),1500)).max(),trades=r1['trades']+r2['trades'],legacy_trades=r2['trades'],legacy_pnl=r2['legacy_pnl'],halt=r1['halt'] or r2['halt'],overruns=r1['overruns']+r2['overruns'],peak_daily=d.max()))
-   pd.DataFrame(rows).to_csv(a.out/'V20_Vergleich.csv',index=False)
+ if len(rows)!=50:raise ValueError('Incomplete scenario set')
+ pd.DataFrame(rows).to_csv(a.out/'V20_Vergleich.csv',index=False)
  print('FERTIG',len(rows))
 if __name__=='__main__':main()

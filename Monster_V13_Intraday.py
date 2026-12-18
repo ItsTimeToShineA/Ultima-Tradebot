@@ -26,7 +26,7 @@ def signals(d):
         pos=d.index.get_indexer(x.index); a=x.atr.to_numpy(); ts=x.index
         for f,(u,v) in fam.items():
             for mode in ('both','long','short'):
-                side=np.where(u & (mode!='short'),1,np.where(v & (mode!='long'),-1,0)); mask=(pos>=1)&(side!=0)&np.isfinite(a)&(a>0)&(ts.hour>=7)&(ts.hour<20); ii=pos[mask]; ss=side[mask].astype(np.int8); aa=a[mask]; ok=(d.index.asi8[ii]-d.index.asi8[ii-1])==300_000_000_000; yield f'{m}_{f}_{mode}',ii[ok],ss[ok],aa[ok]
+                side=np.where(u & (mode!='short'),1,np.where(v & (mode!='long'),-1,0)); mask=(pos>=1)&(side!=0)&np.isfinite(a)&(a>0)&(ts.hour>=7)&(ts.hour<20); ii=pos[mask]; ss=side[mask].astype(np.int8); aa=a[mask]; ok=(d.index.as_unit('ns').asi8[ii]-d.index.as_unit('ns').asi8[ii-1])==300_000_000_000; yield f'{m}_{f}_{mode}',ii[ok],ss[ok],aa[ok]
 @njit(cache=True)
 def trade_sim(o,h,l,c,sp,fx,t,indices,sides,atr,width,rr,hold,floor,slip,point,cost,comm,lo,hi):
     # entry, exit, side, entry price, exit price, risk EUR/unit, net EUR/unit, notional EUR/unit, swap EUR/unit
@@ -55,9 +55,9 @@ def stats(a):
     return dict(n=len(r),ret=(e[-1]-1)*100,dd=dd,pf=gains[gains>0].sum()/max(1e-12,-gains[gains<0].sum()),wr=100*np.mean(r>0),avgR=r.mean())
 def portfolio(proposals,data,ys,cost,start=1500.,risk=.005,step_scale=1.):
     # Skipped trades do not regenerate suppressed signals. At most one concurrent position/group.
-    dates=pd.date_range(f'{min(ys)}-01-01',min(pd.Timestamp(f'{max(ys)+1}-01-01'),pd.Timestamp('2026-11-27')),freq='5min',inclusive='left');times=dates.asi8; marks=np.zeros(len(dates)+1); realized=np.zeros(len(dates)+1); events=[]
+    dates=pd.date_range(f'{min(ys)}-01-01',min(pd.Timestamp(f'{max(ys)+1}-01-01'),pd.Timestamp('2026-11-27')),freq='5min',inclusive='left');times=dates.as_unit('ns').asi8; marks=np.zeros(len(dates)+1); realized=np.zeros(len(dates)+1); events=[]
     for s,a in proposals.items():
-        ix=data[s].index.asi8; yy=data[s].index.year.to_numpy()
+        ix=data[s].index.as_unit('ns').asi8; yy=data[s].index.year.to_numpy()
         for row in a:
             i,j=map(int,row[:2]);
             if yy[i] in ys and yy[j] in ys:events.append((ix[i],s,ix[j],row))
@@ -88,7 +88,7 @@ def portfolio(proposals,data,ys,cost,start=1500.,risk=.005,step_scale=1.):
         budget=min(equity*fraction,.02*equity-openrisk);levbudget=5*equity-openlev;mbudget=.5*equity-openmargin;qty=math.floor(max(0,min(budget/unitrisk,levbudget/unitnot,mbudget/(unitnot*mrate)))/step+1e-9)*step
         if qty<=0:skip('minimum_size_or_cap');continue
         i,j=map(int,row[:2]);side=row[2];ep=row[3];pnl=qty*row[6];rrisk=qty*unitrisk;lev=qty*unitnot;margin=lev*mrate;j1=int(np.searchsorted(times,end));d=data[s];point,floor,slip,_,_=SPECS[s]; slippage=slip*COSTS[cost];comm=.00005*COSTS[cost];sub=d.iloc[i:j+1];prevsp=d.sp.iloc[i-1:j].to_numpy(); val=qty*(side*(sub.c.to_numpy()+np.where(side==-1,np.maximum(floor,prevsp*point)*COSTS[cost],0)-side*slippage-ep)-comm*(ep+sub.c.to_numpy()))/sub.fx.to_numpy();val[-1]=pnl
-        loc=np.searchsorted(times[j0:j1+1],sub.index.asi8);seq=pd.Series(val,index=loc).reindex(np.arange(j1-j0+1)).ffill().to_numpy();marks[j0:j1+1]+=seq;realized[j1+1]+=pnl
+        loc=np.searchsorted(times[j0:j1+1],sub.index.as_unit('ns').asi8);seq=pd.Series(val,index=loc).reindex(np.arange(j1-j0+1)).ffill().to_numpy();marks[j0:j1+1]+=seq;realized[j1+1]+=pnl
         openrisk+=rrisk;openlev+=lev;openmargin+=margin;idx=len(records);heapq.heappush(active,(end,s,qty,rrisk,lev,margin,pnl,idx));records.append(dict(symbol=s,entry=pd.Timestamp(ts),exit=pd.Timestamp(end),side=int(side),qty=qty,entry_price=ep,exit_price=row[4],risk_eur=rrisk,pnl=pnl,notional=lev))
     settle(2**63-1);eq=start+np.cumsum(realized)[:-1]+marks[:-1];dd=np.max(1-eq/np.maximum.accumulate(np.r_[start,eq])[1:])*100;pnl=np.array([r['pnl'] for r in records]);n=len(pnl)
     m=dict(start=start,end=cash+vault,cash=cash,vault=vault,ret=100*(cash+vault-start)/start,dd_m5_close=dd,n=n,pf=pnl[pnl>0].sum()/max(1e-12,-pnl[pnl<0].sum()),wr=100*np.mean(pnl>0) if n else 0,halt=halt,skipped=sum(skips.values()),**{'skip_'+k:v for k,v in skips.items()});return m,pd.DataFrame(records),pd.Series(eq,index=dates)
@@ -101,7 +101,7 @@ def main():
         eur=data['EURUSD'].c.shift(1).reindex(d.index,method='ffill');fx=eur if s not in ('DE30','USDCHF','USDJPY') else (pd.Series(1.,index=d.index) if s=='DE30' else eur*d.c.shift(1));d['fx']=fx;d.dropna(inplace=True)
     search=[];selected=[];streams={c:{} for c in COSTS};diagnostics=[]
     for s,d in data.items():
-        arr=[d[k].to_numpy(float) for k in ['o','h','l','c','sp','fx']]+[d.index.asi8//10**9];point,floor,slip,_,_=SPECS[s];bounds={y:(d.index.searchsorted(f'{y}-01-01'),d.index.searchsorted(f'{y+1}-01-01')) for y in YEARS};cfgs={};ranks=[]
+        arr=[d[k].to_numpy(float) for k in ['o','h','l','c','sp','fx']]+[d.index.as_unit('ns').asi8//10**9];point,floor,slip,_,_=SPECS[s];bounds={y:(d.index.searchsorted(f'{y}-01-01'),d.index.searchsorted(f'{y+1}-01-01')) for y in YEARS};cfgs={};ranks=[]
         def test(cfg,y,cost):
             ii,ss,aa,width,rr,hold=cfg;return trade_sim(*arr,ii,ss,aa,width,rr,hold,floor,slip,point,COSTS[cost],.00005*COSTS[cost],*bounds[y])
         for name,ii,ss,aa in signals(d):

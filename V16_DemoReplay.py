@@ -10,7 +10,7 @@ from Monster_V16 import prepare,run,NAMES
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--data',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--start',default='2025-09-01');p.add_argument('--end',default='2026-11-21');p.add_argument('--capital',type=float,default=1500.);p.add_argument('--cost',type=float,default=1.5,choices=[1.,1.5,2.5]);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
- if a.capital<=0 or pd.Timestamp(a.start)>=pd.Timestamp(a.end):raise ValueError('Positive capital and end > start required')
+ if not np.isfinite(a.capital) or a.capital<=0 or pd.Timestamp(a.start)>=pd.Timestamp(a.end):raise ValueError('Positive capital and end > start required')
  grid,t,arr,sig,atr,qual,spec=prepare(a.data,a.start,a.end)
  if len(grid)==0 or not np.isfinite(arr[:,0,:]).any(axis=1).all():raise ValueError('No bars for one or more markets in requested interval')
  lastbar=np.array([np.flatnonzero(np.isfinite(arr[k,0]))[-1] for k in range(4)]);args=tuple(np.ascontiguousarray(arr[:,k,:]) for k in range(6))+(t,sig,atr,qual,spec.point.to_numpy(),(spec.contract_size*spec.lot_step).to_numpy(),(spec.contract_size*spec.min_lot).to_numpy(),(spec.contract_size*spec.max_lot).to_numpy());cash,v,dd,bdd,skips,halt,z,daily=run(*args,0,len(grid),lastbar,np.array([1,1,1,1,0],np.int8),.01,.005,a.cost,1.,1.,0,a.capital,1.25)

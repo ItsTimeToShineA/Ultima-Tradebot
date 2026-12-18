@@ -6,7 +6,7 @@ Die getesteten SPY-Varianten liefern nach modellierten Kosten keinen positiven m
 
 Im festen Vergleich 2021 bis März 2026 erzielte das Volumen-gefilterte Band mit 15 Minuten Halt unter den 30 SPY-Varianten den höchsten mittleren Nettoertrag von −5,89 Basispunkten je Trade bei 8.340 Trades. Brutto waren es +0,36 bp, Kosten 6,24 bp. Das deskriptive 95%-Monatsbootstrap-Intervall beträgt −6,19 bis −5,60 bp. Bei 25.000 USD statt 5.000 USD Positionswert bleiben −2,49 bp. Die Auswahl des besten Werts erfolgte rückblickend und das Intervall korrigiert nicht für Mehrfachtests.
 
-Die Aktienprüfung umfasst bestätigte Ausbrüche und Gegenpositionen nach dem ersten Ausbruch. Bei fünf Minuten Halt hatte die Gegenposition über den gesamten verfügbaren Zeitraum 4.640 Trades mit +1,71 bp brutto und −11,85 bp netto. Die Stichprobe besteht aus 40 zuvor ausgewählten Titeln. Die Jahreswerte stehen in stocks_yearly.csv. Diese Prüfung ist explorativ.
+Die Aktienprüfung umfasst bestätigte Ausbrüche und Gegenpositionen nach dem ersten Ausbruch. Bei fünf Minuten Halt hatte die Gegenposition über den gesamten verfügbaren Zeitraum 4.641 Trades mit +1,72 bp brutto und −11,84 bp netto. Der frühere Filter auf mindestens 80 verfügbare Tagesbalken entfällt, da diese Information zum Einstieg noch unbekannt war. Die Stichprobe besteht aus 40 zuvor ausgewählten Titeln. Die Jahreswerte stehen in stocks_yearly.csv. Diese Prüfung ist explorativ.
 
 ## Verfahren
 

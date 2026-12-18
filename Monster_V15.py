@@ -22,7 +22,7 @@ def signals(d):
  x=bars(d,5); h1,h4,m15,m30=[bars(d,m).reindex(x.index,method='ffill') for m in (60,240,15,30)]
  up=(h1.e20>h1.e50)&(h4.e50>h4.e200);dn=(h1.e20<h1.e50)&(h4.e50<h4.e200);hh=x.h.shift().rolling(12).max();ll=x.l.shift().rolling(12).min();z=(x.c-x.c.rolling(20).mean())/x.c.rolling(20).std();strength=(h1.e20-h1.e50).abs()/h1.atr
  fam={'stalker':(up&(x.l<x.e20)&(x.c>x.e20)&(x.c>x.o),dn&(x.h>x.e20)&(x.c<x.e20)&(x.c<x.o)), 'ambush':(up&(x.c>hh)&(x.c-x.o>.3*x.atr),dn&(x.c<ll)&(x.o-x.c>.3*x.atr)), 'prey':((strength<.7)&(x.l<ll)&(x.c>ll),(strength<.7)&(x.h>hh)&(x.c<hh)), 'revert':((strength<.7)&(z.shift()<-2)&(z>=-2),(strength<.7)&(z.shift()>2)&(z<=2))}
- pos=d.index.get_indexer(x.index);a=x.atr.to_numpy(); ts=x.index; minute=d.index.asi8//60_000_000_000
+ pos=d.index.get_indexer(x.index);a=x.atr.to_numpy(); ts=x.index; minute=d.index.as_unit('ns').asi8//60_000_000_000
  for f,(u,v) in fam.items():
   for strict in (False,True):
    U=u.copy();V=v.copy()
@@ -66,7 +66,7 @@ def main():
  for s in SYMS:
   d,q=load(a.data/f'{s}.pro_M1_20250.csv');qrows.append(dict(symbol=s,**q));d['fx']=fx.reindex(d.index,method='ffill');
   if s=='USDJPY':d['fx']*=d.c.shift(1)
-  d.dropna(inplace=True);v=b.loc[s+'.pro'];step,minq,maxq=[v.contract_size*v[k] for k in ('lot_step','min_lot','max_lot')];floor,slip=COST[s];arr=[d[k].to_numpy(float) for k in ['o','h','l','c','sp','fx']]+[d.index.asi8//60_000_000_000];bounds={p:tuple(d.index.searchsorted(v) for v in dates) for p,dates in PERIODS.items()};ranks=[]
+  d.dropna(inplace=True);v=b.loc[s+'.pro'];step,minq,maxq=[v.contract_size*v[k] for k in ('lot_step','min_lot','max_lot')];floor,slip=COST[s];arr=[d[k].to_numpy(float) for k in ['o','h','l','c','sp','fx']]+[d.index.as_unit('ns').asi8//60_000_000_000];bounds={p:tuple(d.index.searchsorted(v) for v in dates) for p,dates in PERIODS.items()};ranks=[]
   def run(cfg,p,cost):
    ii,ss,aa,w,rr,hold,refine=cfg;end,dd,n,pf,wr,skips=sim(*arr,ii,ss,aa,w,rr,hold,floor,slip,v.point,cost,refine,*bounds[p],step,minq,maxq);return dict(end=end,ret=100*(end/1500-1),dd_closed=dd,n=n,pf=pf,wr=wr,skips=skips)
   for name,ii,ss,aa in signals(d):

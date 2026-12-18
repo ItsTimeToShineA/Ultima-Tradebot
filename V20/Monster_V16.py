@@ -50,6 +50,7 @@ def run(o,h,l,c,sp,fx,t,sig,atr,qual,point,step,minq,maxq,lo,hi,lastbar,en,rs,rp
     if total>vp:
      cut=.2*(total-vp);cash-=cut;vault+=cut;vp=total;bp=max(cash,bp-cut)
     losses[k]=losses[k]+1 if net<0 else 0
+    if count>=len(logs):raise ValueError("Trade log capacity exceeded")
     logs[count,0]=k;logs[count,1]=entry[k];logs[count,2]=j;logs[count,3]=s;logs[count,4]=q[k];logs[count,5]=ep[k];logs[count,6]=xp;logs[count,7]=risk[k];logs[count,8]=net;logs[count,9]=cash;logs[count,10]=vault;logs[count,11]=reason;count+=1
     side[k]=0;q[k]=0.;risk[k]=0.;lev[k]=0.;mtm[k]=0.
   equity=cash+mtm.sum();total=equity+vault;peak=max(peak,total);bp=max(bp,equity);dd=max(dd,100*(1-total/peak));bdd=max(bdd,100*(1-equity/bp));halt|=bdd>=12

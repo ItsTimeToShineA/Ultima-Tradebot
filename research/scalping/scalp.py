@@ -22,7 +22,6 @@ def features():
     b["ret"] = g.close.transform(lambda s: np.log(s).diff())
     b["vol"] = b.ret.groupby(b.date).transform(lambda s: s.rolling(20, min_periods=15).std())
     b["mom"] = g.close.transform(lambda s: np.log(s).diff(5))
-    b["prev_mom"] = b.mom.groupby(b.date).shift()
     b["z"] = np.log(b.close/b.vwap) / (b.vol * np.sqrt(5)).replace(0, np.nan)
     b["band"] = g.close.transform(lambda s: np.log(s/s.iloc[0])) / (b.vol*np.sqrt(b.minute.clip(lower=1))).replace(0, np.nan)
     return b
@@ -37,7 +36,9 @@ def signals(b):
     return {"momentum": mom, "band": band, "vwap_reversal": rev}
 
 def cost_bp(entry, notional=5000, slip=0.5):
-    shares = np.floor(notional/entry).clip(lower=1)
+    if not ((entry > 0) & (entry <= notional)).all():
+        raise ValueError("Invalid price or insufficient ticket for one share")
+    shares = np.floor(notional/entry)
     value = shares*entry
     spread = np.maximum(0.01/entry*10000, 0.3)
     fees = (2*np.maximum(1, shares*.005)+shares*.000195)/value*10000 + .25
@@ -105,9 +106,9 @@ def main():
         selected.append(test)
         folds.append(dict(year=year,choice=str(key),train_net_bp=candidates.iloc[0]["mean"],**stats(test)))
     pd.DataFrame(folds).to_csv(OUT/"walk_forward.csv",index=False)
+    z = pd.concat(selected) if selected else t.iloc[:0].assign(fold=0)
+    z.to_csv(OUT/"selected.csv.gz",index=False,compression="gzip")
     if selected:
-        z = pd.concat(selected)
-        z.to_csv(OUT/"selected.csv.gz",index=False,compression="gzip")
         print("WF", stats(z))
     print(pd.DataFrame(folds).to_string(index=False))
     print(summary.sort_values("net_bp",ascending=False).head(10).to_string(index=False))

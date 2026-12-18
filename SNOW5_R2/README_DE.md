@@ -16,3 +16,7 @@ Die K7-Diagnose verwendet archivierte Kandidaten und misst keine R2-Gewinne.
 
 ## Nächster Test im Strategietester
 R1 und R2 mit identischen echten Ticks, Symbolen, Gebühren und Kontoeinstellungen vergleichen. R2 zunächst mit TestModule=-1 und danach Module einzeln testen. Einen neuen AuditTag pro Lauf verwenden. Besonders Kosten, Mindestlot-Ausfälle, tatsächlichen Drawdown, Nettoertrag und abgewiesene Signale vergleichen. Die bereits verwendete Forschungshistorie ist keine unabhängige Bestätigung. Neue Zeiträume getrennt auswerten. Kein Echtgeld-Einsatz vorgesehen.
+
+## Version 2.002
+
+Der Tester prüft das Einzelrisiko nach der Lotrundung, bei der Orderprüfung und anhand des tatsächlichen simulierten Einstiegskurses, Volumens und Stops. Bei einem Verstoß nach Ausführung oder unklarem Risiko sperrt er weitere Einstiege. Die Verwaltung offener Positionen bleibt aktiv. Das ist keine Garantie für einen maximalen realisierten Verlust. MetaEditor hat die Version ohne Fehler oder Warnungen kompiliert. Das Verhalten bei abweichenden Ausführungskursen muss noch im Ticktest geprüft werden.

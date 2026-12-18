@@ -29,7 +29,7 @@ def signals(d):
             b=(x.c>h)&(prior<=h);v=(x.c<l)&(prior>=l);f=(x.l<l)&(x.c>l);g=(x.h>h)&(x.c<h)
             for fam,(u,w) in {'breakout':(b,v),'trend_breakout':(b&up,v&dn),'fade':(f,g)}.items():
                 for mode in ('both','long','short'):
-                    side=np.where(u&(mode!='short'),1,np.where(w&(mode!='long'),-1,0));valid=(pos>=1)&(side!=0)&mask&np.isfinite(atr)&(atr>0);ii=pos[valid];ss=side[valid].astype(np.int8);aa=atr[valid];ok=(d.index.asi8[ii]-d.index.asi8[ii-1])==300_000_000_000
+                    side=np.where(u&(mode!='short'),1,np.where(w&(mode!='long'),-1,0));valid=(pos>=1)&(side!=0)&mask&np.isfinite(atr)&(atr>0);ii=pos[valid];ss=side[valid].astype(np.int8);aa=atr[valid];ok=(d.index.as_unit('ns').asi8[ii]-d.index.as_unit('ns').asi8[ii-1])==300_000_000_000
                     yield f'{start}h_{width}m_{fam}_{mode}',ii[ok],ss[ok],aa[ok]
 
 def ref_signal(d):
@@ -38,7 +38,7 @@ def ref_signal(d):
     up=(k.e50>k.e200)&(k.slope>0)&(x.e20>x.e50)&(x.c>x.e50);dn=(k.e50<k.e200)&(k.slope<0)&(x.e20<x.e50)&(x.c<x.e50)
     macd=x.c.ewm(span=12,adjust=False).mean()-x.c.ewm(span=26,adjust=False).mean();hist=macd-macd.ewm(span=9,adjust=False).mean();strength=(k.e50-k.e200).abs()/k.atr
     u=up&(strength>=.5)&(hist>0)&(x.c>x.h.shift().rolling(20).max())&(x.c-x.o>.3*x.atr);v=dn&(strength>=.5)&(hist<0)&(x.c<x.l.shift().rolling(20).min())&(x.o-x.c>.3*x.atr)
-    side=np.where(u,1,np.where(v,-1,0)); stop=np.where(side==1,x.l-.15*x.atr,x.h+.15*x.atr);pos=d.index.get_indexer(x.index);mask=(pos>=1)&(side!=0)&(x.index.hour>=7)&(x.index.hour<19)&np.isfinite(stop);ii=pos[mask];ss=side[mask].astype(np.int8);aa=-stop[mask];ok=(d.index.asi8[ii]-d.index.asi8[ii-1])==300_000_000_000;return ii[ok],ss[ok],aa[ok],1.,4.,120
+    side=np.where(u,1,np.where(v,-1,0)); stop=np.where(side==1,x.l-.15*x.atr,x.h+.15*x.atr);pos=d.index.get_indexer(x.index);mask=(pos>=1)&(side!=0)&(x.index.hour>=7)&(x.index.hour<19)&np.isfinite(stop);ii=pos[mask];ss=side[mask].astype(np.int8);aa=-stop[mask];ok=(d.index.as_unit('ns').asi8[ii]-d.index.as_unit('ns').asi8[ii-1])==300_000_000_000;return ii[ok],ss[ok],aa[ok],1.,4.,120
 
 @njit(cache=True)
 def trade_sim(o,h,l,c,sp,fx,t,indices,sides,atr,width,rr,hold,floor,slip,point,cost,comm,lo,hi):
@@ -68,9 +68,9 @@ def stats(a):
     return dict(n=len(r),ret=(e[-1]-1)*100,dd=dd,pf=gains[gains>0].sum()/max(1e-12,-gains[gains<0].sum()),wr=100*np.mean(r>0),avgR=r.mean())
 def portfolio(proposals,data,ys,cost,start=1500.,risk=.005,step_scale=1.):
     # Skipped trades do not regenerate suppressed signals. At most one concurrent position/group.
-    dates=pd.date_range(f'{min(ys)}-01-01',min(pd.Timestamp(f'{max(ys)+1}-01-01'),pd.Timestamp('2026-11-27')),freq='5min',inclusive='left');times=dates.asi8; marks=np.zeros(len(dates)+1); realized=np.zeros(len(dates)+1); events=[]
+    dates=pd.date_range(f'{min(ys)}-01-01',min(pd.Timestamp(f'{max(ys)+1}-01-01'),pd.Timestamp('2026-11-27')),freq='5min',inclusive='left');times=dates.as_unit('ns').asi8; marks=np.zeros(len(dates)+1); realized=np.zeros(len(dates)+1); events=[]
     for s,a in proposals.items():
-        ix=data[s].index.asi8; yy=data[s].index.year.to_numpy()
+        ix=data[s].index.as_unit('ns').asi8; yy=data[s].index.year.to_numpy()
         for row in a:
             i,j=map(int,row[:2]);
             if yy[i] in ys and yy[j] in ys:events.append((ix[i],s,ix[j],row))
@@ -102,8 +102,8 @@ def portfolio(proposals,data,ys,cost,start=1500.,risk=.005,step_scale=1.):
         fraction=risk*(.25 if dd>=.10 else .5 if dd>=.05 else 1.);step=SPECS[s][3]*step_scale; mrate=SPECS[s][4]; unitrisk=row[5];unitnot=row[7]
         budget=min(equity*fraction,.02*equity-openrisk);levbudget=5*equity-openlev;mbudget=.5*equity-openmargin;qty=math.floor(max(0,min(budget/unitrisk,levbudget/unitnot,mbudget/(unitnot*mrate)))/step+1e-9)*step
         if qty<=0:skip('minimum_size_or_cap');continue
-        i,j=map(int,row[:2]);side=row[2];ep=row[3];pnl=qty*row[6];rrisk=qty*unitrisk;lev=qty*unitnot;margin=lev*mrate;j1=int(np.searchsorted(times,end));d=data[s];point,floor,slip,_,_=SPECS[s]; slippage=slip*COSTS[cost];comm=.00005*COSTS[cost];sub=d.iloc[i:j+1];prevsp=d.sp.iloc[i-1:j].to_numpy(); val=qty*(side*(sub.c.to_numpy()+np.where(side==-1,np.maximum(floor,prevsp*point)*COSTS[cost],0)-side*slippage-ep)-comm*(ep+sub.c.to_numpy()))/sub.fx.to_numpy();val-=qty*((sub.index.asi8//86400000000000)-(ts//86400000000000))*.00025*COSTS[cost]*ep/d.fx.iloc[i];val[-1]=pnl
-        loc=np.searchsorted(times[j0:j1+1],sub.index.asi8);seq=pd.Series(val,index=loc).reindex(np.arange(j1-j0+1)).ffill().to_numpy();marks[j0:j1+1]+=seq;realized[j1+1]+=pnl
+        i,j=map(int,row[:2]);side=row[2];ep=row[3];pnl=qty*row[6];rrisk=qty*unitrisk;lev=qty*unitnot;margin=lev*mrate;j1=int(np.searchsorted(times,end));d=data[s];point,floor,slip,_,_=SPECS[s]; slippage=slip*COSTS[cost];comm=.00005*COSTS[cost];sub=d.iloc[i:j+1];prevsp=d.sp.iloc[i-1:j].to_numpy(); val=qty*(side*(sub.c.to_numpy()+np.where(side==-1,np.maximum(floor,prevsp*point)*COSTS[cost],0)-side*slippage-ep)-comm*(ep+sub.c.to_numpy()))/sub.fx.to_numpy();val-=qty*((sub.index.as_unit('ns').asi8//86400000000000)-(ts//86400000000000))*.00025*COSTS[cost]*ep/d.fx.iloc[i];val[-1]=pnl
+        loc=np.searchsorted(times[j0:j1+1],sub.index.as_unit('ns').asi8);seq=pd.Series(val,index=loc).reindex(np.arange(j1-j0+1)).ffill().to_numpy();marks[j0:j1+1]+=seq;realized[j1+1]+=pnl
         openrisk+=rrisk;openlev+=lev;openmargin+=margin;idx=len(records);heapq.heappush(active,(end,s,qty,rrisk,lev,margin,pnl,idx));records.append(dict(symbol=s,entry=pd.Timestamp(ts),exit=pd.Timestamp(end),side=int(side),qty=qty,entry_price=ep,exit_price=row[4],risk_eur=rrisk,pnl=pnl,notional=lev))
     settle(2**63-1);eq=start+np.cumsum(realized)[:-1]+marks[:-1];dd=np.max(1-eq/np.maximum.accumulate(np.r_[start,eq])[1:])*100;pnl=np.array([r['pnl'] for r in records]);n=len(pnl)
     m=dict(start=start,end=cash+vault,cash=cash,vault=vault,ret=100*(cash+vault-start)/start,dd_m5_close=dd,n=n,pf=pnl[pnl>0].sum()/max(1e-12,-pnl[pnl<0].sum()),wr=100*np.mean(pnl>0) if n else 0,halt=halt,skipped=sum(skips.values()),**{'skip_'+k:v for k,v in skips.items()});return m,pd.DataFrame(records),pd.Series(eq,index=dates)
@@ -116,7 +116,7 @@ def main():
         eur=data['EURUSD'].c.shift(1).reindex(d.index,method='ffill');fx=eur if s not in ('DE30','USDCHF','USDJPY') else (pd.Series(1.,index=d.index) if s=='DE30' else eur*d.c.shift(1));d['fx']=fx;d.dropna(inplace=True); data[s]=d.loc[:'2026-11-20 22:55:00'].copy()
     search=[];selected=[];streams={c:{} for c in COSTS};refs={c:{} for c in COSTS};diagnostics=[]
     for s,d in data.items():
-        arr=[d[k].to_numpy(float) for k in ['o','h','l','c','sp','fx']]+[d.index.asi8//10**9];point,floor,slip,_,_=SPECS[s];bounds={y:(d.index.searchsorted(f'{y}-01-01'),d.index.searchsorted(f'{y+1}-01-01')) for y in YEARS};cfgs={};ranks=[]
+        arr=[d[k].to_numpy(float) for k in ['o','h','l','c','sp','fx']]+[d.index.as_unit('ns').asi8//10**9];point,floor,slip,_,_=SPECS[s];bounds={y:(d.index.searchsorted(f'{y}-01-01'),d.index.searchsorted(f'{y+1}-01-01')) for y in YEARS};cfgs={};ranks=[]
         def test(cfg,y,cost):
             ii,ss,aa,width,rr,hold=cfg;return trade_sim(*arr,ii,ss,aa,width,rr,hold,floor,slip,point,COSTS[cost],.00005*COSTS[cost],*bounds[y])
         for name,ii,ss,aa in signals(d):
