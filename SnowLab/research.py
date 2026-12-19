@@ -37,7 +37,10 @@ def month_table(root, profiles=None):
 STUDY = ['Second','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro']
 
 
-def stability(root):
+PRO_STUDY = ['Pro',*[m for m in ticks.ENTRIES if ticks.ENTRIES[m]>=2048]]
+
+
+def stability(root,profiles=STUDY):
     """Compare realized monthly growth factors, with a leave-one-month-out check."""
     def factors(model):
         data = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
@@ -47,9 +50,9 @@ def stability(root):
             raise ValueError(f'Monatsabrechnung für {model} stimmt nicht')
         return values
 
-    baseline = factors('Second')
+    baseline = factors(profiles[0])
     html = []
-    for model in STUDY[1:]:
+    for model in profiles[1:]:
         values = factors(model)
         if values.keys()!=baseline.keys():
             raise ValueError(f'Abweichende Monate für {model}')
@@ -63,12 +66,32 @@ def stability(root):
                     f'<td>{fmt(100*(minimum-1))} %</td></tr>')
         with (root/'archive'/model/'Monatsvergleich.csv').open('w',encoding='utf-8-sig',newline='') as f:
             writer=csv.writer(f,delimiter=';')
-            writer.writerow(['Monat','Second %',model+' %','Differenz Prozentpunkte',
+            writer.writerow(['Monat',profiles[0]+' %',model+' %','Differenz Prozentpunkte',
                              'Relativer Endsaldo ohne diesen Monat %'])
             for m,ratio in ratios.items():
                 writer.writerow([m,round(100*(baseline[m]-1),3),round(100*(values[m]-1),3),
                                  round(100*(values[m]-baseline[m]),3),round(100*(relative/ratio-1),3)])
     return ''.join(html)
+
+
+def pro_changes(root):
+    def index(model):
+        trades = lab.read(root/'archive'/model/'trades.csv')
+        result = {(t['entry'][:16],t['symbol'],t['module'],t['side']):t['exit'][:16] for t in trades}
+        if len(result)!=len(trades):
+            raise ValueError(f'Mehrdeutige Einstiege in {model}')
+        return result
+
+    base = index('Pro')
+    rows = []
+    for model in PRO_STUDY[1:]:
+        data = index(model)
+        common = base.keys() & data.keys()
+        changed = [key for key in common if data[key]!=base[key]]
+        cells = [model,len(common),len(base)-len(common),len(data)-len(common),len(changed),
+                 sum(key[2]=='7' for key in changed),sum(key[2]=='10' for key in changed)]
+        rows.append('<tr>'+''.join(f'<td>{v}</td>' for v in cells)+'</tr>')
+    return ''.join(rows)
 
 
 def balance_chart(root, winner):
@@ -77,7 +100,7 @@ def balance_chart(root, winner):
     labels = []
     highest = 0
     histories = {}
-    for model in dict.fromkeys(['Second',winner]):
+    for model in dict.fromkeys(['Pro',winner]):
         rows = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
         values = [5000.] + [float(row[4]) for row in rows]
         highest = max(highest,max(values))
@@ -191,6 +214,26 @@ def build():
     Aligned nähert unter anderem Ausstiege, Zeitfilter und Risikoberechnung an C++ an.
     Broker ändert gegenüber Aligned nur den simulierten Kontohebel. Goldmargin zeigt den gemessenen
     Marginanteil am Nominalwert, soweit erfasst. PF steht für Profitfaktor.</p>
+    <h2>Was ändert sich gegenüber Pro?</h2>
+    <p>Anchor verwendet für die Ausstiegsschwellen dieselbe Kursbasis wie bei der Berechnung von
+    Stopp und Ziel. Clock zählt Minutenwechsel ab der Einstiegsminute und nutzt für die Gewinnsicherung
+    ab 1,25 R den letzten gültigen Tick der abgeschlossenen Minute. Cycle kombiniert beide Regeln.</p>
+    <p>Window wartet an Fünfminutengrenzen auf einen Goldspread wie in der Vorminute. Ab Sekunde fünf
+    gilt der nächste verfügbare Kurs bis einschließlich Sekunde 15. OpenRisk setzt für bereits offene
+    Positionen nur die noch ausstehende Ausführung am Stopp an. Die Gebührenreserve bleibt erhalten.
+    Beide Versuche verwenden Pro als Ausgangspunkt. Early ergänzt Clock nach Handelspausen um die Prüfung
+    von K6, K8, K9 und K11 mit aktuellen M1-, M5-, M15- und H1-Daten, auch wenn M30 oder H4 noch fehlen.</p>
+    <div><table><tr><th>Profil</th><th>Bessere Monate</th><th>Endsaldo relativ zu Pro</th>
+    <th>Stärkster relativer Monat</th><th>Ohne diesen Monat</th></tr>{stability(root,PRO_STUDY)}</table></div>
+    <p>Die letzte Spalte vergleicht die übrigen 15 Monatsfaktoren ohne neue Simulation.
+    Dezember 2026 enthält nur die Tage bis zum 11.12. Alle Varianten nutzen denselben Entwicklungszeitraum.</p>
+    <details><summary>Monatsrenditen gegenüber Pro</summary><table>{month_table(root,PRO_STUDY)}</table></details>
+    <h3>Ein- und Ausstiege gegenüber Pro</h3>
+    <p>Ein Einstieg zählt als gleich, wenn Minute, Symbol, Modul und Richtung übereinstimmen.
+    Die letzten drei Spalten zählen abweichende Ausstiegsminuten bei diesen gemeinsamen Einstiegen.
+    Preise und Positionsgrößen können auch bei gleicher Minute abweichen.</p>
+    <div><table><tr><th>Profil</th><th>Gemeinsam</th><th>Nur Pro</th><th>Nur Variante</th>
+    <th>Anderer Ausstieg</th><th>Davon K7</th><th>Davon K10</th></tr>{pro_changes(root)}</table></div>
     <h2>Vergleich mit Wiedereinstieg (Second)</h2>
     <p>Levels setzt Gold-Stopps und Ziele anhand der Vorminute und eines Slippage-Puffers.
     Trend filtert K7-Long-Einstiege mit mehr als 1,5 ATR Abstand zum EMA20 im 15-Minuten-Chart.
@@ -224,7 +267,7 @@ def build():
     unter Diagnose → Abweichungen.</p>
     <details><summary>Monatsrenditen gegenüber Session</summary>
     <p>Gebuchte Ergebnisse in Prozent des Monatseröffnungssaldos. Dezember 2026 endet am 11.12.</p>
-    <table>{month_table(root,['Session',*[m for m in ticks.ENTRIES if m not in STUDY[1:]]])}</table></details>
+    <table>{month_table(root,['Session',*[m for m in ticks.ENTRIES if m not in STUDY[1:]+PRO_STUDY[1:]]])}</table></details>
     <h2>K7 und K10 im direkten Vergleich</h2>
     <p>Alle fünf Profile simulieren 1:100. Broker ist die Ausgangsversion. Wick verwendet für K7 den
     kleinsten positiven Spread der abgeschlossenen Vorminute, Pattern für K10 und Both für beide.

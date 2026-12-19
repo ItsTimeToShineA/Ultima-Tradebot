@@ -20,7 +20,7 @@ Für einen eigenständigen Test mit neuem Startsaldo **Neu testen** wählen. Wen
 
 ## V203-Forschung
 
-**V203-Forschung** vergleicht 24 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+**V203-Forschung** vergleicht 30 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
 
 Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
 
@@ -34,6 +34,29 @@ Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf 
 | Pattern | 1:100 | 90.710,35 | +1.714,21 % | 16,76 % | 1.273 | 947 |
 | Both | 1:100 | 90.914,01 | +1.718,28 % | 16,92 % | 1.350 | 1.044 |
 | Session | 1:100 | 124.050,02 | +2.381,00 % | 14,61 % | 1.371 | 1.064 |
+
+### Varianten von Pro
+
+Alle sechs Versuche verwenden 5.000 EUR Startkapital, simulierten Hebel 1:100 und Risikofaktor 1,00. Der Test läuft vom 01.09.2025 bis einschließlich 11.12.2026. **Diagnose → Monatsvergleich** zeigt für diese sechs Profile die Differenzen zu Pro.
+
+| Profil | Endsaldo EUR | Rendite | Max. Equity-DD | Trades |
+|---|---:|---:|---:|---:|
+| Pro | 314.531,75 | +6.190,64 % | 13,41 % | 1335 |
+| Anchor | 312.832,21 | +6.156,64 % | 13,75 % | 1336 |
+| Clock | 322.934,85 | +6.358,70 % | 13,40 % | 1335 |
+| Cycle | 320.961,44 | +6.319,23 % | 13,42 % | 1335 |
+| Window | 238.710,94 | +4.674,22 % | 14,14 % | 1361 |
+| OpenRisk | 313.682,84 | +6.173,66 % | 13,41 % | 1336 |
+| Early | 290.181,51 | +5.703,63 % | 14,45 % | 1343 |
+
+- **Anchor** verwendet bei Gold für Ausstiegsschwellen den Signalkurs und den geplanten Stoppabstand. Die Risikoprüfung berücksichtigt den Ausführungskurs.
+- **Clock** zählt bei Gold ab der Einstiegsminute. Die Gewinnsicherung ab 1,25 R verwendet bei K7, K10 und K11 den letzten ausführbaren Kurs der abgeschlossenen Minute.
+- **Cycle** kombiniert Anchor und Clock.
+- **Window** wartet an Fünfminutengrenzen auf einen Goldspread wie das Minimum der Vorminute. Ab Sekunde fünf gilt der nächste verfügbare Kurs bis einschließlich Sekunde 15.
+- **OpenRisk** kalkuliert beim Risiko vom aktuellen Kurs zum Stopp einer offenen Position nur noch einen Slippage-Puffer für die Schließung. Gebührenreserve und 10 % Zuschlag bleiben bestehen.
+- **Early** ergänzt Clock nach Handelspausen um K6, K8, K9 und K11, sobald die benötigten kürzeren Zeitreihen aktuell sind, auch wenn M30 oder H4 fehlen.
+
+Der Versuchsbericht vergleicht auch die Ausstiegsminuten bei gleichen Einstiegen. Clock weicht bei 27 von 1.334 gemeinsamen Einstiegen von Pro ab, davon 14 bei K7 und drei bei K10.
 
 ### Varianten von Wiedereinstieg
 

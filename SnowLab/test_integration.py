@@ -92,15 +92,15 @@ class Integration(unittest.TestCase):
             self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
 
     def test_month_comparison(self):
-        from .research import STUDY
-        for model in STUDY[1:]:
+        from .research import STUDY,PRO_STUDY
+        for model in STUDY[1:]+PRO_STUDY[1:]:
             folder = lab.ROOT/'SnowLab/archive'/model
             stats = lab.read(folder/'summary.csv')[0]
             rows = ticks.diagnostics(folder,'Monatsvergleich')[1:]
             self.assertEqual(len(rows),16)
             for _,a,b,diff,relative in rows:
                 self.assertAlmostEqual(float(b)-float(a),float(diff),delta=.002)
-                total = (5000+float(stats['profit']))/229564.53
+                total = (5000+float(stats['profit']))/(314531.75 if model in PRO_STUDY[1:] else 229564.53)
                 self.assertAlmostEqual(100*(total*(100+float(a))/(100+float(b))-1),
                                        float(relative),delta=.01)
             if ticks.ENTRIES[model]&256:
@@ -108,8 +108,20 @@ class Integration(unittest.TestCase):
             if ticks.ENTRIES[model]&512:
                 self.assertGreater(float(stats['quote_minutes']),0)
 
+    def test_pro_variants(self):
+        from .research import PRO_STUDY
+        for model in PRO_STUDY[1:]:
+            p=lab.ROOT/'SnowLab/archive'/model
+            stats=lab.read(p/'summary.csv')[0]
+            options=ticks.ENTRIES[model]
+            for bit,k in [(2048,'anchor_count'),(4096,'clock_count'),(8192,'waited_windows'),(16384,'open_risk_checks'),(32768,'early_signals')]:
+                self.assertEqual(float(stats.get(k,0))>0,bool(options&bit),(model,k))
+            self.assertEqual(ticks.diagnostics(p,'Monatsvergleich')[0][1],'Pro %')
+            self.assertEqual(float(stats['leverage']),100)
+            self.assertEqual(float(stats['risk_scale']),1)
+
     def test_second_budget(self):
-        for model in ('Second','Fresh','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro'):
+        for model in tuple(m for m,mask in ticks.ENTRIES.items() if mask&32):
             folder = lab.ROOT/'SnowLab/archive'/model
             stats = lab.read(folder/'summary.csv')[0]
             prefix = 'SNOW5_R1_'+stats['tag']
@@ -144,13 +156,15 @@ class Integration(unittest.TestCase):
     @patch('subprocess.Popen',side_effect=AssertionError)
     def test_profile_start(self,process):
         gui=runpy.run_path(str(lab.ROOT/'ultima_gui.pyw'))
-        for profile in ('Second','Fresh','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro'):
+        for profile in tuple(m for m,mask in ticks.ENTRIES.items() if mask&32):
             app=gui['App'](profile)
             try:
                 self.assertEqual(app.model(),profile)
-                if profile=='Pro':
-                    self.assertIn('6.190,64 %',app.subtitle.cget('text'))
-                    self.assertIn('6.190,64 %',(lab.ROOT/'SnowLab/Forschung.html').read_text('utf-8'))
+                from .research import fmt
+                stats=lab.read(lab.ROOT/'SnowLab/archive'/profile/'summary.csv')[0]
+                value=fmt(lab.return_pct(stats['profit']))+' %'
+                self.assertIn(value,app.subtitle.cget('text'))
+                self.assertIn(value,(lab.ROOT/'SnowLab/Forschung.html').read_text('utf-8'))
                 self.assertTrue(app.shown)
                 self.assertEqual(app.display,lab.key(profile,5000,*lab.FULL))
             finally:

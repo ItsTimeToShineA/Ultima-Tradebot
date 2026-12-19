@@ -157,6 +157,65 @@ bool Shock(int d,int j)
       (g15.L(d,j)<=g15.L(d,j+1)||g15.C(d,j)>g15.H(d,j+1));
 }
 int fallbackCount=0,validK9=0,maskK9=0,enabledK9=0;
+// These modules require completed M5/M15/H1 data only.
+void ShortFrameSignals(datetime t,int d,double am,double spread,SnowSignal &sig[],double &best,bool freshSweep)
+{
+   int di=DirIdx(d),hour=SnowHour(t);
+   for(int j=0;j<7;j++)
+   {
+      datetime anchor=g15.End(j);int age=(int)(t-anchor)/60;
+      if(age<5||age>90||hour>=21||SnowHour(anchor)<1||SnowHour(anchor)>=22||shockUsed[di]==anchor||!Shock(d,j))continue;
+      double av=am,floor=g15.Lo(d,j,2)-.15*g15.atr[j+1];
+      int n=(int)(t-anchor)/300;
+      if(n<1||n>18||!g5.Continuous(0,n+1)||g5.Lo(d,0,n)<=floor)continue;
+      double sl=g5.Lo(d,0,6)-.1*av,dist=g5.C(d)-sl;
+      if((g5.C(d,1)<g5.C(d,2)||g5.C(d,2)<g5.C(d,3)||g5.C(d,3)<g5.C(d,4))&&g5.Hi(d,1,3)-g5.Lo(d,1,6)>=.5*av&&Confirm5(d,0,1,.4)&&
+         sl>floor&&dist>=.4*av&&dist<=3*av&&g5.C(d)>d*g5.e20[0]&&g5.C(d)>g15.C(d,j))
+      {shockUsed[di]=anchor;MakeSignal(sig[6],6,d,d*sl,0,3,180,t);break;}
+   }
+   if(WickSignal(d,0)&&!WickSignal(d,1))MakeSignal(sig[7],7,d,0,2*am,3,360,t);
+   double sl=g5.Lo(d,0,4)-.15*am,dist=g5.C(d)-sl;
+   bool valid=g5.Continuous(0,7)&&dist>=.6*am&&dist<=3*am;
+   if(valid&&hour>=1&&hour<21&&Impulse49(d,0)&&g15.Trend(d)&&d*(g15.C(1)-g15.e20[0])>0&&Cool(8,d,t,60))
+      MakeSignal(sig[8],8,d,d*sl,0,2,180,t);
+   if(valid&&hour>=1&&hour<21&&spread>0)
+   {
+      validK9++;
+      int mask=Rules49(d),other=Rules49(-d),enabled=0;
+      if(mask!=0)maskK9++;
+      for(int j=0;j<8;j++)if((mask&(1<<j))!=0&&(other&(1<<j))==0&&t-lastRule[j][di]>=3600)
+      {lastRule[j][di]=t;enabled|=1<<j;}
+      if(enabled!=0)
+      {
+         enabledK9++;double lim,score=LearnScore(t,d,enabled,dist,spread,lim);
+         AuditEvent(t,9,d,lim>1e50?"ML_NO_MODEL":(lim>=1e9?"ML_DATA":(score>=lim?"ML_PASS":"ML_BELOW")),DoubleToString(score,10)+"|"+DoubleToString(lim,10)+"|"+IntegerToString(enabled),0,0,0,0,0,0);
+         if(score>=lim&&score>best){best=score;MakeSignal(sig[9],9,d,d*sl,0,3,120,t);}
+      }
+   }
+   if(hour>=1&&hour<21&&g5.Continuous(0,9)&&Confirm5(d,0,3,.5)&&Cool(10,d,t,90))
+   {
+      bool swept=false;
+      for(int j=1;j<=4;j++)
+      {
+         int z=g60.At(g5.End(j));if(z<0||z+5>=g60.n)continue;
+         if(freshSweep&&g5.End(j)-g60.End(z)>=3600)continue;
+         double ref=g60.Lo(d,z+1,4),rg=g5.H(d,j)-g5.L(d,j);
+         if(g5.L(d,j)<ref&&g5.C(d,j)>ref&&MathMin(g5.O(d,j),g5.C(d,j))-g5.L(d,j)>=.4*rg)swept=true;
+      }
+      sl=g5.Lo(d,0,5)-.15*am;dist=g5.C(d)-sl;
+      if(swept&&dist>=.6*am&&dist<=3*am)MakeSignal(sig[10],10,d,d*sl,0,2,180,t);
+   }
+   if(hour>=1&&hour<14&&g5.Continuous(0,13)&&Confirm5(d,0,3,.5)&&Cool(11,d,t,90))
+   {
+      int f=0;for(int j=1;j<=6;j++)
+      {
+         double ref=g5.Lo(d,j+2,6),rg=g5.H(d,j)-g5.L(d,j),w=MathMin(g5.C(d,j),g5.O(d,j))-g5.L(d,j);
+         if(g5.L(d,j)<ref&&g5.C(d,j)>ref&&w>=.4*rg&&w>=.35*g5.atr[j+1])f++;
+      }
+      sl=g5.Lo(d,0,9)-.15*am;dist=g5.C(d)-sl;
+      if(f>=2&&dist>=.6*am&&dist<=3*am)MakeSignal(sig[11],11,d,d*sl,0,3,180,t);
+   }
+}
 void GoldSignals(datetime t,int utcOffset,int vwapHour,double spread,SnowSignal &sig[],bool freshSweep=false)
 {
    for(int k=0;k<12;k++){sig[k].d=0;sig[k].k=k;}
@@ -204,60 +263,7 @@ void GoldSignals(datetime t,int utcOffset,int vwapHour,double spread,SnowSignal 
                if(g5.L(d,j)<low)break;
             }
          }
-         for(int j=0;j<7;j++)
-         {
-            datetime anchor=g15.End(j);int age=(int)(t-anchor)/60;
-            if(age<5||age>90||hour>=21||SnowHour(anchor)<1||SnowHour(anchor)>=22||shockUsed[di]==anchor||!Shock(d,j))continue;
-            double av=am,floor=g15.Lo(d,j,2)-.15*g15.atr[j+1];
-            int n=(int)(t-anchor)/300;
-            if(n<1||n>18||!g5.Continuous(0,n+1)||g5.Lo(d,0,n)<=floor)continue;
-            double sl=g5.Lo(d,0,6)-.1*av,dist=g5.C(d)-sl;
-            if((g5.C(d,1)<g5.C(d,2)||g5.C(d,2)<g5.C(d,3)||g5.C(d,3)<g5.C(d,4))&&g5.Hi(d,1,3)-g5.Lo(d,1,6)>=.5*av&&Confirm5(d,0,1,.4)&&
-               sl>floor&&dist>=.4*av&&dist<=3*av&&g5.C(d)>d*g5.e20[0]&&g5.C(d)>g15.C(d,j))
-            {shockUsed[di]=anchor;MakeSignal(sig[6],6,d,d*sl,0,3,180,t);break;}
-         }
-         if(WickSignal(d,0)&&!WickSignal(d,1))MakeSignal(sig[7],7,d,0,2*am,3,360,t);
-         double sl=g5.Lo(d,0,4)-.15*am,dist=g5.C(d)-sl;
-         bool valid=g5.Continuous(0,7)&&dist>=.6*am&&dist<=3*am;
-         if(valid&&hour>=1&&hour<21&&Impulse49(d,0)&&g15.Trend(d)&&d*(g15.C(1)-g15.e20[0])>0&&Cool(8,d,t,60))
-            MakeSignal(sig[8],8,d,d*sl,0,2,180,t);
-         if(valid&&hour>=1&&hour<21&&spread>0)
-         {
-            validK9++;
-            int mask=Rules49(d),other=Rules49(-d),enabled=0;
-            if(mask!=0)maskK9++;
-            for(int j=0;j<8;j++)if((mask&(1<<j))!=0&&(other&(1<<j))==0&&t-lastRule[j][di]>=3600)
-            {lastRule[j][di]=t;enabled|=1<<j;}
-            if(enabled!=0)
-            {
-               enabledK9++;double lim,score=LearnScore(t,d,enabled,dist,spread,lim);
-               AuditEvent(t,9,d,lim>1e50?"ML_NO_MODEL":(lim>=1e9?"ML_DATA":(score>=lim?"ML_PASS":"ML_BELOW")),DoubleToString(score,10)+"|"+DoubleToString(lim,10)+"|"+IntegerToString(enabled),0,0,0,0,0,0);
-               if(score>=lim&&score>best){best=score;MakeSignal(sig[9],9,d,d*sl,0,3,120,t);}
-            }
-         }
-         if(hour>=1&&hour<21&&g5.Continuous(0,9)&&Confirm5(d,0,3,.5)&&Cool(10,d,t,90))
-         {
-            bool swept=false;
-            for(int j=1;j<=4;j++)
-            {
-               int z=g60.At(g5.End(j));if(z<0||z+5>=g60.n)continue;
-               if(freshSweep&&g5.End(j)-g60.End(z)>=3600)continue;
-               double ref=g60.Lo(d,z+1,4),rg=g5.H(d,j)-g5.L(d,j);
-               if(g5.L(d,j)<ref&&g5.C(d,j)>ref&&MathMin(g5.O(d,j),g5.C(d,j))-g5.L(d,j)>=.4*rg)swept=true;
-            }
-            sl=g5.Lo(d,0,5)-.15*am;dist=g5.C(d)-sl;
-            if(swept&&dist>=.6*am&&dist<=3*am)MakeSignal(sig[10],10,d,d*sl,0,2,180,t);
-         }
-         if(hour>=1&&hour<14&&g5.Continuous(0,13)&&Confirm5(d,0,3,.5)&&Cool(11,d,t,90))
-         {
-            int f=0;for(int j=1;j<=6;j++)
-            {
-               double ref=g5.Lo(d,j+2,6),rg=g5.H(d,j)-g5.L(d,j),w=MathMin(g5.C(d,j),g5.O(d,j))-g5.L(d,j);
-               if(g5.L(d,j)<ref&&g5.C(d,j)>ref&&w>=.4*rg&&w>=.35*g5.atr[j+1])f++;
-            }
-            sl=g5.Lo(d,0,9)-.15*am;dist=g5.C(d)-sl;
-            if(f>=2&&dist>=.6*am&&dist<=3*am)MakeSignal(sig[11],11,d,d*sl,0,3,180,t);
-         }
+         ShortFrameSignals(t,d,am,spread,sig,best,freshSweep);
       }
    }
    if(predSide!=0)

@@ -9,6 +9,11 @@ input int GateModules=3; // bit 0 K7, bit 1 K10, bit 2 session, bit 3 slot, bit 
 // Additional flags: 128 reference levels, 256 K7 long extension filter,
  // 512 track actual exit-side ticks, including the entry minute.
 long rankChanges=0,k9Locks=0; // 1024: order concurrent signals and protect K9
+// 2048: signal reference for management only. 4096: completed-minute clock.
+// 8192: wait for a tradable spread. 16384: single remaining execution on open trades.
+long waitedWindows=0,spreadRecovered=0,windowTimeout=0,openRiskChecks=0;
+long earlySignals=0; // 32768: additional M5 modules after session gaps
+long anchorCount=0,clockCount=0;
 long extensionSkips=0,quoteMinutes=0,quoteGaps=0;
 long slotRejected=0,sessionSignals=0,gateSamples=0,gateFallbacks=0;
 // Reconstruct the minimum spread from the preceding completed minute.
@@ -124,6 +129,17 @@ double Notional(string s,double lots,double price)
    if(c<=0||lots<=0||price<=0)return DBL_MAX;
    return lots*c*price/fx.bid;
 }
+// A filled trade no longer faces entry slippage. Keep the full fee
+// buffer and 10% reserve, with one execution buffer on the closing side.
+double OpenRisk(string sym,int d,double volume,double quote,double stop)
+{
+   double value=0;
+   double slip=SlippagePoints*SymbolInfoDouble(sym,SYMBOL_POINT);
+   double distance=MathMax(0,d*(quote-stop))+slip;
+   if(!OrderCalcProfit(d>0?ORDER_TYPE_BUY:ORDER_TYPE_SELL,sym,volume,quote,quote-d*distance,value))return DBL_MAX;
+   openRiskChecks++;
+   return 1.10*(MathMax(0,-value)+volume*Fee(sym));
+}
 bool Exposure(double &risk,double &nom,int &count)
 {
    risk=0;nom=0;count=0;
@@ -138,7 +154,9 @@ bool Exposure(double &risk,double &nom,int &count)
       double v=PositionGetDouble(POSITION_VOLUME),ep=PositionGetDouble(POSITION_PRICE_OPEN);
       MqlTick q;double initial,oldMfe;
       if(sl<=0||tp<=0||!GetQuote(sym,q)||!ReadGV(Key(ticket,"r"),initial)||initial<=0||!ReadGV(Key(ticket,"m"),oldMfe))return false;
-      double at=StopRisk(sym,d,v,d>0?q.bid:q.ask,sl),planned=StopRisk(sym,d,v,ep,sl);
+      double mark=d>0?q.bid:q.ask;
+      double at=(GateModules&16384)!=0?OpenRisk(sym,d,v,mark,sl):StopRisk(sym,d,v,mark,sl);
+      double planned=StopRisk(sym,d,v,ep,sl);
       double nn=Notional(sym,v,q.ask);
       if(at==DBL_MAX||planned==DBL_MAX||nn==DBL_MAX)return false;
       // Mark-to-stop as in C++ exposure(). Include fees and the MT5 slip buffer.
@@ -406,6 +424,12 @@ void Enter(SnowSignal &s,datetime t)
       trade.SetTypeFillingBySymbol(sym);trade.PositionClose(ticket,(ulong)SlippagePoints);
       Print("Emergency close result ",trade.ResultRetcode());return;
    }
+   if((GateModules&2048)!=0&&k!=12)
+   {
+      if(!SaveGV(Key(ticket,"anchor"),anchor)||!SaveGV(Key(ticket,"width"),modelDistance))
+      {Latch("Missing management reference");return;}
+      anchorCount++;
+   }
    if(!SaveGV(Key(ticket,"fr"),friction)||!SaveGV(Key(ticket,"r"),actualR)||!SaveGV(Key(ticket,"m"),0)||
       !SaveGV(Key(ticket,"seen"),(double)t))
    {Latch("Could not persist fill metadata");return;}
@@ -568,6 +592,16 @@ void Manage(datetime t)
       datetime opened=(datetime)PositionGetInteger(POSITION_TIME);
       if(!ReadGV(Key(ticket,"r"),r)||!ReadGV(Key(ticket,"m"),mfe)||!ReadGV(Key(ticket,"seen"),seen)||r<=0||sl<=0||tp<=0)
       {Latch("Position metadata/protective stop missing; inspect ticket "+IntegerToString((long)ticket));continue;}
+      // Keep the fill in the audit and all risk checks. Only the management
+      // thresholds use the original price and stop distance of the signal.
+      double fillPrice=ep;
+      if((GateModules&2048)!=0&&k!=12)
+      {
+         if(!ReadGV(Key(ticket,"anchor"),ep)||!ReadGV(Key(ticket,"width"),r)||ep<=0||r<=0)
+         {Latch("Management reference unavailable");continue;}
+      }
+      bool byMinute=(GateModules&4096)!=0&&k!=12;
+      double lastExit=0;
       // Use all completely elapsed M1 bars since entry and last assessment, no forming bar.
       MqlRates bars[];ArraySetAsSeries(bars,false);
       bool mfeReady=true;
@@ -586,6 +620,7 @@ void Manage(datetime t)
             {
                if(path[j].bid<=0||path[j].ask<path[j].bid)continue;
                double exitPrice=d>0?path[j].bid:path[j].ask;
+               lastExit=exitPrice;
                mfe=MathMax(mfe,d*(exitPrice-ep)/r);
                valid=true;
             }
@@ -609,6 +644,13 @@ void Manage(datetime t)
          else mfeReady=false;
       }
       double px=d>0?q.bid:q.ask,cur=d*(px-ep)/r,age=(double)(t-opened)/60.0;
+      // Count broker minute boundaries. A fill delayed by a few seconds
+      // no longer postpones a timed exit by an entire additional minute.
+      if(byMinute)
+      {
+         age=(double)(t-(opened-opened%60))/60.0;
+         if(lastExit>0)clockCount++;
+      }
       bool context=k!=12&&g15.Fresh(t)&&g60.Fresh(t)&&g1.Fresh(t);
       int ctx=context?ContextGrade(d):0;
       bool adverse=ExitPolicy==0&&mfeReady&&context&&mfe<.5&&cur<=-.5&&ctx<=-1&&
@@ -619,7 +661,7 @@ void Manage(datetime t)
       double locked=0;
       bool extendSide=(k==7&&d>0)||(k==10&&d<0);
       if(ExitPolicy==0&&extendSide&&context&&ctx==2&&cur>=.5&&SnowDay(t)==SnowDay(opened)&&SnowHour(t)<21&&
-         OrderCalcProfit(d>0?ORDER_TYPE_BUY:ORDER_TYPE_SELL,sym,1,ep,sl-d*SlippagePoints*SymbolInfoDouble(sym,SYMBOL_POINT),locked)&&locked>Fee(sym))
+         OrderCalcProfit(d>0?ORDER_TYPE_BUY:ORDER_TYPE_SELL,sym,1,fillPrice,sl-d*SlippagePoints*SymbolInfoDouble(sym,SYMBOL_POINT),locked)&&locked>Fee(sym))
          limit+=60;
       MqlDateTime timeParts;TimeToStruct(t,timeParts);
       bool endSession=(k==5)?(timeParts.day_of_week==5&&SnowHour(t)>=22):
@@ -650,7 +692,8 @@ void Manage(datetime t)
       double paid=0;
       if(k==7&&!ReadGV(Key(ticket,"fr"),paid)){Latch("Missing entry cost");continue;}
       if((k==7&&mfe>=(paid>.055?1.0:.75))||(k==10&&d<0&&mfe>=1))desired=ep+d*.25*r;
-      if((k==7||k==10||k==11)&&cur>=1.25)
+      double closeR=byMinute&&lastExit>0?d*(lastExit-ep)/r:cur;
+      if((k==7||k==10||k==11)&&closeR>=1.25)
       {
          double one=0;
          if(OrderCalcProfit(d>0?ORDER_TYPE_BUY:ORDER_TYPE_SELL,sym,1,ep,ep+d*r,one)&&one>0)
@@ -764,6 +807,13 @@ double OnTester()
       Metric("leverage",-1,AccountInfoInteger(ACCOUNT_LEVERAGE));
       Metric("rank_changes",-1,rankChanges);
       Metric("k9_locks",-1,k9Locks);
+      Metric("waited_windows",-1,waitedWindows);
+      Metric("spread_recovered",-1,spreadRecovered);
+      Metric("window_timeout",-1,windowTimeout);
+      Metric("open_risk_checks",-1,openRiskChecks);
+      Metric("early_signals",-1,earlySignals);
+      Metric("anchor_count",-1,anchorCount);
+      Metric("clock_count",-1,clockCount);
       Metric("extension_skips",-1,extensionSkips);
       Metric("quote_minutes",-1,quoteMinutes);
       Metric("quote_gaps",-1,quoteGaps);
@@ -819,6 +869,22 @@ void SessionSignals(datetime t)
    if(g5.End(0)!=t||!g5.Continuous(0,2)||g15.atr[1]<=0)return;
    SnowSignal sig[13];
    for(int i=0;i<13;i++){sig[i].d=0;sig[i].k=i;}
+   if((GateModules&32768)!=0)
+   {
+      MqlTick q;
+      if(!GetQuote(GoldSymbol,q)||q.time<t)return;
+      double best=-DBL_MAX,spread=SignalSpread(t,q.ask-q.bid);
+      for(int d=1;d>=-1;d-=2)
+         ShortFrameSignals(t,d,g15.atr[1],spread,sig,best,(GateModules&64)!=0);
+      bool any=false;
+      for(int k=6;k<=11;k++)if(sig[k].d!=0)
+      {
+         any=true;
+         if(k!=7&&k!=10)earlySignals++;
+      }
+      if(any){sessionSignals++;EnterWithPriority(sig,t);}
+      return;
+   }
    double am=g15.atr[1];
    int hour=SnowHour(t);
    for(int d=1;d>=-1;d-=2)
@@ -843,6 +909,35 @@ void SessionSignals(datetime t)
       sessionSignals++;
       EnterWithPriority(sig,t);
    }
+}
+// No future quotes: take the first tick meeting the previous minute's
+// spread, or the first available quote after 5 s inside the 15 s window.
+bool SpreadReady(datetime t,datetime now)
+{
+   if((GateModules&8192)==0||t%300!=0)return true;
+   static datetime minute=0;
+   static double target=0;
+   static bool waiting=false;
+   MqlTick q;
+   if(!GetQuote(GoldSymbol,q)||q.time<t)return false;
+   if(minute!=t)
+   {
+      minute=t;waiting=false;
+      target=SignalSpread(t,q.ask-q.bid)+0.5*SymbolInfoDouble(GoldSymbol,SYMBOL_POINT);
+   }
+   if(q.ask-q.bid<=target)
+   {
+      if(waiting)spreadRecovered++;
+      return true;
+   }
+   if(now>=t+5)
+   {
+      if(waiting)windowTimeout++;
+      return true;
+   }
+   if(!waiting)waitedWindows++;
+   waiting=true;
+   return false;
 }
 void OnTick()
 {
@@ -897,7 +992,7 @@ void OnTick()
          if(needNasFilter)na5.Update(NasdaqSymbol,PERIOD_M5);
          bool missing=(needEUR&&!eu5.Fresh(t))||(needNasFilter&&!na5.Fresh(t));
          // Give cross-market series a short chance to sync, then allow unrelated modules.
-         if(!(missing&&t%300==0&&now-t<5))
+         if(!(missing&&t%300==0&&now-t<5)&&SpreadReady(t,now))
          {
             if(missing&&t%300==0)missingCross++;
             lastGold=t;goldDoneCount++;
