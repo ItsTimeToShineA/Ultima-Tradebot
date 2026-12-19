@@ -39,6 +39,7 @@ STUDY = ['Second','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro
 
 PRO_STUDY = ['Pro',*[m for m in ticks.ENTRIES if 2048<=ticks.ENTRIES[m]<65536]]
 CLOCK_STUDY = ["Clock", *ticks.CLOCK_FLAGS]
+CLOSE_STUDY = ["Close10", *ticks.CLOSE_FLAGS]
 
 
 def stability(root,profiles=STUDY):
@@ -77,7 +78,7 @@ def stability(root,profiles=STUDY):
 
 def session_table(root):
     html = []
-    for model in CLOCK_STUDY:
+    for model in [*CLOCK_STUDY,*ticks.CLOSE_FLAGS]:
         folder=root/'archive'/model
         groups = {(k,d,h):[0,0,0.] for k in ('7','10') for d in ('0','1') for h in (True,False)}
         cash=5000.
@@ -101,6 +102,53 @@ def session_table(root):
                     cells.extend([n,fmt(gain)])
         html.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
     return ''.join(html)
+
+
+def small_table(root):
+    rows=[]
+    for lev in (100,20):
+        for mode in ('Einmalig','Monatlich'):
+            folder=root/'Kleinkonto'/f'L{lev}'/mode
+            a=lab.read(folder/'Ergebnis.csv')[0]
+            cells=[mode,'1:'+str(lev),fmt(float(a['margin']))+' %',
+                   *[fmt(float(a[key])) for key in ('capital','net','balance')],
+                   a['wins']+' / '+a['trades'],fmt(float(a['dd']))+' %']
+            rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def win_changes(root):
+    def index(model):
+        trades=lab.read(root/'archive'/model/'trades.csv')
+        result={(r['entry'][:16],r['symbol'],r['module'],r['side']):float(r['net']) for r in trades}
+        if len(result)!=len(trades):
+            raise ValueError(f'Mehrdeutige Einstiege in {model}')
+        return result
+
+    base=index('Close10')
+    rows=[]
+    for model in CLOSE_STUDY:
+        data=index(model)
+        counts=[0]*4
+        if model!='Close10':
+            with (root/'archive'/model/'Gewinnvergleich.csv').open('w',encoding='utf-8-sig',newline='') as fp:
+                writer=csv.writer(fp,delimiter=';')
+                writer.writerow(['Minute','Symbol','Modul','Richtung','Close10 EUR',model+' EUR','Änderung'])
+                for key in sorted(base.keys()|data.keys()):
+                    a,b=base.get(key),data.get(key)
+                    if ((a or 0)>0)==((b or 0)>0):
+                        continue
+                    i=2 if a is None else 3 if b is None else 0 if b>0 else 1
+                    counts[i]+=1
+                    writer.writerow([key[0],key[1],'K'+key[2],'Long' if key[3]=='0' else 'Short',a,b,
+                                     ['Neu im Plus','Nicht mehr im Plus','Nur Variante','Nur Close10'][i]])
+        wins=sum(x>0 for x in data.values())
+        delta=wins-sum(x>0 for x in base.values())
+        if delta!=counts[0]-counts[1]+counts[2]-counts[3]:
+            raise ValueError(f'Gewinnvergleich für {model} stimmt nicht')
+        cells=[model,wins,fmt(100*wins/len(data))+' %',*counts,delta]
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
 
 
 def changes(root, profiles):
@@ -129,7 +177,7 @@ def balance_chart(root, winner):
     labels = []
     highest = 0
     histories = {}
-    for model in dict.fromkeys(['Clock',winner] if winner!='Clock' else ['Pro',winner]):
+    for model in ['Close10',winner] if winner!='Close10' else ['Clock',winner]:
         rows = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
         values = [5000.] + [float(row[4]) for row in rows]
         highest = max(highest,max(values))
@@ -179,10 +227,11 @@ def build():
         profit = float(s['profit'])
         results.append((profit,model,float(s['equity_dd_pct']),same,missing,extra))
         margin = fmt(float(s['gold_margin_pct'])) + ' %' if 'gold_margin_pct' in s else '–'
+        wins=sum(float(t['net'])>0 for t in orders)
         rows.append(f"""<tr><th>{model}</th><td>1:{int(float(s['leverage']))}</td>
         <td>{fmt(float(s['risk_scale']))}</td><td>{fmt(5000+profit)}</td>
         <td>{fmt(lab.return_pct(profit))} %</td><td>{fmt(float(s['equity_dd_pct']))} %</td>
-        <td>{fmt(float(s['profit_factor']))}</td><td>{len(orders)}</td>
+        <td>{fmt(float(s['profit_factor']))}</td><td>{len(orders)}</td><td>{wins}</td><td>{fmt(100*wins/len(orders))} %</td>
         <td>{s['matches']}</td><td>{margin}</td></tr>""")
         pairs = ticks.diagnostics(folder, 'Tradepaare')[1:]
         if len(pairs) != int(s['matches']):
@@ -232,17 +281,49 @@ def build():
     <p><strong>{winner} erreicht {fmt(5000+gain)} EUR (+{fmt(lab.return_pct(gain))} %)</strong> bei {fmt(dd)} % maximalem Equity-Rückgang.
     Zum Endsaldo der C++-Referenz fehlen {fmt(512949.70-gain)} EUR.
     Einschließlich US100 stimmen {matched} Einstiege überein. {absent} gibt es nur in C++, {additional} nur in MT5.</p>
-    <h2>Gebuchter Saldo in Euro</h2>
+    <h2>Close10 mit 100 € Startkapital</h2>
+    <p>Vier eigene MT5-Läufe. Monatlich enthält ab dem Folgemonat 15 weitere virtuelle Einzahlungen
+    von je 100 €. Nur die Spalte Handel netto zeigt das Handelsergebnis ohne Einzahlungen.
+    Der Kontohebel ist eine Testeinstellung. Die durchschnittliche Gold-Margin stammt aus den
+    Größenberechnungen im Tester. Das Zielkonto kann andere Konditionen haben.</p>
+    <div><table><tr><th>Plan</th><th>MT5-Hebel</th><th>Ø Gold-Margin</th><th>Eingezahlt €</th>
+    <th>Handel netto €</th><th>Saldo €</th><th>Gewinner / Trades</th><th>Equity-DD</th></tr>
+    {small_table(root)}</table></div>
+    <p>Bei MT5 1:100 mit monatlichen Einzahlungen entfielen 10.778,16 € des Nettoergebnisses
+    auf November 2026. Die Tests enthalten keine zusätzliche Netzwerklatenz. Ob der Spreadaufschlag
+    für kleine Konten enthalten ist, bleibt offen. Die Ergebnisse sind keine Prognose.</p>
+    <h2>Gebuchter Saldo ab 5.000 €</h2>
     <p>Monatsendstände ab 5.000 EUR. Der letzte Punkt zeigt den 11. Dezember 2026.
     Offene Positionen fließen erst bei der Schließung ein.</p>
     {balance_chart(root,winner)}
     <div><table><tr><th>Profil</th><th>Hebel</th><th>Faktor</th><th>Saldo €</th><th>Rendite</th>
-    <th>Equity-DD</th><th>PF</th><th>Trades</th><th>Goldpaare</th><th>Goldmargin</th></tr>
+    <th>Equity-DD</th><th>PF</th><th>Trades</th><th>Gewinner</th><th>Quote</th><th>Goldpaare</th><th>Goldmargin</th></tr>
     {''.join(rows)}</table></div>
     <p>F100 erhöht ausschließlich den Risikofaktor von K9 auf 1,00. Priority priorisiert Goldsignale.
     Aligned nähert unter anderem Ausstiege, Zeitfilter und Risikoberechnung an C++ an.
     Broker ändert gegenüber Aligned nur den simulierten Kontohebel. Goldmargin zeigt den gemessenen
     Marginanteil am Nominalwert, soweit erfasst. PF steht für Profitfaktor.</p>
+    <h2>Gewinntrades gegenüber K10 Minutenschluss (Close10)</h2>
+    <p>Ein Gewinntrade hat ein positives Nettoergebnis. Gleiche Einstiege stimmen in Minute, Modul,
+    Richtung und Symbol überein. Neu im Plus und nicht mehr im Plus beziehen sich auf diese Paare.
+    Die nächsten beiden Spalten zählen Gewinner ohne passenden Einstieg im jeweils anderen Profil.</p>
+    <div><table><tr><th>Profil</th><th>Gewinner</th><th>Quote</th><th>Neu im Plus</th><th>Nicht mehr im Plus</th>
+    <th>Nur Variante</th><th>Nur Close10</th><th>Δ Gewinner</th></tr>{win_changes(root)}</table></div>
+    <p>Swing zieht bei K4 und K5 den Stopp nach einem Minutenschluss ab 1,5 R Gewinn auf 0,25 R nach.
+    Turn verlangt bei K4 und K5 eine vorherige Bewegung von 1,5 R, mindestens 0,5 R am Minutenschluss
+    und eine negative Trendbewertung aus M15 und H1. Der Stopp zieht dann auf 0,25 R nach.
+    Stretch verlängert bei Gold im starken Trend nach 80 % des Zielwegs am Minutenschluss das Ziel
+    einmalig auf 125 % und zieht den Stopp gleichzeitig auf 60 % des ursprünglichen Wegs nach.
+    Step zieht den K7-Stopp ab einem Minutenschluss von 1,5 R auf 0,75 R nach.
+    Fade prüft die Sicherung aus Half nur bei K11 mit neutraler oder negativer Trendbewertung.
+    Mirror übernimmt die Sicherung ab 1 R von K10 Short für K10 Long. Half sichert bei K7, K10 und K11
+    nach der Hälfte der regulären Haltedauer ab 0,5 R einen Gewinn von 0,1 R zuzüglich eines Kostenpuffers,
+    sofern der Broker die Änderung zulässt. R bezeichnet den anfänglichen Stoppabstand.</p>
+    <div><table><tr><th>Profil</th><th>Bessere Monate</th><th>Endsaldo relativ zu Close10</th>
+    <th>Stärkster relativer Monat</th><th>Ohne diesen Monat</th></tr>{stability(root,CLOSE_STUDY)}</table></div>
+    <p>Die letzte Spalte lässt den relativ stärksten Monat rechnerisch weg. Alle Profile
+    wurden im selben Zeitraum entwickelt. Es liegt kein unabhängiger Test vor.</p>
+    <details><summary>Monatsrenditen gegenüber Close10</summary><table>{month_table(root,CLOSE_STUDY)}</table></details>
     <h2>Vergleich mit Minutenwechsel (Clock)</h2>
     <p>Guard überspringt K7-Käufe, wenn die gemeinsame Trendbewertung von M15 und H1 negativ ist.
     Reversal lässt stattdessen K7-Käufe bei positiver Bewertung aus. Beide erlauben neutrale Bewertungen.

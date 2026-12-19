@@ -92,8 +92,8 @@ class Integration(unittest.TestCase):
             self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
 
     def test_month_comparison(self):
-        from .research import STUDY,PRO_STUDY,CLOCK_STUDY
-        comparisons = {m:group[0] for group in (STUDY,PRO_STUDY,CLOCK_STUDY) for m in group[1:]}
+        from .research import STUDY,PRO_STUDY,CLOCK_STUDY,CLOSE_STUDY
+        comparisons = {m:group[0] for group in (STUDY,PRO_STUDY,CLOCK_STUDY,CLOSE_STUDY) for m in group[1:]}
         for model,baseline in comparisons.items():
             folder = lab.ROOT/'SnowLab/archive'/model
             stats = lab.read(folder/'summary.csv')[0]
@@ -125,7 +125,7 @@ class Integration(unittest.TestCase):
 
     def test_sessions(self):
         from .research import CLOCK_STUDY
-        for model in CLOCK_STUDY:
+        for model in [*CLOCK_STUDY,*ticks.CLOSE_FLAGS]:
             folder=lab.ROOT/'SnowLab/archive'/model
             rows=ticks.diagnostics(folder,'Handelszeiten')[1:]
             growth=ticks.diagnostics(folder,'Wachstum')[1:]
@@ -136,6 +136,103 @@ class Integration(unittest.TestCase):
                 self.assertEqual(sum(int(r[3]) for r in group),sum(int(r[3]) for r in reference))
                 self.assertAlmostEqual(sum(float(r[5]) for r in group),
                                        sum(float(r[5]) for r in reference),delta=.0031)
+
+    def test_close_variants(self):
+        for model,flags in ticks.CLOSE_FLAGS.items():
+            folder=lab.ROOT/'SnowLab/archive'/model
+            stats,trades=lab.validate(folder,lab.key(model,5000,*lab.FULL))
+            self.assertEqual(int(float(stats['gate_modules'])),ticks.ENTRIES['Close10']|flags)
+            for bit,key in [(4194304,'long_locks'),(8388608,'swing_locks'),(16777216,'half_locks'),(33554432,'turn_locks'),(67108864,'extended_targets'),(134217728,'step_locks'),(536870912,'fade_locks')]:
+                self.assertEqual(float(stats.get(key,0))>0,bool(flags & bit),(model,key))
+            self.assertEqual(float(stats['quote_gaps']),0)
+            self.assertEqual(float(stats['risk_scale']),1)
+            self.assertEqual(float(stats['leverage']),100)
+            self.assertIn('Model=4',(folder/'test.ini').read_text('utf-16').splitlines())
+            rows=ticks.diagnostics(folder,'Gewinnvergleich')[1:]
+            self.assertTrue(all((float(r[4] or 0)>0)!=(float(r[5] or 0)>0) for r in rows))
+            self.assertEqual(sum(float(r['net'])>0 for r in trades),
+                             712+sum(1 if float(r[5] or 0)>0 else -1 for r in rows))
+
+    def test_stop_changes(self):
+        for model,flags in ticks.CLOSE_FLAGS.items():
+            folder=lab.ROOT/'SnowLab/archive'/model
+            stats=lab.read(folder/'summary.csv')[0]
+            fills={}
+            extended=set()
+            for r in lab.read(folder/('SNOW5_R1_'+stats['tag']+'_events.csv')):
+                key=r['details']
+                if r['stage']=='FILL':
+                    fills[key]=r
+                if r['stage']!='STOP_TIGHTENED':
+                    continue
+                prev=fills[key]
+                side=int(r['signal_side'])
+                self.assertGreater(side*(float(r['sl'])-float(prev['sl'])),0)
+                if float(r['tp'])!=float(prev['tp']):
+                    self.assertTrue(flags & 67108864)
+                    self.assertNotIn(key,extended)
+                    extended.add(key)
+                    entry=float(r['entry'])
+                    span=float(prev['tp'])-entry
+                    self.assertAlmostEqual(float(r['tp']),entry+1.25*span,delta=.011)
+                    self.assertAlmostEqual(float(r['sl']),entry+.6*span,delta=.011)
+                fills[key]=r
+            self.assertEqual(len(extended),int(float(stats.get('extended_targets',0))))
+
+    def test_small_account(self):
+        from . import small
+        from tempfile import TemporaryDirectory
+        import shutil
+        for lev in (20,100):
+            for monthly in (False,True):
+                src=small.ROOT/('L'+str(lev))/('Monatlich' if monthly else 'Einmalig')
+                with TemporaryDirectory() as work:
+                    out=shutil.copytree(src,lab.Path(work)/'test')
+                    info=small.analyse(out,'Close10',monthly,lev)
+                    self.assertEqual(info['capital'],1600 if monthly else 100)
+                    self.assertEqual(info['balance'],info['capital']+info['net'])
+                    self.assertEqual(info['breaches'],0)
+                    self.assertEqual(info['locks'],0)
+                    self.assertEqual(ticks.diagnostics(src,'Monatsplan'),ticks.diagnostics(out,'Monatsplan'))
+                    self.assertEqual(lab.read(src/'Ergebnis.csv'),lab.read(out/'Ergebnis.csv'))
+                    self.assertEqual(len(ticks.diagnostics(out,'Monatsplan')),17)
+
+    @patch('subprocess.Popen',side_effect=AssertionError)
+    @patch('SnowLab.V203.tester.terminal_open',return_value=True)
+    def test_open_terminal(self,opened,process):
+        gui=runpy.run_path(str(lab.ROOT/'ultima_gui.pyw'))
+        app=gui['App']('Close10')
+        self.addCleanup(app.destroy)
+        app.withdraw()
+        app.cap.set('100')
+        app.match()
+        app.run()
+        self.assertEqual(app.display,lab.key('Close10',100,*lab.FULL))
+        self.assertAlmostEqual(float(app.modstats['profit']),1301.43)
+        opened.assert_not_called()
+        app.run(force=True)
+        self.assertEqual(app.proc,'queued')
+        app.cancel_wait()
+        self.assertIsNone(app.proc)
+        process.assert_not_called()
+
+    def test_chart_separation(self):
+        from . import forward
+        source=forward.SOURCE.read_text('utf8')
+        self.assertIn('if(!tester)return INIT_FAILED;',source)
+        chart=forward.render()
+        for item in ['TesterDeposit','OnTester()','EnableTesterOrders']:
+            self.assertNotIn(item,chart)
+        for item in ['if(!BindAccount())return INIT_FAILED;', 'if(!CanEnter())return;',
+                     'const int GateModules=137151;', 'if(!BoundAccount()']:
+            self.assertIn(item,chart)
+        guard=(forward.ROOT/'Forward.mqh').read_text('utf8')
+        for item in ['Mode=Off;', 'ConfirmRealMoney=false;', 'ManageOnly=true;', 'ExpectedLogin=0;',
+                     'ACCOUNT_TRADE_MODE_DEMO','ACCOUNT_TRADE_MODE_REAL','ACCOUNT_MARGIN_MODE_RETAIL_HEDGING']:
+            self.assertIn(item,guard)
+        check=(forward.ROOT/'Ultima_Kontocheck.mq5').read_text('utf8')
+        for item in ['OrderSend','CTrade','ACCOUNT_LOGIN']:
+            self.assertNotIn(item,check)
 
     def test_clock_variants(self):
         for model,flags in ticks.CLOCK_FLAGS.items():
@@ -252,6 +349,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(app.model(),'K9')
         self.assertEqual(len(app.pick['values']),9+len(ticks.PROFILES))
         app.research()
+        app.small_account()
         app.compare()
         for name in app.pick['values']:
             app.pick.set(name)

@@ -20,7 +20,7 @@ Für einen eigenständigen Test mit neuem Startsaldo **Neu testen** wählen. Wen
 
 ## V203-Forschung
 
-**V203-Forschung** vergleicht 36 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+**V203-Forschung** vergleicht 43 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
 
 Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
 
@@ -34,6 +34,37 @@ Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf 
 | Pattern | 1:100 | 90.710,35 | +1.714,21 % | 16,76 % | 1.273 | 947 |
 | Both | 1:100 | 90.914,01 | +1.718,28 % | 16,92 % | 1.350 | 1.044 |
 | Session | 1:100 | 124.050,02 | +2.381,00 % | 14,61 % | 1.371 | 1.064 |
+
+### Varianten von K10 Minutenschluss (Close10)
+
+Bei identischem Startkapital von 5.000 EUR, Risikofaktor 1,00 und simuliertem Hebel 1:100 zählt jeder Abschluss mit positivem Nettoergebnis als Gewinntrade. Der Vergleich umfasst den 01.09.2025 bis einschließlich 11.12.2026.
+
+| Profil | Endsaldo EUR | Rendite | Max. Equity-DD | Trades | Gewinner | Quote |
+|---|---:|---:|---:|---:|---:|---:|
+| Close10 | 328.742,34 | +6.474,85 % | 13,45 % | 1336 | 712 | 53,29 % |
+| Swing | 285.735,43 | +5.614,71 % | 12,54 % | 1347 | 724 | 53,75 % |
+| Mirror | 297.296,76 | +5.845,94 % | 13,38 % | 1335 | 712 | 53,33 % |
+| Half | 306.435,11 | +6.028,70 % | 13,76 % | 1338 | 725 | 54,19 % |
+| Turn | 328.742,34 | +6.474,85 % | 13,45 % | 1336 | 712 | 53,29 % |
+| Stretch | 123.242,31 | +2.364,85 % | 15,26 % | 1387 | 722 | 52,05 % |
+| Step | 301.236,66 | +5.924,73 % | 13,46 % | 1344 | 714 | 53,12 % |
+| Fade | 330.773,98 | +6.515,48 % | 13,45 % | 1334 | 716 | 53,67 % |
+
+R ist der anfängliche Stoppabstand. Änderungen gelten nur bei ausführbaren Kursen. Die ursprünglichen Risikogrenzen bleiben bestehen.
+
+- **Swing** setzt den Stopp bei K4 und K5 nach einem Minutenschluss ab 1,5 R auf 0,25 R Gewinn.
+- **Mirror** überträgt die bisherige K10-Sicherung ab 1 R von Verkäufen auf Käufe.
+- **Half** zieht bei K7, K10 und K11 ab der halben regulären Haltedauer und 0,5 R am Minutenschluss auf 0,1 R Gewinn plus Kostenpuffer nach.
+- **Turn** sichert bei K4 und K5 nach einer Bewegung von 1,5 R bei negativer Trendbewertung und mindestens 0,5 R Restgewinn am Minutenschluss 0,25 R ab.
+- **Stretch** verlängert das Gold-Kursziel einmalig auf 125 % des ursprünglichen Wegs bei starker Trendbestätigung und mindestens 80 % des Zielwegs am Minutenschluss. Gleichzeitig rückt der Stopp auf 60 % des ursprünglichen Zielwegs vor.
+- **Step** ergänzt K7 um eine zweite Stufe ab 1,5 R am Minutenschluss mit Stopp auf 0,75 R Gewinn.
+- **Fade** verwendet die zusätzliche Sicherung von Half nur bei K11 und neutraler oder negativer Trendbewertung. Diese Variante entstand nach Sichtung der Ergebnisse von Half.
+
+Unter **V203-Forschung** stehen Gewinner und Gewinnquote neben der Rendite. **Diagnose → Gewinnvergleich** zeigt, welche Gewinne gegenüber Close10 hinzukamen oder wegfielen. Gleiche Einstiege stimmen in Minute, Modul, Handelsrichtung und Symbol überein. Leere Euro-Felder kennzeichnen fehlende Einstiege. **Monatsvergleich** zeigt die relative Entwicklung gegenüber Close10. Die letzte Spalte rechnet jeweils einen Monat heraus, ohne die Positionsgrößen neu zu simulieren. Die Varianten wurden auf denselben Daten entwickelt und verglichen.
+
+Fade bringt drei zuvor negative K11-Abschlüsse ins Plus. Hinzu kommt ein zusätzlicher K9-Gewinn. Ohne Juni 2026 liegt der rechnerische Endsaldo 2,85 % unter Close10. Die Verbesserung ist empfindlich gegenüber der Monatsauswahl.
+
+Die [100-EUR-Szenarien](START_100_EUR.md) laufen getrennt vom 5.000-EUR-Vergleich. Der Chart-Kandidat verwendet Close10.
 
 ### Varianten von Minutenwechsel (Clock)
 

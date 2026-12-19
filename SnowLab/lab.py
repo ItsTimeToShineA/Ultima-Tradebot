@@ -72,6 +72,7 @@ def history(model):
     folders=list(HOME.glob('run-*'))
     if model in ('202','203'):folders.extend((DATA/'saved').glob(model+'-*'))
     if model in ticks.PROFILES:folders.append(ROOT/'SnowLab/archive'/model)
+    if model=='Close10':folders.append(ROOT/'SnowLab/Kleinkonto/L100/Einmalig')
     if model in ('12','Lab'):
         base=ROOT/'RiskModerate' if model=='12' else PROJECT/'BotLab'
         if model=='12' and PROJECT!=ROOT:folders+=[p for p in (PROJECT/'RiskModerate/local').glob('gui-*') if not (base/'local'/p.name).exists()]

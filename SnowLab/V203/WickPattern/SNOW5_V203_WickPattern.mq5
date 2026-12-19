@@ -12,6 +12,11 @@ long rankChanges=0,k9Locks=0; // 1024: order concurrent signals and protect K9
 // 2048: signal reference for management only. 4096: completed-minute clock.
 // 8192: wait for a tradable spread. 16384: single remaining execution on open trades.
 long waitedWindows=0,spreadRecovered=0,windowTimeout=0,openRiskChecks=0;
+int fundedMonth=0,topUps=0;
+long stepLocks=0,fadeLocks=0;
+long extendedTargets=0;
+long turnLocks=0;
+long longLocks=0,swingLocks=0,halfLocks=0;
 long momentumSkips=0,daySkips=0,fastLocks=0;
 long counterTrendSkips=0,waitK10=0,waitK7=0;
 long earlySignals=0; // 32768: additional M5 modules after session gaps
@@ -451,6 +456,8 @@ void Enter(SnowSignal &s,datetime t)
       {Latch("Missing management reference");return;}
       anchorCount++;
    }
+   if((GateModules&67108864)!=0&&k!=12&&!SaveGV(Key(ticket,"originalTP"),actualTP))
+   {Latch("Missing target reference");return;}
    if(!SaveGV(Key(ticket,"fr"),friction)||!SaveGV(Key(ticket,"r"),actualR)||!SaveGV(Key(ticket,"m"),0)||
       !SaveGV(Key(ticket,"seen"),(double)t))
    {Latch("Could not persist fill metadata");return;}
@@ -726,26 +733,63 @@ void Manage(datetime t)
             if(k==7)waitK7++;else waitK10++;
          }
       }
-      if((k==7||k==10||k==11)&&closeR>=1.25)
+      // Close10 experiments: closed minutes only, never loosen the original stop.
+      bool longLock=(GateModules&4194304)!=0&&k==10&&d>0&&lastExit>0&&closeR>=1.0;
+      bool swingLock=(GateModules&8388608)!=0&&(k==4||k==5)&&lastExit>0&&closeR>=1.5;
+      bool halfLock=(GateModules&16777216)!=0&&(k==7||k==10||k==11)&&lastExit>0&&
+                    age>=holdMins[k]/2&&closeR>=.5&&closeR<1.25;
+      // Require a previous excursion and current weakness on fresh M15/H1 data.
+      bool turnLock=(GateModules&33554432)!=0&&(k==4||k==5)&&context&&ctx<0&&
+                    lastExit>0&&mfe>=1.5&&closeR>=.5;
+      if(longLock||swingLock||turnLock)desired=ep+d*.25*r;
+      bool fadeLock=(GateModules&536870912)!=0&&k==11&&context&&ctx<=0&&lastExit>0&&
+                    age>=holdMins[k]/2&&closeR>=.5&&closeR<1.25;
+      bool halfApplied=false;
+      if(((k==7||k==10||k==11)&&closeR>=1.25)||halfLock||fadeLock)
       {
          double one=0;
          if(OrderCalcProfit(d>0?ORDER_TYPE_BUY:ORDER_TYPE_SELL,sym,1,ep,ep+d*r,one)&&one>0)
          {
             double cost=(Fee(sym)/one)*r+SlippagePoints*SymbolInfoDouble(sym,SYMBOL_POINT);
             double lock=ep+d*(.1*r+cost);
-            if(d*(lock-desired)>0)desired=lock;
+            if(d*(lock-desired)>0){desired=lock;halfApplied=halfLock;}
+         }
+      }
+      // Second K7 step after the normal initial profit lock.
+      bool stepLock=(GateModules&134217728)!=0&&k==7&&lastExit>0&&closeR>=1.5;
+      if(stepLock)desired=ep+d*.75*r;
+      // Extend once in a confirmed trend, only together with a tighter stop.
+      double nextTP=tp;
+      if((GateModules&67108864)!=0&&context&&ctx==2&&lastExit>0)
+      {
+         double original=0;
+         if(!ReadGV(Key(ticket,"originalTP"),original)){Latch("Missing target reference");continue;}
+         double span=d*(original-fillPrice);
+         if(span>0&&MathAbs(tp-original)<TickSize(sym)*.5&&d*(lastExit-fillPrice)>=.8*span)
+         {
+            double secure=RoundPrice(sym,fillPrice+d*.6*span,-d);
+            double stretch=RoundPrice(sym,fillPrice+d*1.25*span,d);
+            if(d*(secure-desired)>0&&StopValid(sym,d,secure,stretch,q,true))
+            {desired=secure;nextTP=stretch;}
          }
       }
       desired=RoundPrice(sym,desired,-d);
-      if(d*(desired-sl)>TickSize(sym)*.5&&StopValid(sym,d,desired,tp,q,true))
+      if(d*(desired-sl)>TickSize(sym)*.5&&StopValid(sym,d,desired,nextTP,q,true))
       {
-         if(!trade.PositionModify(ticket,desired,tp)||!Success(trade.ResultRetcode()))
+         if(!trade.PositionModify(ticket,desired,nextTP)||!Success(trade.ResultRetcode()))
             Print("SNOW5 stop modification rejected ",ticket," retcode=",trade.ResultRetcode());
          else
          {
-            if(k==9)k9Locks++;
+            if(stepLock&&nextTP==tp)stepLocks++;
+            if(nextTP!=tp)extendedTargets++;
+            else if(k==9)k9Locks++;
             if(fast)fastLocks++;
-            AuditEvent(t,k,d,"STOP_TIGHTENED",IntegerToString((long)ticket),ep,desired,tp);
+            if(longLock)longLocks++;
+            if(swingLock)swingLocks++;
+            if(turnLock)turnLocks++;
+            if(halfApplied)halfLocks++;
+            if(fadeLock)fadeLocks++;
+            AuditEvent(t,k,d,"STOP_TIGHTENED",IntegerToString((long)ticket),ep,desired,nextTP);
          }
       }
    }
@@ -845,6 +889,15 @@ double OnTester()
       Metric("spread_recovered",-1,spreadRecovered);
       Metric("window_timeout",-1,windowTimeout);
       Metric("open_risk_checks",-1,openRiskChecks);
+      Metric("monthly_payments",-1,topUps);
+      Metric("final_balance",-1,AccountInfoDouble(ACCOUNT_BALANCE));
+      Metric("fade_locks",-1,fadeLocks);
+      Metric("step_locks",-1,stepLocks);
+      Metric("extended_targets",-1,extendedTargets);
+      Metric("turn_locks",-1,turnLocks);
+      Metric("long_locks",-1,longLocks);
+      Metric("swing_locks",-1,swingLocks);
+      Metric("half_locks",-1,halfLocks);
       Metric("fast_locks",-1,fastLocks);
       Metric("day_skips",-1,daySkips);
       Metric("momentum_skips",-1,momentumSkips);
@@ -982,6 +1035,20 @@ bool SpreadReady(datetime t,datetime now)
 void OnTick()
 {
    if(!Demo()||!allowed||!owned)return;
+   // Dedicated monthly funding scenario. TesterDeposit affects virtual funds only.
+   if((GateModules&268435456)!=0&&TimeCurrent()/60!=lastMinute/60)
+   {
+      MqlDateTime nowParts;TimeToStruct(TimeCurrent(),nowParts);
+      int month=nowParts.year*12+nowParts.mon;
+      if(fundedMonth==0)fundedMonth=month;
+      if(month!=fundedMonth)
+      {
+         if(month!=fundedMonth+1||!TesterDeposit(100.0))
+         {Latch("Tester deposit failed or missing month");TesterStop();return;}
+         fundedMonth=month;topUps++;peak+=100.0;
+         AuditEvent(TimeCurrent(),-1,0,"TEST_DEPOSIT","100 EUR");
+      }
+   }
    static datetime lastPanel=0;
    if(MQLInfoInteger(MQL_VISUAL_MODE)&&TimeCurrent()!=lastPanel)
    {

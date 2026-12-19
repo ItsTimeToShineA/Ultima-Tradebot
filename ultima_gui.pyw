@@ -50,6 +50,7 @@ class App(tk.Tk):
         self.label(head,'  ULTIMA',TEXT,17,True).pack(side='left')
         self.label(head,'   /   Bot-Labor',MUTE,11).pack(side='left')
         self.label(head,'  ●   SIMULATION   ·   KEIN ECHTGELD  ',GOLD,9,True).pack(side='right')
+        self.button(head,'100 € · Konto',self.small_account).pack(side='right',padx=5)
         self.button(head,'V203-Forschung',self.research).pack(side='right')
         self.button(head,'Läufe vergleichen',self.compare).pack(side='right',padx=8)
         controls=self.bar(PANEL,0)
@@ -150,25 +151,86 @@ class App(tk.Tk):
         self.render()
         self.period.config(text='01.12.2025 – 31.10.2026')
         self.status.config(text='Python-Simulation   •   '+folder.name+'   •   SNOW5 mit fünf Modulen ist eine Annäherung.',fg=MUTE)
+    def small_account(self):
+        from SnowLab import small
+        win=tk.Toplevel(self,bg=BG)
+        win.title('Ultima · 100 € · Close10')
+        win.geometry('995x715')
+        self.label(win,'Close10   /   100 € Start   /   EUR-Hedging   /   MT5',TEXT,15,True).pack(anchor='w',padx=18,pady=10)
+        self.label(win,'01.09.2025 – 11.12.2026   ·   Historische Brokerticks   ·   Keine Kontoverbindung oder Einzahlungen über Ultima',GOLD).pack(anchor='w',padx=18)
+        bar=tk.Frame(win,bg=BG)
+        bar.pack(fill='x',padx=16,pady=10)
+        pick=ttk.Combobox(bar,state='readonly',values=['100 € monatlich ab Folgemonat','Nur 100 € Startkapital'],width=34)
+        pick.current(0)
+        pick.pack(side='left')
+        lev=ttk.Combobox(bar,state='readonly',values=['MT5 1:100','MT5 1:20'],width=13)
+        lev.current(0)
+        lev.pack(side='left',padx=8)
+        headline=self.label(win,'',GREEN,12,True)
+        headline.pack(anchor='w',padx=18)
+        details=self.label(win,'',MUTE,10)
+        details.pack(anchor='w',padx=18,pady=6)
+        body=tk.Frame(win,bg=PANEL)
+        body.pack(fill='both',expand=True,padx=16)
+        cols=['Monat','Einzahlung','Eingezahlt','Handel netto','Saldo','Trades','Gewinner']
+        tree=ttk.Treeview(body,columns=cols,show='headings',height=16)
+        scroll=ttk.Scrollbar(body,orient='vertical',command=tree.yview)
+        scroll.pack(side='right',fill='y')
+        tree.configure(yscrollcommand=scroll.set)
+        tree.pack(fill='both',expand=True)
+        for k in cols:
+            tree.column(k,width=124,anchor='center')
+            tree.heading(k,text=k)
+        def folder():
+            return small.ROOT/('L100' if lev.current()==0 else 'L20')/('Monatlich' if pick.current()==0 else 'Einmalig')
+        def refresh(event=None):
+            p=folder()
+            tree.delete(*tree.get_children())
+            a=lab.read(p/'Ergebnis.csv')[0]
+            headline.config(text=f"Eingezahlt {eur(a['capital'])}    ·    Handel {eur(a['net'])}    ·    Saldo {eur(a['balance'])}    ·    Max. Equity-DD {num(a['dd'])} %")
+            details.config(text=f"Gold-Margin Ø {num(a['margin'])} %   ·   {a['wins']} von {a['trades']} im Plus   ·   {a['skips']} Größenablehnungen   ·   {a['locks']} Sperren   ·   {a['breaches']} unklare oder überschrittene Risikogrenzen")
+            for r in ticks.diagnostics(p,'Monatsplan')[1:]:
+                tree.insert('','end',values=[r[0],*map(eur,r[1:5]),*r[5:]])
+        def check():
+            path=Path(os.environ['APPDATA'])/'MetaQuotes/Common/Files/Ultima_Kontocheck.csv'
+            if not path.exists():
+                messagebox.showinfo('Kontocheck','MT5 → Navigator → Skripte → Ultima_Kontocheck. Bei geöffnetem Markt auf dem gewünschten Konto ausführen. Das Skript sendet keine Orders.',parent=win)
+                return
+            with path.open(encoding='utf-8-sig',newline='') as fp:
+                data=list(csv.reader(fp,delimiter=';'))
+            text='Letzte lokale Momentaufnahme. Konto und Zeit in MT5 prüfen.\n\n'
+            messagebox.showinfo('Kontocheck · keine Handelsfreigabe',text+'\n'.join('   '.join(r) for r in data[1:]),parent=win)
+        lev.bind('<<ComboboxSelected>>',refresh)
+        pick.bind('<<ComboboxSelected>>',refresh)
+        self.button(bar,'Kontocheck',check).pack(side='right')
+        self.button(bar,'MT5-Bericht',lambda:os.startfile(folder()/((folder()/'tag.txt').read_text().strip()+'.htm'))).pack(side='right',padx=8)
+        self.button(bar,'Dateien',lambda:os.startfile(folder())).pack(side='right')
+        self.label(win,'MT5-Hebel ist eine Testeinstellung. Gold-Margin im Zielkonto prüfen. Einzahlungen sind im Saldo enthalten. Keine Prognose.',MUTE,10).pack(anchor='w',padx=18,pady=10)
+        refresh()
+        return win
+
     def research(self):
         if self.proc:return
         win=tk.Toplevel(self,bg=BG)
         win.title('V203 · Vergleich mit C++')
-        win.geometry('1120x670')
+        win.geometry('1250x670')
         head=tk.Frame(win,bg=BG);head.pack(fill='x',padx=16,pady=14)
         self.label(head,'V203  /  5.000 €  /  01.09.2025 – 11.12.2026',TEXT,13,True).pack(side='left')
         self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
         self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
         self.label(win,'C++ mit M1-Daten   ·   MT5 mit echten Ticks und getrennten Hebelprofilen   ·   Archivierte Läufe   ·   Doppelklick öffnet das Profil',MUTE).pack(anchor='w',padx=18)
-        cols=['Profil','Hebel','Faktor','Endsaldo €','Rendite %','Max. DD %','PF','Trades','Paare','Nur C++','Nur MT5','Sperren']
+        cols=['Profil','Hebel','Faktor','Endsaldo €','Rendite %','Max. DD %','PF','Trades','Gewinner','Quote %','Paare','Nur C++','Nur MT5','Sperren']
         table=tk.Frame(win,bg=BG)
         table.pack(fill='both',expand=True,padx=16,pady=14)
         tree=ttk.Treeview(table,columns=cols,show='headings',height=14)
+        horizontal=ttk.Scrollbar(table,orient='horizontal',command=tree.xview)
+        horizontal.pack(side='bottom',fill='x')
+        tree.configure(xscrollcommand=horizontal.set)
         scroll=ttk.Scrollbar(table,orient='vertical',command=tree.yview)
         scroll.pack(side='right',fill='y')
         tree.configure(yscrollcommand=scroll.set)
         tree.pack(fill='both',expand=True)
-        for k,w in zip(cols,[241,59,61,103,92,81,56,60,62,70,70,64]):
+        for k,w in zip(cols,[218,59,61,103,92,81,56,60,76,71,62,70,70,64]):
             tree.column(k,width=w,anchor='w' if k=='Profil' else 'center')
             tree.heading(k,text=k)
         lookup={}
@@ -185,6 +247,8 @@ class App(tk.Tk):
         best=max(rec[4] for rec in records if rec[0]!='203')
         for m,name,folder,a,profit in records:
             tag='ref' if m=='203' else 'best' if profit==best else ''
+            trades=lab.read(folder/'trades.csv')
+            wins=sum(float(t['net'])>0 for t in trades)
             pair_counts=['–']*3
             if m!='203' and (folder/'Abweichungen.csv').exists():
                 diff=ticks.diagnostics(folder,'Abweichungen')[1:]
@@ -192,7 +256,7 @@ class App(tk.Tk):
                 pair_counts=[int(float(a['total_trades']))-extra,missing,extra]
             row=tree.insert('','end',tags=(tag,),values=[name.removeprefix('V203 MT5 · '),'1:'+str(int(float(a['leverage']))) if 'leverage' in a else '–',
                 num(a.get('risk_scale',1)),num(5000+profit),num(lab.return_pct(profit)),num(a['equity_dd_pct']),
-                num(a['profit_factor']),int(float(a['total_trades'])),*pair_counts,int(float(a.get('entry_locks',a.get('halt',0))))])
+                num(a['profit_factor']),len(trades),wins,num(100*wins/len(trades)) if trades else '–',*pair_counts,int(float(a.get('entry_locks',a.get('halt',0))))])
             lookup[row]=(name,folder)
         self.label(win,'Höchster MT5-Endsaldo   '+eur(5000+best)+'     ·     Differenz zur C++-Referenz   '+eur(best-target),GREEN,12,True).pack(anchor='w',padx=18)
         self.label(win,'Paare = gleiche Minute, Richtung, Symbol und Modul einschließlich US100. Diagnose → Abweichungen zeigt die einzelnen Einstiege.',MUTE,9).pack(anchor='w',padx=18,pady=10)
@@ -221,7 +285,7 @@ class App(tk.Tk):
         win.title('V203 · 12 C++-Gegenproben · 5.000 € · 01.09.2025 bis 11.12.2026' if sensitivity else self.pick.get()+'  ·  '+folder.name)
         win.geometry('1050x570')
         bar=tk.Frame(win,bg=BG);bar.pack(fill='x',padx=12,pady=10)
-        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','Monatsvergleich','Handelszeiten','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
+        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','Monatsvergleich','Gewinnvergleich','Handelszeiten','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
         selector=ttk.Combobox(bar,state='readonly',values=[n for n in names if (folder/(n+'.csv')).exists()],width=24)
         selector.current(0);selector.pack(side='left')
         self.label(bar,'  Filtern  ',MUTE).pack(side='left')
@@ -691,6 +755,13 @@ class App(tk.Tk):
                 ('Margin begrenzend','gold_margin_binding','Positive Größenlimits vor Lotrundung'),
                 ('Modulmaske','module_mask','8191 = alle Module aktiv'),
                 ('Filterprofil','gate_modules',self.pick.get()),
+                ('K11 Trendprüfung','fade_locks','Zusätzliche K11-Sicherung nach 90 Minuten bei fehlender Trendbestätigung'),
+                ('K7 zweite Stufe','step_locks','Auf 0,75 R nachgezogene Stopps nach Bestätigung von 1,5 R'),
+                ('Trendziel','extended_targets','Einmal verlängerte Kursziele mit engerem Stopp bei Gold'),
+                ('K4/K5 Gegentrend','turn_locks','Nachgezogene Stopps bei negativer Trendbewertung nach 1,5 R'),
+                ('K10 Long','long_locks','Gewinnsicherungen bei K10-Käufen nach Bestätigung von 1 R'),
+                ('K4/K5 Sicherung','swing_locks','Nachgezogene Stopps nach Bestätigung von 1,5 R'),
+                ('Halbe Haltedauer','half_locks','Zusätzliche Sicherungen ab der Hälfte der regulären Haltedauer'),
                 ('Frühe Sicherung','fast_locks','K7-Stopps schon zwischen 0,5 und 0,75 R nachgezogen'),
                 ('K7 Frühhandel','day_skips','Ausgelassene K7-Käufe ab 08 Uhr Brokerzeit'),
                 ('K7 Aufwärtstrend','momentum_skips','Ausgelassene K7-Käufe bei positiver M15/H1-Bewertung'),
@@ -754,6 +825,21 @@ class App(tk.Tk):
             for r in rows(G,'mt5'):
                 add([r['profile'],r['signals'],r['eligible'],r['minlot'],r['trades'],eur(r['end']),'0,25 %'])
         tr.yview_moveto(0)
+    def cancel_wait(self):
+        if self.proc!='queued':return
+        self.after_cancel(self.wait_job)
+        self.proc=None
+        self.fields()
+        self.go.config(text='Laden / testen',command=self.run)
+        self.status.config(text='Warten beendet. MT5 bleibt unverändert.',fg=MUTE)
+
+    def resume_wait(self,force):
+        self.proc=None
+        self.fields()
+        self.go.config(text='Laden / testen',command=self.run)
+        self.refresh()
+        self.run(force)
+
     def run(self,force=False):
         if self.proc:return
         try:
@@ -761,6 +847,13 @@ class App(tk.Tk):
             hit=self.find(q)
             if hit is not None and not force:return self.show_record(hit)
             if not force and self.preview_range(q):return
+            if (self.model() in ticks.PROFILES or self.model()=='12') and ticks.tester.terminal_open():
+                self.proc='queued'
+                self.fields(True)
+                self.go.config(text='Warten abbrechen',state='normal',command=self.cancel_wait)
+                self.status.config(text='MT5 ist geöffnet. Ultima wartet, bis das Terminal geschlossen ist. Laufende Trades beachten.',fg=GOLD)
+                self.wait_job=self.after(4000,lambda:self.resume_wait(force))
+                return
             lab.HOME.mkdir(exist_ok=True)
             self.dest=Path(tempfile.mkdtemp(prefix='run-',dir=lab.HOME))
             (self.dest/'request.json').write_text(lab.json.dumps(q))
@@ -782,13 +875,23 @@ class App(tk.Tk):
             if not rc and p==self.dest:return self.show_record(i)
         self.status.config(text='Test fehlgeschlagen. Kein neuer Eintrag.',fg=RED)
         tail=(self.dest/'run.log').read_text(encoding='utf8',errors='replace')[-650:]
+        if 'MT5 ist geöffnet' in tail:
+            self.status.config(text='MT5 wurde inzwischen geöffnet. Einen freien Tester abwarten oder den gespeicherten Test laden.',fg=GOLD)
+            return
         messagebox.showerror('Backtest',tail+'\n'+str(self.dest))
     def close(self):
+        if self.proc=='queued':self.cancel_wait()
         if self.proc and not messagebox.askyesno('Laufender Test','Der Test läuft im Hintergrund weiter. Fenster schließen?'):return
         self.destroy()
 
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description='Ultima mit einem gespeicherten MT5-Profil öffnen')
-    parser.add_argument('profil',nargs='?',choices=list(ticks.PROFILES),default='K9')
-    App(parser.parse_args().profil).mainloop()
+    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100'],default='K9')
+    profile=parser.parse_args().profil
+    app=App('Close10' if profile=='Konto100' else profile)
+    if profile=='Konto100':
+        app.cap.set('100')
+        app.match()
+        app.after_idle(app.small_account)
+    app.mainloop()

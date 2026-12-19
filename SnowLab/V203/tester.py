@@ -7,6 +7,9 @@ def read(p):
     data=p.read_bytes()
     return data.decode('utf-16' if data.startswith(b'\xff\xfe') else 'utf-8-sig')
 
+def terminal_open():
+    return b'terminal64.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq terminal64.exe'],creationflags=subprocess.CREATE_NO_WINDOW).lower()
+
 def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=False,scale=.25,mask=8191,leverage=20,modules=0):
     if profile not in ('Basis','Retry','R1','Priority','Aligned','WickPattern'):raise ValueError('Profil')
     base=HERE/profile
@@ -22,7 +25,7 @@ def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=Fa
         mt=Path(picked).parent
         paths=[p.parent for p in root.glob('*/origin.txt') if Path(read(p).strip('\0\r\n '))==mt]
     if len(paths)!=1: raise RuntimeError('MT5-Datenordner fehlt. OANDA TMS MT5 prüfen.')
-    if b'terminal64.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq terminal64.exe'],creationflags=subprocess.CREATE_NO_WINDOW).lower():
+    if terminal_open():
         raise RuntimeError('MT5 ist geöffnet. Vor dem separaten Test bitte MT5 schließen.')
     tag='Mod'+uuid.uuid4().hex[:12]
     folder=paths[0]/'MQL5'/'Experts'/'UltimaLab'/tag
