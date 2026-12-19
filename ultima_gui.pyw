@@ -25,7 +25,7 @@ def rows(folder,name):
         return list(csv.DictReader(f))
 
 class App(tk.Tk):
-    def __init__(self):
+    def __init__(self, profile='K9'):
         super().__init__()
         self.title('Ultima Tradebot   |   SNOW5 R12 · V202 · V203')
         self.geometry('1230x740+40+12')
@@ -116,7 +116,7 @@ class App(tk.Tk):
                 self.load(folder);break
             except (OSError,ValueError,KeyError,IndexError):continue
         self.cap.set('5000')
-        self.pick.set(ticks.PROFILES['K9'])
+        self.pick.set(ticks.PROFILES[profile])
         for (_,v),day in zip(self.dates,lab.FULL):v.set(day)
         self.select_bot()
         self.after(350,self.lift)
@@ -153,16 +153,21 @@ class App(tk.Tk):
         if self.proc:return
         win=tk.Toplevel(self,bg=BG)
         win.title('V203 · Vergleich mit C++')
-        win.geometry('1120x590')
+        win.geometry('1120x670')
         head=tk.Frame(win,bg=BG);head.pack(fill='x',padx=16,pady=14)
         self.label(head,'V203  /  5.000 €  /  01.09.2025 – 11.12.2026',TEXT,13,True).pack(side='left')
         self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
         self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
         self.label(win,'C++ mit M1-Daten   ·   MT5 mit echten Ticks und getrennten Hebelprofilen   ·   Archivierte Läufe   ·   Doppelklick öffnet das Profil',MUTE).pack(anchor='w',padx=18)
-        cols=['Profil','Hebel','Faktor','Endsaldo €','Rendite %','Max. DD %','PF','Trades','Gleich','Sperren']
-        tree=ttk.Treeview(win,columns=cols,show='headings',height=1+len(ticks.PROFILES))
-        tree.pack(fill='both',expand=True,padx=16,pady=14)
-        for k,w in zip(cols,[249,60,65,112,105,90,64,70,70,70]):
+        cols=['Profil','Hebel','Faktor','Endsaldo €','Rendite %','Max. DD %','PF','Trades','Paare','Nur C++','Nur MT5','Sperren']
+        table=tk.Frame(win,bg=BG)
+        table.pack(fill='both',expand=True,padx=16,pady=14)
+        tree=ttk.Treeview(table,columns=cols,show='headings',height=14)
+        scroll=ttk.Scrollbar(table,orient='vertical',command=tree.yview)
+        scroll.pack(side='right',fill='y')
+        tree.configure(yscrollcommand=scroll.set)
+        tree.pack(fill='both',expand=True)
+        for k,w in zip(cols,[241,59,61,103,92,81,56,60,62,70,70,64]):
             tree.column(k,width=w,anchor='w' if k=='Profil' else 'center')
             tree.heading(k,text=k)
         lookup={}
@@ -179,12 +184,17 @@ class App(tk.Tk):
         best=max(rec[4] for rec in records if rec[0]!='203')
         for m,name,folder,a,profit in records:
             tag='ref' if m=='203' else 'best' if profit==best else ''
+            pair_counts=['–']*3
+            if m!='203' and (folder/'Abweichungen.csv').exists():
+                diff=ticks.diagnostics(folder,'Abweichungen')[1:]
+                missing,extra=[sum(int(r[5]) for r in diff if r[4]==side) for side in ('Nur C++','Nur MT5')]
+                pair_counts=[int(float(a['total_trades']))-extra,missing,extra]
             row=tree.insert('','end',tags=(tag,),values=[name.removeprefix('V203 MT5 · '),'1:'+str(int(float(a['leverage']))) if 'leverage' in a else '–',
                 num(a.get('risk_scale',1)),num(5000+profit),num(profit/50),num(a['equity_dd_pct']),
-                num(a['profit_factor']),int(float(a['total_trades'])),a.get('matches','–'),int(float(a.get('entry_locks',a.get('halt',0))))])
+                num(a['profit_factor']),int(float(a['total_trades'])),*pair_counts,int(float(a.get('entry_locks',a.get('halt',0))))])
             lookup[row]=(name,folder)
         self.label(win,'Höchster MT5-Endsaldo   '+eur(5000+best)+'     ·     Differenz zur C++-Referenz   '+eur(best-target),GREEN,12,True).pack(anchor='w',padx=18)
-        self.label(win,'Gleich = identische Einstiegsminute, Richtung, Symbol und Modul. Alle Varianten nutzen denselben Entwicklungszeitraum.',MUTE,9).pack(anchor='w',padx=18,pady=10)
+        self.label(win,'Paare = gleiche Minute, Richtung, Symbol und Modul einschließlich US100. Diagnose → Abweichungen zeigt die einzelnen Einstiege.',MUTE,9).pack(anchor='w',padx=18,pady=10)
         def open_run(event):
             row=tree.identify_row(event.y)
             if row not in lookup or self.proc:return
@@ -210,7 +220,7 @@ class App(tk.Tk):
         win.title('V203 · 12 C++-Gegenproben · 5.000 € · 01.09.2025 bis 11.12.2026' if sensitivity else self.pick.get()+'  ·  '+folder.name)
         win.geometry('1050x570')
         bar=tk.Frame(win,bg=BG);bar.pack(fill='x',padx=12,pady=10)
-        names=['Vergleich'] if sensitivity else ['Module','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
+        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
         selector=ttk.Combobox(bar,state='readonly',values=[n for n in names if (folder/(n+'.csv')).exists()],width=24)
         selector.current(0);selector.pack(side='left')
         self.label(bar,'  Filtern  ',MUTE).pack(side='left')
@@ -567,13 +577,15 @@ class App(tk.Tk):
                 ('Gold-Margin %','gold_margin_pct','Mittlere Margin in Prozent des Gold-Nominalwerts'),
                 ('Margin begrenzend','gold_margin_binding','Positive Größenlimits vor Lotrundung'),
                 ('Modulmaske','module_mask','8191 = alle Module aktiv'),
-                ('Spread der Vorminute','gate_modules','1 = K7, 2 = K10, 3 = beide, 7 = beide mit Sitzungsregeln'),
+                ('Filterprofil','gate_modules','1 K7 · 2 K10 · 3 beide · 7 Sitzung · 15 Positionen · 23 Spread · 31 kombiniert · 63 Wiedereinstieg · 127 H1'),
+                ('Wiedereinstiege','second_fills','Bestätigte zweite Einstiege nach Verlust am Stop'),
+                ('Positionsregel','slot_rejected','Abgelehnte zusätzliche Einstiege außerhalb von K0'),
                 ('Zusatzsignale','session_signals','Minuten mit K7/K10-Signal ohne aktuelle M30/H4-Kerze'),
                 ('Spread-Abfragen','gate_samples','Vor dem Portfolioabgleich'),
                 ('Davon Ersatzwerte','gate_fallbacks','Keine gültigen Kurse in der Vorminute'),
                 ('K7-Kostenprofil','research_cost_gate','1 = 7 % für Short, 0 = 5 %'),
                 ('Verletzungen nach Einstieg','postfill_unknown_or_breach','Offenes Risiko, Margin oder Nominalwert'),
-                ('Übereinstimmungen','matches','C++ · gleiche Minute, Symbol, Modul und Richtung'),
+                ('Goldpaare','matches','C++ · gleiche Minute, Modul und Richtung'),
                 ('Gleiche Ausstiegsminute','same_exit','Unter den gemeinsamen Einstiegen'),
                 ('Einstiegssperren','entry_locks','Dauerhafte Sperren im Test'),
                 ('Tick-Spread','fallback_count','Gold-Minuten mit Ersatz für fehlenden Balkenspread'),
@@ -644,4 +656,7 @@ class App(tk.Tk):
         self.destroy()
 
 if __name__=='__main__':
-    App().mainloop()
+    import argparse
+    parser=argparse.ArgumentParser(description='Ultima mit einem gespeicherten MT5-Profil öffnen')
+    parser.add_argument('profil',nargs='?',choices=list(ticks.PROFILES),default='K9')
+    App(parser.parse_args().profil).mainloop()

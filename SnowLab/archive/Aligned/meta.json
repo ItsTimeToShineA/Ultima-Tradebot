@@ -1,1 +1,1 @@
-{"query": {"model": "Aligned", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "c13d00e1a8a87e173b2196e42dc7fdc3c1aa91da310240cbb8d7ebefa4941a4b"}
+{"query": {"model": "Aligned", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "79d01e71474a3af211943a0c115016a8f43bc88c160416f7d6cf9feb5caf922c"}

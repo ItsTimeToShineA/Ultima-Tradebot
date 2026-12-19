@@ -12,11 +12,11 @@ Das Hauptprogramm liegt im Projektstamm. Unter Windows mit Python 3.13 und Tk ü
 
 ## V203-Forschung
 
-**V203-Forschung** vergleicht zwölf archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+**V203-Forschung** vergleicht 17 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
 
 Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
 
-| Profil | Hebel | Endkapital EUR | Rendite | Max. Equity-DD | Trades | Gleiche Einstiege |
+| Profil | Hebel | Endkapital EUR | Rendite | Max. Equity-DD | Trades | Goldpaare |
 |---|---:|---:|---:|---:|---:|---:|
 | F100 | 1:20 | 21.166,56 | +323,33 % | 14,48 % | 1.080 | 729 |
 | Priority | 1:20 | 17.996,16 | +259,92 % | 16,06 % | 1.063 | 767 |
@@ -26,6 +26,23 @@ Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf 
 | Pattern | 1:100 | 90.710,35 | +1.714,21 % | 16,76 % | 1.273 | 947 |
 | Both | 1:100 | 90.914,01 | +1.718,28 % | 16,92 % | 1.350 | 1.044 |
 | Session | 1:100 | 124.050,02 | +2.381,00 % | 14,61 % | 1.371 | 1.064 |
+
+### Abweichende Einstiege
+
+Zum direkten Öffnen im Projektordner `.\START_ULTIMA.bat Second` verwenden. Der Lauf **V203 MT5 · Wiedereinstieg** ist unter V203-Forschung zu finden. Diagnose → Abweichungen zeigt Einstiege ohne Gegenstück. Die Gesamtzahlen berücksichtigen die unterschiedlichen Modulnummern für US100 (0 in C++, 12 in MT5). Die bisherigen Goldpaare und die ursprünglichen Detailtabellen mit unveränderten Modulnummern bleiben zum Vergleich erhalten.
+
+| Profil bei 1:100 | Endsaldo EUR | Rendite | Max. Equity-DD | Paare inkl. US100 | Nur C++ | Nur MT5 |
+|---|---:|---:|---:|---:|---:|---:|
+| Session | 124.050,02 | +2.381,00 % | 14,61 % | 1.075 | 252 | 296 |
+| Slot | 148.064,10 | +2.861,28 % | 15,06 % | 1.070 | 257 | 228 |
+| Spread | 160.458,76 | +3.109,18 % | 15,08 % | 1.100 | 227 | 299 |
+| Entry | 202.230,78 | +3.944,62 % | 15,08 % | 1.095 | 232 | 221 |
+| Second | 229.564,53 | +4.491,29 % | 14,95 % | 1.128 | 199 | 232 |
+| Fresh | 206.939,55 | +4.038,79 % | 16,67 % | 1.131 | 196 | 225 |
+
+Slot begrenzt zusätzliche Positionen außerhalb von K0 nach dem Vorbild von C++-Szenario 21. Bei belegtem Platz dürfen nur K10 oder K7 mit höchstens 5 % Kostenquote und höchstens 1 % offenem Risiko hinzukommen. Spread verwendet bei K8, K9 und K11 den Spread der Vorminute auch für den Kostenfilter und bei K9 für die Signalbewertung. Entry kombiniert beide Änderungen.
+
+Second ergänzt einen zweiten Einstieg bei K0 bis K7 nach Verlust am Stop. Er benötigt eine Bestätigung in gleicher Richtung auf M5 und M15, je nach Modul mindestens 10, 15 oder 25 Minuten Abstand und verfällt nach 180 Minuten oder bei Tageswechsel. Maximal die Hälfte des ursprünglichen Budgets und nur das nach realisiertem Nettoverlust verbliebene Risiko dürfen neu verplant werden. Das ist eine Obergrenze für das geplante Risiko. Tatsächliche Verluste können darüber liegen. Diagnose → Wiedereinstiege zeigt die einzelnen Budgets und Treffer. 34 der 50 Wiedereinstiege stimmen mit zweiten Einstiegen der Referenz überein. Second lag in 13 von 16 Monaten vor Session. Fresh prüft zusätzlich bei K10 das Alter der für das Signal verwendeten H1-Kerzen. Die höhere Zahl an Paaren ging hier mit geringerem Ertrag einher.
 
 ### K7 und K10
 

@@ -157,7 +157,7 @@ bool Shock(int d,int j)
       (g15.L(d,j)<=g15.L(d,j+1)||g15.C(d,j)>g15.H(d,j+1));
 }
 int fallbackCount=0,validK9=0,maskK9=0,enabledK9=0;
-void GoldSignals(datetime t,int utcOffset,int vwapHour,double spread,SnowSignal &sig[])
+void GoldSignals(datetime t,int utcOffset,int vwapHour,double spread,SnowSignal &sig[],bool freshSweep=false)
 {
    for(int k=0;k<12;k++){sig[k].d=0;sig[k].k=k;}
    if(!g1.Fresh(t)||!g5.Fresh(t)||!g15.Fresh(t)||!g30.Fresh(t)||!g60.Fresh(t)||!g240.Fresh(t)||g1.End(0)!=t)return;
@@ -241,6 +241,7 @@ void GoldSignals(datetime t,int utcOffset,int vwapHour,double spread,SnowSignal 
             for(int j=1;j<=4;j++)
             {
                int z=g60.At(g5.End(j));if(z<0||z+5>=g60.n)continue;
+               if(freshSweep&&g5.End(j)-g60.End(z)>=3600)continue;
                double ref=g60.Lo(d,z+1,4),rg=g5.H(d,j)-g5.L(d,j);
                if(g5.L(d,j)<ref&&g5.C(d,j)>ref&&MathMin(g5.O(d,j),g5.C(d,j))-g5.L(d,j)>=.4*rg)swept=true;
             }

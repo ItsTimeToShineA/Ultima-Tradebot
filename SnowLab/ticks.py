@@ -6,6 +6,11 @@ from pathlib import Path
 from .V203 import analyse, tester, vergleich, paare
 
 PROFILES = {
+    'Fresh': 'V203 MT5 · Wiedereinstieg + H1',
+    'Second': 'V203 MT5 · Wiedereinstieg',
+    'Entry': 'V203 MT5 · Einstieg kombiniert',
+    'Spread': 'V203 MT5 · Spread K8/K9/K11',
+    'Slot': 'V203 MT5 · Positionsregeln',
     'Session': 'V203 MT5 · K7 + K10 Sitzung',
     'Both': 'V203 MT5 · K7 + K10 Vorperiode',
     'Pattern': 'V203 MT5 · K10 Vorperiode',
@@ -21,11 +26,13 @@ PROFILES = {
 }
 GATES = {'Wick':1, 'Pattern':2, 'Both':3, 'Session':7}
 
+ENTRIES = {'Slot':15, 'Spread':23, 'Entry':31, 'Second':63, 'Fresh':127}
+
 def settings(model):
     if model not in PROFILES:
         raise ValueError('Unbekanntes MT5-Profil')
-    if model in GATES:
-        return dict(scale=1.,mask=8191,gate=True,leverage=100,modules=GATES[model])
+    if model in ENTRIES or model in GATES:
+        return dict(scale=1.,mask=8191,gate=True,leverage=100,modules=(ENTRIES | GATES)[model])
     return dict(
         scale=1.0 if model in ('F100','Priority','Aligned','Broker') else .25,
         mask=8191,
@@ -34,7 +41,7 @@ def settings(model):
     )
 
 def source(model):
-    if model in GATES:return 'WickPattern'
+    if model in ENTRIES or model in GATES:return 'WickPattern'
     if model=='Broker':return 'Aligned'
     return 'R1' if model in ('K9','K7','F100') else model
 
@@ -74,6 +81,9 @@ def collect(folder,query):
     stats['tag']=tag
     lab.write(folder/'trades.csv',trades,'entry exit net module symbol lots reason side'.split())
     lab.write(folder/'summary.csv',[stats],list(stats))
+
+    from .entries import reconcile
+    reconcile(folder)
 
 def diagnostics(folder,name):
     with (folder/(name+'.csv')).open(encoding='utf-8-sig',newline='') as f:

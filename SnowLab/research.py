@@ -2,19 +2,20 @@
 from . import lab, ticks
 from statistics import mean
 from .growth import growth
+from .entries import reconcile
 
 
 def fmt(value):
     return f'{value:,.2f}'.translate(str.maketrans(',.', '.,'))
 
 
-def month_table(root):
-    profiles = ['Broker', *ticks.GATES]
+def month_table(root, profiles=None):
+    profiles = profiles or ['Broker', *ticks.GATES]
     series = {}
     for model in profiles:
         rows = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
         series[model] = {r[0]:100*float(r[2])/float(r[1]) for r in rows}
-    baseline = series['Broker']
+    baseline = series[profiles[0]]
     if any(v.keys()!=baseline.keys() for v in series.values()):
         raise ValueError('Monate im K7/K10-Vergleich stimmen nicht überein')
     html = '<tr><th>Monat</th>'+''.join(f'<th>{m}</th>' for m in profiles)+'</tr>'
@@ -24,7 +25,7 @@ def month_table(root):
             value = series[model][month]
             html += f'<td>{fmt(value)} %</td>'
         html += '</tr>'
-    html += '<tr><th>Monate über Broker</th><td>–</td>'
+    html += f'<tr><th>Monate über {profiles[0]}</th><td>–</td>'
     for model in profiles[1:]:
         above = sum(series[model][m]>v for m,v in baseline.items())
         html += f'<td>{above} / {len(baseline)}</td>'
@@ -36,11 +37,24 @@ def build():
     rows = []
     details = []
     focus = []
+    comparison = []
+    results = []
+    second_rows = []
     for model in reversed(ticks.PROFILES):
         folder = root / 'archive' / model
         s, orders = lab.validate(folder, lab.key(model, 5000, *lab.FULL))
         groups = growth(folder)
+        same, missing, extra = reconcile(folder)
+        if float(s.get('second_fills',0)):
+            second = ticks.diagnostics(folder,'Wiedereinstiege')[1:]
+            aligned = sum(r[-1]=='Ja' for r in second)
+            second_rows.append(f'<li>{model} hat {len(second)} Wiedereinstiege. Davon entsprechen {aligned} den 39 zweiten Einstiegen in C++.</li>')
+        if model == 'Session' or model in ticks.ENTRIES:
+            comparison.append(f'<tr><th>{model}</th><td>{same}</td><td>{missing}</td><td>{extra}</td>'
+                              f'<td>{missing+extra}</td><td>{int(float(s.get("slot_rejected",0)))}</td>'
+                              f'<td>{fmt(float(s["profit"])/50)} %</td><td>{fmt(float(s["equity_dd_pct"]))} %</td></tr>')
         profit = float(s['profit'])
+        results.append((profit,model,float(s['equity_dd_pct']),same,missing,extra))
         margin = fmt(float(s['gold_margin_pct'])) + ' %' if 'gold_margin_pct' in s else '–'
         rows.append(f"""<tr><th>{model}</th><td>1:{int(float(s['leverage']))}</td>
         <td>{fmt(float(s['risk_scale']))}</td><td>{fmt(5000+profit)}</td>
@@ -79,6 +93,7 @@ def build():
         <p>Wachstumsbeiträge nach Modul</p><table><tr><th>Modul</th><th>Einstiege</th>
         <th>Trades C++</th><th>Trades MT5</th><th>Log-% C++</th><th>Log-% MT5</th>
         <th>MT5 minus C++</th></tr>{table}</table></details>""")
+    gain, winner, dd, matched, absent, additional = max(results)
     page = f"""<!doctype html><html lang="de"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1"><title>Ultima · V203</title>
     <style>body{{background:#101921;color:#e5efef;font:16px/1.6 system-ui;margin:4% auto;padding:0 3%;max-width:1180px}}
@@ -91,16 +106,37 @@ def build():
     <p>Startkapital 5.000 EUR · OANDA · MT5 meldet 100 % echte Ticks.
     Die C++-Referenz auf Minutenbasis endet bei <strong>517.949,70 EUR (+10.258,99 %)</strong>
     mit 1.327 Trades und 16,12 % maximalem Drawdown.</p>
-    <p><strong>Session erreicht 124.050,02 EUR (+2.381,00 %)</strong> bei 14,61 % maximalem Equity-Rückgang.
-    Das Profil lag in 12 von 16 Monaten vor Broker. Zur C++-Referenz fehlen 393.899,68 EUR.
-    Von 1.064 gleichen Einstiegen stimmen auch 880 Ausstiegsminuten überein.</p>
+    <p><strong>{winner} erreicht {fmt(5000+gain)} EUR (+{fmt(gain/50)} %)</strong> bei {fmt(dd)} % maximalem Equity-Rückgang.
+    Zum Endsaldo der C++-Referenz fehlen {fmt(512949.70-gain)} EUR.
+    Einschließlich US100 stimmen {matched} Einstiege überein. {absent} gibt es nur in C++, {additional} nur in MT5.</p>
     <div><table><tr><th>Profil</th><th>Hebel</th><th>Faktor</th><th>Saldo €</th><th>Rendite</th>
-    <th>Equity-DD</th><th>PF</th><th>Trades</th><th>Gleich</th><th>Goldmargin</th></tr>
+    <th>Equity-DD</th><th>PF</th><th>Trades</th><th>Goldpaare</th><th>Goldmargin</th></tr>
     {''.join(rows)}</table></div>
     <p>F100 erhöht ausschließlich den Risikofaktor von K9 auf 1,00. Priority priorisiert Goldsignale.
     Aligned nähert unter anderem Ausstiege, Zeitfilter und Risikoberechnung an C++ an.
     Broker ändert gegenüber Aligned nur den simulierten Kontohebel. Goldmargin zeigt den gemessenen
     Marginanteil am Nominalwert, soweit erfasst. PF steht für Profitfaktor.</p>
+    <h2>Welche Einstiege weichen ab?</h2>
+    <p>Session dient als Ausgangspunkt. Slot begrenzt zusätzliche Positionen nach Szenario 21 der
+    C++-Version. Außerhalb von K0 darf bei belegtem Platz nur K10 oder K7 mit höchstens 5 % Kostenquote
+    und maximal 1 % bereits offenem Risiko hinzukommen. Spread verwendet auch bei K8, K9 und K11 den
+    kleinsten positiven Spread der Vorminute und berücksichtigt ihn bei der K9-Bewertung.
+    Entry kombiniert beide Änderungen. Second erlaubt nach einem Stop mit Verlust einen zweiten
+    Einstieg in gleicher Richtung, sofern die letzten abgeschlossenen Kerzen ihn bestätigen.
+    Das geplante Risiko ist auf das Restbudget und höchstens die Hälfte des ersten Budgets begrenzt.
+    Fresh verlangt zusätzlich für K10, dass die letzte abgeschlossene Stundenkerze zum Zeitpunkt
+    der geprüften Fünfminutenkerze weniger als eine Stunde zurücklag. Die Orderausführung nutzt weiterhin Brokerkurse.</p>
+    <div><table><tr><th>Profil</th><th>Paare</th><th>Nur C++</th><th>Nur MT5</th>
+    <th>Summe ohne Paar</th><th>Positionsregel abgelehnt</th><th>Rendite</th><th>Equity-DD</th></tr>
+    {''.join(comparison)}</table></div>
+    <ul>{"".join(second_rows)}</ul>
+    <p>Dieser Abgleich ordnet US100-Modul 0 der C++-Version dem MT5-Modul 12 zu.
+    Der ursprüngliche Vergleich nach unveränderter Modulnummer zählt ausschließlich Goldpaare.
+    Die Zahl abgelehnter Signale umfasst auch Signale ohne C++-Einstieg. Einzelfälle stehen in Ultima
+    unter Diagnose → Abweichungen.</p>
+    <details><summary>Monatsrenditen gegenüber Session</summary>
+    <p>Gebuchte Ergebnisse in Prozent des Monatseröffnungssaldos. Dezember 2026 endet am 11.12.</p>
+    <table>{month_table(root,['Session',*ticks.ENTRIES])}</table></details>
     <h2>K7 und K10 im direkten Vergleich</h2>
     <p>Alle fünf Profile simulieren 1:100. Broker ist die Ausgangsversion. Wick verwendet für K7 den
     kleinsten positiven Spread der abgeschlossenen Vorminute, Pattern für K10 und Both für beide.
@@ -132,7 +168,7 @@ def build():
     <p>Beim Profil Broker stehen 928 Paaren weitere 399 C++-Trades und 312 MT5-Trades ohne Gegenstück gegenüber.
     Auf die Trades ohne Gegenstück entfallen rund 70 % des Abstands beim logarithmischen Wachstum.
     Über alle Einstiege sind K7 und K10 die beiden Module mit dem größten Rückstand.</p>
-    <p>Gleich bedeutet identische Einstiegsminute, Richtung, Symbol und Modul. Preis, Größe und Ausstieg
+    <p>Die folgenden Detailtabellen behalten die ursprünglichen Modulnummern bei. Gleich bedeutet identische Einstiegsminute, Richtung, Symbol und Modul. Preis, Größe und Ausstieg
     können abweichen. R ist das Nettoergebnis geteilt durch das jeweils geplante Anfangsrisiko.
     Die Modultabellen summieren je Trade 100 × ln(Saldo danach / Saldo davor).
     Diese Beiträge lassen sich addieren. Sie sind keine einfachen Renditeprozente und belegen keine Ursache.</p>

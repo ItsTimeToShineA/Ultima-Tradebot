@@ -70,6 +70,73 @@ class Integration(unittest.TestCase):
                 self.assertAlmostEqual(float(stats['profit']),119050.02)
                 self.assertEqual(int(stats['matches']),1064)
 
+    def test_entry_comparison(self):
+        for model in ['Session', *ticks.ENTRIES]:
+            folder = lab.ROOT/'SnowLab/archive'/model
+            stats, trades = lab.validate(folder,lab.key(model,5000,*lab.FULL))
+            differences = ticks.diagnostics(folder,'Abweichungen')[1:]
+            missing,extra = [sum(int(r[5]) for r in differences if r[4]==side)
+                             for side in ('Nur C++','Nur MT5')]
+            self.assertEqual(1327-missing,len(trades)-extra)
+            self.assertGreaterEqual(1327-missing,int(stats['matches']))
+            self.assertFalse(any(r[1]=='US100.pro' and r[2]!='K12' for r in differences))
+            if model=='Session':
+                self.assertEqual((missing, extra),(252,296))
+                continue
+            mask=ticks.ENTRIES[model]
+            self.assertEqual(int(float(stats['gate_modules'])),mask)
+            report=(folder/(stats['tag']+'.htm')).read_text('utf-16')
+            self.assertIn(f'GateModules={mask}</b>',report)
+            self.assertEqual(float(stats['slot_rejected'])>0,bool(mask & 8))
+            self.assertEqual(float(stats['entry_locks']),0)
+            self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
+
+    def test_second_budget(self):
+        for model in ('Second','Fresh'):
+            folder = lab.ROOT/'SnowLab/archive'/model
+            stats = lab.read(folder/'summary.csv')[0]
+            prefix = 'SNOW5_R1_'+stats['tag']
+            deals = lab.read(folder/(prefix+'_deals.csv'))
+            events = lab.read(folder/(prefix+'_events.csv'))
+            exits = {r['position_id']:r for r in deals if r['entry_type']=='1'}
+            net = {}
+            for r in deals:
+                key = r['position_id']
+                net[key] = net.get(key,0)+sum(float(r[k]) for k in ('profit','swap','commission','fee'))
+            prior = {}
+            count = 0
+            second = {r['details'] for r in events if r['stage']=='SECOND_ENTRY'}
+            for r in events:
+                if r['stage']!='FILL':
+                    continue
+                k = r['module']
+                if r['details'] in second:
+                    first = prior[k]
+                    key = first['details']
+                    self.assertNotIn(key,second)
+                    self.assertEqual(exits[key]['reason'],'4')
+                    self.assertEqual(first['signal_side'],r['signal_side'])
+                    self.assertLess(net[key],0)
+                    budget=float(first['planned_risk_cash'])
+                    self.assertLessEqual(float(r['planned_risk_cash']),min(budget/2,budget+net[key])+1e-6)
+                    count += 1
+                prior[k]=r
+            self.assertGreater(count,0)
+            self.assertEqual(count,int(float(stats['second_fills'])))
+
+    @patch('subprocess.Popen',side_effect=AssertionError)
+    def test_profile_start(self,process):
+        gui=runpy.run_path(str(lab.ROOT/'ultima_gui.pyw'))
+        for profile in ('Second','Fresh'):
+            app=gui['App'](profile)
+            try:
+                self.assertEqual(app.model(),profile)
+                self.assertTrue(app.shown)
+                self.assertEqual(app.display,lab.key(profile,5000,*lab.FULL))
+            finally:
+                app.destroy()
+        process.assert_not_called()
+
     @patch('tkinter.messagebox.showerror',side_effect=AssertionError)
     @patch('subprocess.Popen',side_effect=AssertionError)
     def test_views(self,process,errors):

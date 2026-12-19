@@ -5,8 +5,8 @@
 #include "SNOW5_Signals.mqh"
 
 input string GoldSymbol="GOLD.pro";
-input int GateModules=3; // bit 0 K7, bit 1 K10, bit 2 session handling
-long sessionSignals=0,gateSamples=0,gateFallbacks=0;
+input int GateModules=3; // bit 0 K7, bit 1 K10, bit 2 session, bit 3 slot, bit 4 spread, bit 5 second entry, bit 6 H1 freshness
+long slotRejected=0,sessionSignals=0,gateSamples=0,gateFallbacks=0;
 // Reconstruct the minimum spread from the preceding completed minute.
 double SignalSpread(datetime t,double current)
 {
@@ -207,6 +207,11 @@ bool ExistingConflict(string sym,int module,int d)
    }
    return false;
 }
+// At most one second entry after a losing stop. Never use reference trades.
+struct Campaign {ulong ticket,id; int side; double budget,available; datetime stopped;};
+Campaign campaign[8];
+double secondLimit=0;
+long secondFills=0;
 void Enter(SnowSignal &s,datetime t)
 {
    int k=s.k,d=s.d;
@@ -226,7 +231,7 @@ void Enter(SnowSignal &s,datetime t)
    if(distance<=0||sl<=0){Skip(t,k,d,"DISTANCE");return;}
    double slip=SlippagePoints*SymbolInfoDouble(sym,SYMBOL_POINT),worst=entry+d*slip;
    double rr=s.rr;
-   if(k==7||k==8||k==9){int c=ContextGrade(d);if(c==2)rr*=1.25;else if(c<0&&k!=7)rr*=.75;}
+   if(secondLimit<=0&&(k==7||k==8||k==9)){int c=ContextGrade(d);if(c==2)rr*=1.25;else if(c<0&&k!=7)rr*=.75;}
    double tp=RoundPrice(sym,entry+d*distance*rr,d);
    if(!StopValid(sym,d,sl,tp,q,false)){Skip(t,k,d,"BROKER_STOPS");return;}
    double unit=StopRisk(sym,d,1,entry,sl),entryPnl=0;
@@ -240,13 +245,14 @@ void Enter(SnowSignal &s,datetime t)
    // Core modules remain guarded in R1; no blanket relaxation.
    if(ResearchCostGate&&k==7&&d<0)costLimit=.07;
    bool selected=(k==7&&(GateModules&1)!=0)||(k==10&&(GateModules&2)!=0);
+   if((GateModules&16)!=0&&(k==8||k==9||k==11))selected=true;
    if(selected)
    {
       // Use reference friction in the gate, risk tier and profit protection.
       // Keep actual execution, sizing and an upper bound on tick cost.
       if(friction>.15){AuditEvent(t,k,d,"SKIP_FRICTION","tick cap",entry,sl,tp,0,friction,0);return;}
       double prior=SignalSpread(t,spread);
-      double width=k==7?s.dist:distance+spread-prior+slip;
+      double width=k==7&&secondLimit<=0?s.dist:distance+spread-prior+slip;
       if(width<=0){Skip(t,k,d,"DISTANCE");return;}
       friction=(prior+2*slip+.07)/width;
    }
@@ -281,6 +287,24 @@ void Enter(SnowSignal &s,datetime t)
    if(unitNom<=0||unitNom==DBL_MAX||!OrderCalcMargin(type,sym,1,worst,unitMargin)||unitMargin<=0)
    {Skip(t,k,d,"MARGIN_OR_FX");return;}
    double frac=RiskFrac(k,d,t,friction);
+   // Phase 77 policy 8, scenario 21. K0 has a separate slot.
+   // For any other open module, allow only K10 or a low-cost K7
+   // while retaining every portfolio, stop and margin check.
+   if((GateModules&8)!=0&&k!=0&&count>0)
+   {
+      bool occupied=false;
+      for(int j=PositionsTotal()-1;j>=0;j--)
+      {
+         if(PositionGetTicket(j)==0||!IsOurs()){Skip(t,k,d,"EXPOSURE");return;}
+         if(PositionGetInteger(POSITION_MAGIC)!=(long)MagicBase)occupied=true;
+      }
+      if(occupied&&k!=10&&!(k==7&&friction<=.05&&risk<=.01*eq))
+      {
+         slotRejected++;
+         Skip(t,k,d,"STRATEGY_SLOT");
+         return;
+      }
+   }
    if(k==0&&(distance<g60.atr[0]||distance>3*g60.atr[0]))frac*=.5;
    // All limits based on conservative equity immediately after estimated entry costs.
    double v=MathMin(frac*eq/(unit+frac*entryCost),
@@ -300,6 +324,7 @@ void Enter(SnowSignal &s,datetime t)
    v=MathMin(v,AccountInfoDouble(ACCOUNT_MARGIN_FREE)/(unitMargin+entryCost));
    double step=SymbolInfoDouble(sym,SYMBOL_VOLUME_STEP),minV=SymbolInfoDouble(sym,SYMBOL_VOLUME_MIN),maxV=SymbolInfoDouble(sym,SYMBOL_VOLUME_MAX);
    if(step<=0||minV<=0||maxV<minV||v<=0||!MathIsValidNumber(v)){Skip(t,k,d,"SIZE_ZERO_OR_SPEC");return;}
+   if(secondLimit>0)v=MathMin(v,secondLimit/unit);
    v=NormalizeDouble(MathFloor(MathMin(v,maxV)/step+1e-10)*step,8);
    if(v<minV||v>maxV){AuditEvent(t,k,d,"SKIP_MIN_LOT","rounded down",entry,sl,tp,v,friction,unit*v);return;}
    double after=eq-v*entryCost;
@@ -325,6 +350,22 @@ void Enter(SnowSignal &s,datetime t)
    if(ticket==0||!PositionSelectByTicket(ticket)){Latch("Fill not found; reconcile broker history");return;}
    double actualSL=PositionGetDouble(POSITION_SL),actualTP=PositionGetDouble(POSITION_TP),actualEP=PositionGetDouble(POSITION_PRICE_OPEN);
    double actualR=d*(actualEP-actualSL);
+   if((GateModules&32)!=0&&k<8)
+   {
+      ZeroMemory(campaign[k]);
+      if(secondLimit>0)
+      {
+         secondFills++;
+         AuditEvent(t,k,d,"SECOND_ENTRY",IntegerToString(PositionGetInteger(POSITION_IDENTIFIER)),actualEP,actualSL,actualTP,v,secondLimit,unit*v);
+      }
+      else
+      {
+         campaign[k].ticket=ticket;
+         campaign[k].id=(ulong)PositionGetInteger(POSITION_IDENTIFIER);
+         campaign[k].side=d;
+         campaign[k].budget=unit*v;
+      }
+   }
    AuditEvent(t,k,d,"FILL",IntegerToString(PositionGetInteger(POSITION_IDENTIFIER)),actualEP,actualSL,actualTP,PositionGetDouble(POSITION_VOLUME),friction,unit*v);
    if(actualSL<=0||actualTP<=0||actualR<=0)
    {
@@ -342,6 +383,52 @@ void Enter(SnowSignal &s,datetime t)
       {postFillBreaches++;AuditEvent(t,k,d,verified?"CAP_BREACH":"CAP_UNKNOWN","postfill");Latch("Post-fill exposure cannot be confirmed within limits");}
    if(res.retcode==TRADE_RETCODE_DONE_PARTIAL)Latch("Partial fill; verify and reconcile manually");
    PrintFormat("SNOW5 FILLED %s ticket=%I64u lots=%.4f SL=%.5f TP=%.5f planned risk=%.2f EUR",moduleNames[k],ticket,PositionGetDouble(POSITION_VOLUME),actualSL,actualTP,unit*v);
+}
+void ReadClosedStop(Campaign &c)
+{
+   if(c.ticket==0||PositionSelectByTicket(c.ticket)||!HistorySelectByPosition(c.id))return;
+   double net=0;
+   int n=HistoryDealsTotal();
+   if(n!=2)return; // require an unambiguous single fill and close
+   for(int i=0;i<n;i++)
+   {
+      ulong deal=HistoryDealGetTicket(i);
+      if(deal==0||HistoryDealGetInteger(deal,DEAL_ENTRY)!=(i==0?DEAL_ENTRY_IN:DEAL_ENTRY_OUT))return;
+      net+=HistoryDealGetDouble(deal,DEAL_PROFIT)+HistoryDealGetDouble(deal,DEAL_SWAP)
+          +HistoryDealGetDouble(deal,DEAL_COMMISSION)+HistoryDealGetDouble(deal,DEAL_FEE);
+      if(i==1)
+      {
+         c.ticket=0;
+         if(HistoryDealGetInteger(deal,DEAL_REASON)!=DEAL_REASON_SL||net>=0)return;
+         c.available=MathMin(c.budget*.5,c.budget+net);
+         c.stopped=(datetime)HistoryDealGetInteger(deal,DEAL_TIME);
+      }
+   }
+}
+void SecondEntry(SnowSignal &sig[],datetime t)
+{
+   if((GateModules&32)==0||SnowHour(t)>=21||g5.End(0)!=t||!g5.Continuous(0,3)||!g15.Fresh(t))return;
+   for(int i=0;i<8;i++)if(sig[i].d!=0)return;
+   int d=g5.C(1)>g5.O(1)?1:-1;
+   if(g5.C(d)<=g5.O(d)||g5.C(d)<=g5.H(d,1)||!g15.Trend(d)||g15.C(d)<=d*g15.e20[0]||
+      d*(g15.e20[0]-g15.e20[1])<=0)return;
+   double targets[8]={4,4,4,2.25,4.8,4,3,3};
+   for(int k=0;k<8;k++)
+   {
+      ReadClosedStop(campaign[k]);
+      datetime when=campaign[k].stopped;
+      int waitBars=(k==1||k==3||k==6)?2:((k==2||k==5)?5:3);
+      if(!when||campaign[k].side!=d||campaign[k].available<=0||SnowDay(t)!=SnowDay(when)||
+         t-when<waitBars*300||t-when>180*60)continue;
+      SnowSignal candidate;
+      candidate.k=k;candidate.d=d;candidate.dist=0;candidate.rr=targets[k];candidate.hold=holdMins[k];
+      candidate.stop=d*(g5.Lo(d,0,3)-.10);
+      secondLimit=campaign[k].available;
+      long before=secondFills;
+      Enter(candidate,t);
+      secondLimit=0;
+      if(secondFills>before)break;
+   }
 }
 // Closed-bar signals only. Gold K0..K8 take precedence over K9..K11.
 // Never preempt an unrelated symbol or another expert's position.
@@ -573,6 +660,8 @@ double OnTester()
       Metric("gold_contract_size",-1,SymbolInfoDouble(GoldSymbol,SYMBOL_TRADE_CONTRACT_SIZE));
       Metric("gold_min_lot",-1,SymbolInfoDouble(GoldSymbol,SYMBOL_VOLUME_MIN));
       Metric("leverage",-1,AccountInfoInteger(ACCOUNT_LEVERAGE));
+      Metric("second_fills",-1,secondFills);
+      Metric("slot_rejected",-1,slotRejected);
       Metric("session_signals",-1,sessionSignals);
       Metric("gate_modules",-1,GateModules);
       Metric("gate_samples",-1,gateSamples);
@@ -634,6 +723,7 @@ void SessionSignals(datetime t)
             for(int j=1;j<=4;j++)
             {
                int z=g60.At(g5.End(j));if(z<0||z+5>=g60.n)continue;
+               if((GateModules&64)!=0&&g5.End(j)-g60.End(z)>=3600)continue;
                double ref=g60.Lo(d,z+1,4),rg=g5.H(d,j)-g5.L(d,j);
                if(g5.L(d,j)<ref&&g5.C(d,j)>ref&&MathMin(g5.O(d,j),g5.C(d,j))-g5.L(d,j)>=.4*rg)swept=true;
             }
@@ -710,7 +800,11 @@ void OnTick()
                MqlTick quote;
                if(GetQuote(GoldSymbol,quote)&&quote.time>=t&&quote.time<=t+15){spread=quote.ask-quote.bid;fallbackCount++;}
             }
-            GoldSignals(t,BrokerUTCOffset,VWAPResetBrokerHour,spread,sig);
+            // K9 evaluates the spread feature only on the M5 boundary.
+            if((GateModules&16)!=0&&g5.End(0)==t&&spread>0)
+               spread=SignalSpread(t,spread);
+            GoldSignals(t,BrokerUTCOffset,VWAPResetBrokerHour,spread,sig,(GateModules&64)!=0);
+            SecondEntry(sig,t);
             EnterWithPriority(sig,t);
          }
       }
