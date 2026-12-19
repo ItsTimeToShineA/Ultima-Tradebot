@@ -1,6 +1,8 @@
 """Build the standalone V203 comparison from validated local archives."""
 from . import lab, ticks
 from statistics import mean
+from math import prod
+import csv
 from .growth import growth
 from .entries import reconcile
 
@@ -32,6 +34,75 @@ def month_table(root, profiles=None):
     return html + '</tr>'
 
 
+STUDY = ['Second','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro']
+
+
+def stability(root):
+    """Compare realized monthly growth factors, with a leave-one-month-out check."""
+    def factors(model):
+        data = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
+        values = {r[0]:float(r[4])/float(r[1]) for r in data}
+        stats = lab.read(root/'archive'/model/'summary.csv')[0]
+        if len(values)!=len(data) or abs(prod(values.values())*5000-5000-float(stats['profit']))>.05:
+            raise ValueError(f'Monatsabrechnung für {model} stimmt nicht')
+        return values
+
+    baseline = factors('Second')
+    html = []
+    for model in STUDY[1:]:
+        values = factors(model)
+        if values.keys()!=baseline.keys():
+            raise ValueError(f'Abweichende Monate für {model}')
+        ratios = {m:values[m]/b for m,b in baseline.items()}
+        relative = prod(ratios.values())
+        best = max(ratios,key=ratios.get)
+        won = sum(f>1 for f in ratios.values())
+        minimum = relative/ratios[best]
+        html.append(f'<tr><th>{model}</th><td>{won} / {len(values)}</td>'
+                    f'<td>{fmt(100*(relative-1))} %</td><td>{best}</td>'
+                    f'<td>{fmt(100*(minimum-1))} %</td></tr>')
+        with (root/'archive'/model/'Monatsvergleich.csv').open('w',encoding='utf-8-sig',newline='') as f:
+            writer=csv.writer(f,delimiter=';')
+            writer.writerow(['Monat','Second %',model+' %','Differenz Prozentpunkte',
+                             'Relativer Endsaldo ohne diesen Monat %'])
+            for m,ratio in ratios.items():
+                writer.writerow([m,round(100*(baseline[m]-1),3),round(100*(values[m]-1),3),
+                                 round(100*(values[m]-baseline[m]),3),round(100*(relative/ratio-1),3)])
+    return ''.join(html)
+
+
+def balance_chart(root, winner):
+    """Compare booked account balances at each month end, including the final stub."""
+    curves = []
+    labels = []
+    highest = 0
+    histories = {}
+    for model in dict.fromkeys(['Second',winner]):
+        rows = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
+        values = [5000.] + [float(row[4]) for row in rows]
+        highest = max(highest,max(values))
+        histories[model] = values
+    top = (int(highest/50000)+1)*50000
+    for i in range(5):
+        y = 242-i*54
+        labels.append(f'<path d="M92 {y}H948" stroke="#354450"/>'
+                      f'<text x="82" y="{y+5}" text-anchor="end">{top*i/4000:g} Tsd.</text>')
+    for i,text in enumerate(['Start']+[r[0] for r in rows]):
+        if i%2==0:
+            labels.append(f'<text x="{92+856*i/len(rows)}" y="270" text-anchor="middle">{text}</text>')
+    for i,(model,values) in enumerate(histories.items()):
+        color = ['#f4cd7a','#70e1c4'][i]
+        points = [(92+856*j/len(rows),242-216*v/top) for j,v in enumerate(values)]
+        path = ' '.join(f'{x:.2f},{y:.2f}' for x,y in points)
+        curves.append(f'<text x="{100+i*300}" y="16" fill="{color}">{model} · {fmt(values[-1])} €</text>'
+                      f'<polyline points="{path}" stroke="{color}" stroke-width="3" fill="none"/>')
+        for (x,y),value in zip(points,values):
+            curves.append(f'<circle cx="{x}" cy="{y}" r="4" fill="{color}">'
+                          f'<title>{model} · {fmt(value)} €</title></circle>')
+    return ('<svg viewBox="0 0 1000 288" role="img" aria-label="Monatsendstände in Euro" '
+            'fill="#bdcbd3" font-size="14">'+''.join(labels+curves)+'</svg>')
+
+
 def build():
     root = lab.ROOT / 'SnowLab'
     rows = []
@@ -52,13 +123,13 @@ def build():
         if model == 'Session' or model in ticks.ENTRIES:
             comparison.append(f'<tr><th>{model}</th><td>{same}</td><td>{missing}</td><td>{extra}</td>'
                               f'<td>{missing+extra}</td><td>{int(float(s.get("slot_rejected",0)))}</td>'
-                              f'<td>{fmt(float(s["profit"])/50)} %</td><td>{fmt(float(s["equity_dd_pct"]))} %</td></tr>')
+                              f'<td>{fmt(lab.return_pct(s["profit"]))} %</td><td>{fmt(float(s["equity_dd_pct"]))} %</td></tr>')
         profit = float(s['profit'])
         results.append((profit,model,float(s['equity_dd_pct']),same,missing,extra))
         margin = fmt(float(s['gold_margin_pct'])) + ' %' if 'gold_margin_pct' in s else '–'
         rows.append(f"""<tr><th>{model}</th><td>1:{int(float(s['leverage']))}</td>
         <td>{fmt(float(s['risk_scale']))}</td><td>{fmt(5000+profit)}</td>
-        <td>{fmt(profit/50)} %</td><td>{fmt(float(s['equity_dd_pct']))} %</td>
+        <td>{fmt(lab.return_pct(profit))} %</td><td>{fmt(float(s['equity_dd_pct']))} %</td>
         <td>{fmt(float(s['profit_factor']))}</td><td>{len(orders)}</td>
         <td>{s['matches']}</td><td>{margin}</td></tr>""")
         pairs = ticks.diagnostics(folder, 'Tradepaare')[1:]
@@ -106,9 +177,13 @@ def build():
     <p>Startkapital 5.000 EUR · OANDA · MT5 meldet 100 % echte Ticks.
     Die C++-Referenz auf Minutenbasis endet bei <strong>517.949,70 EUR (+10.258,99 %)</strong>
     mit 1.327 Trades und 16,12 % maximalem Drawdown.</p>
-    <p><strong>{winner} erreicht {fmt(5000+gain)} EUR (+{fmt(gain/50)} %)</strong> bei {fmt(dd)} % maximalem Equity-Rückgang.
+    <p><strong>{winner} erreicht {fmt(5000+gain)} EUR (+{fmt(lab.return_pct(gain))} %)</strong> bei {fmt(dd)} % maximalem Equity-Rückgang.
     Zum Endsaldo der C++-Referenz fehlen {fmt(512949.70-gain)} EUR.
     Einschließlich US100 stimmen {matched} Einstiege überein. {absent} gibt es nur in C++, {additional} nur in MT5.</p>
+    <h2>Gebuchter Saldo in Euro</h2>
+    <p>Monatsendstände ab 5.000 EUR. Der letzte Punkt zeigt den 11. Dezember 2026.
+    Offene Positionen fließen erst bei der Schließung ein.</p>
+    {balance_chart(root,winner)}
     <div><table><tr><th>Profil</th><th>Hebel</th><th>Faktor</th><th>Saldo €</th><th>Rendite</th>
     <th>Equity-DD</th><th>PF</th><th>Trades</th><th>Goldpaare</th><th>Goldmargin</th></tr>
     {''.join(rows)}</table></div>
@@ -116,6 +191,19 @@ def build():
     Aligned nähert unter anderem Ausstiege, Zeitfilter und Risikoberechnung an C++ an.
     Broker ändert gegenüber Aligned nur den simulierten Kontohebel. Goldmargin zeigt den gemessenen
     Marginanteil am Nominalwert, soweit erfasst. PF steht für Profitfaktor.</p>
+    <h2>Vergleich mit Wiedereinstieg (Second)</h2>
+    <p>Levels setzt Gold-Stopps und Ziele anhand der Vorminute und eines Slippage-Puffers.
+    Trend filtert K7-Long-Einstiege mit mehr als 1,5 ATR Abstand zum EMA20 im 15-Minuten-Chart.
+    Quotes ergänzt Trend um die Auswertung der tatsächlichen Geld- und Briefkurse ab Einstieg.
+    Fusion kombiniert Levels und Trend. Precision ergänzt Fusion um die Reihenfolge gleichzeitiger
+    Goldsignale nach Kostenanteil und zieht den K9-Stop nach einer günstigen Bewegung von 1,5 R auf 0,25 R nach,
+    sofern der Broker dies erlaubt. Combined ergänzt Fusion um den Tickverlauf aus Quotes. Pro verbindet Precision mit dieser Tickauswertung.</p>
+    <div><table><tr><th>Profil</th><th>Bessere Monate</th><th>Endsaldo relativ zu Second</th>
+    <th>Stärkster relativer Monat</th><th>Ohne diesen Monat</th></tr>{stability(root)}</table></div>
+    <p>Die letzte Spalte vergleicht die Produkte der übrigen monatlichen Wachstumsfaktoren.
+    Positionsgrößen und Drawdown werden dabei nicht neu simuliert. Diese nachträgliche Prüfung
+    ersetzt keinen Test auf unabhängigen Daten.</p>
+    <details><summary>Monatsrenditen gegenüber Second</summary><table>{month_table(root,STUDY)}</table></details>
     <h2>Welche Einstiege weichen ab?</h2>
     <p>Session dient als Ausgangspunkt. Slot begrenzt zusätzliche Positionen nach Szenario 21 der
     C++-Version. Außerhalb von K0 darf bei belegtem Platz nur K10 oder K7 mit höchstens 5 % Kostenquote
@@ -136,7 +224,7 @@ def build():
     unter Diagnose → Abweichungen.</p>
     <details><summary>Monatsrenditen gegenüber Session</summary>
     <p>Gebuchte Ergebnisse in Prozent des Monatseröffnungssaldos. Dezember 2026 endet am 11.12.</p>
-    <table>{month_table(root,['Session',*ticks.ENTRIES])}</table></details>
+    <table>{month_table(root,['Session',*[m for m in ticks.ENTRIES if m not in STUDY[1:]]])}</table></details>
     <h2>K7 und K10 im direkten Vergleich</h2>
     <p>Alle fünf Profile simulieren 1:100. Broker ist die Ausgangsversion. Wick verwendet für K7 den
     kleinsten positiven Spread der abgeschlossenen Vorminute, Pattern für K10 und Both für beide.

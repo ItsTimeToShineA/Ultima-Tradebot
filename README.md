@@ -2,14 +2,13 @@
 
 ## Ultima mit SNOW5 V203
 
-**START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 26 Ansichten mit R12, 17 V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
+**START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 33 Ansichten mit R12, 24 V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
 
 [V203-Tickvergleich zum lokalen Öffnen](SnowLab/Forschung.html) · [Bedienung, Installation und Prüfungen](SnowLab/README.md) · [Interaktiver Bericht zum lokalen Öffnen](SnowLab/SNOW5-Bericht.html) · [C++-Gegenproben](SnowData/Sensitivitaet/Vergleich.csv)
 
 ## Desktop-App starten
 
-Direkt zum archivierten Profil **V203 MT5 · Wiedereinstieg** mit +4.491,29 % im historischen MT5-Test führt im Projektordner der PowerShell-Befehl `& ".\START_ULTIMA.bat" Second`. Ohne Profil startet weiterhin K9. Der [Vergleich der Einstiege](SnowLab/README.md) beschreibt die fünf neuen Varianten und die Grenzen des Tests.
-
+Direkt zum archivierten Profil **V203 MT5 · Rangfolge + Tickverlauf** mit +6.190,64 % im historischen MT5-Test führt im Projektordner der PowerShell-Befehl `& ".\START_ULTIMA.bat" Pro`. Das frühere Profil Wiedereinstieg bleibt mit `Second` verfügbar. Ohne Profil startet weiterhin K9. Der [Vergleich der Einstiege](SnowLab/README.md) beschreibt die Versuche und die Grenzen des Tests.
 
 Doppelklick auf **START_ULTIMA.bat** oder in PowerShell im Projektordner `py -3.13 .\ultima_gui.pyw`. Die [Anleitung und der 100-Euro-Vergleich](BotLab/README.md) erläutern die sechs Ansichten, die Unterschiede zwischen Signal-Replay und MT5-Test sowie die Grenzen des historischen SNOW5-Berichts. Die App simuliert ausschließlich.
 

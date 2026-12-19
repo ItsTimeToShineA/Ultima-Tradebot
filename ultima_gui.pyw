@@ -1,6 +1,7 @@
 """Ultima desktop dashboard. Offline research only."""
 import csv, datetime as dt, math, os, subprocess, sys, tempfile
 import time
+import calendar
 from SnowLab import lab, ticks
 MT={name:key for key,name in ticks.PROFILES.items()}
 CPP={"SNOW5 V202 · C++":"202","SNOW5 V203 · C++":"203"}
@@ -190,7 +191,7 @@ class App(tk.Tk):
                 missing,extra=[sum(int(r[5]) for r in diff if r[4]==side) for side in ('Nur C++','Nur MT5')]
                 pair_counts=[int(float(a['total_trades']))-extra,missing,extra]
             row=tree.insert('','end',tags=(tag,),values=[name.removeprefix('V203 MT5 · '),'1:'+str(int(float(a['leverage']))) if 'leverage' in a else '–',
-                num(a.get('risk_scale',1)),num(5000+profit),num(profit/50),num(a['equity_dd_pct']),
+                num(a.get('risk_scale',1)),num(5000+profit),num(lab.return_pct(profit)),num(a['equity_dd_pct']),
                 num(a['profit_factor']),int(float(a['total_trades'])),*pair_counts,int(float(a.get('entry_locks',a.get('halt',0))))])
             lookup[row]=(name,folder)
         self.label(win,'Höchster MT5-Endsaldo   '+eur(5000+best)+'     ·     Differenz zur C++-Referenz   '+eur(best-target),GREEN,12,True).pack(anchor='w',padx=18)
@@ -207,12 +208,12 @@ class App(tk.Tk):
         tree.bind('<Double-1>',open_run)
 
     def mt_report(self):
-        if self.shown and self.model() in ticks.PROFILES:
+        if not self.preview and self.shown and self.model() in ticks.PROFILES:
             tag=(self.shown/'tag.txt').read_text().strip()
             if tag.isalnum():os.startfile(self.shown/(tag+'.htm'))
 
     def diagnose(self):
-        if not self.shown:return
+        if self.preview or not self.shown:return
         sensitivity=self.iscpp
         if not sensitivity and self.model() not in ticks.PROFILES:return
         folder=lab.DATA/'Sensitivitaet' if sensitivity else self.shown
@@ -220,7 +221,7 @@ class App(tk.Tk):
         win.title('V203 · 12 C++-Gegenproben · 5.000 € · 01.09.2025 bis 11.12.2026' if sensitivity else self.pick.get()+'  ·  '+folder.name)
         win.geometry('1050x570')
         bar=tk.Frame(win,bg=BG);bar.pack(fill='x',padx=12,pady=10)
-        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
+        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','Monatsvergleich','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
         selector=ttk.Combobox(bar,state='readonly',values=[n for n in names if (folder/(n+'.csv')).exists()],width=24)
         selector.current(0);selector.pack(side='left')
         self.label(bar,'  Filtern  ',MUTE).pack(side='left')
@@ -274,7 +275,7 @@ class App(tk.Tk):
                 start=float(item['capital'])
                 net=float(a['profit'])
                 row=tree.insert('','end',values=['V203' if m in ticks.PROFILES else 'R12' if m=='12' else 'V'+m,num(start),item['cost'] if name in CPP else 'MT5',
-                    name.split(' · ')[-1] if m in ticks.PROFILES else 'Moderate' if m=='12' else lab.RULES[item['rule']],num(start+net),num(100*net/start),num(a['equity_dd_pct']),num(a['profit_factor']),int(float(a['total_trades'])),source])
+                    name.split(' · ')[-1] if m in ticks.PROFILES else 'Moderate' if m=='12' else lab.RULES[item['rule']],num(start+net),num(lab.return_pct(net,start)),num(a['equity_dd_pct']),num(a['profit_factor']),int(float(a['total_trades'])),source])
                 lookup[row]=(name,p)
         def open_row(event):
             row=tree.identify_row(event.y)
@@ -288,14 +289,71 @@ class App(tk.Tk):
         tree.bind('<Double-1>',open_row)
         if not lookup:tk.Label(window,text='Keine gespeicherten Läufe für diesen Zeitraum').pack()
 
+    preview=False
+    date_buttons=()
+
+    def calendar_popup(self,index):
+        if self.proc or not self.native:return
+        entry,value=self.dates[index]
+        try:
+            raw=value.get().strip()
+            day=dt.datetime.strptime(raw,'%d.%m.%Y' if '.' in raw else '%Y-%m-%d').date()
+        except ValueError:day=dt.date.fromisoformat(lab.FULL[index])
+        win=tk.Toplevel(self,bg=PANEL)
+        win.title('Von' if index==0 else 'Bis einschließlich')
+        win.transient(self)
+        win.resizable(False,False)
+        win.bind('<Escape>',lambda e:win.destroy())
+        def choose(d):
+            value.set(d.strftime('%d.%m.%Y'))
+            win.destroy()
+        def paint(month):
+            for widget in win.winfo_children():widget.destroy()
+            label='Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split()[month.month-1]
+            self.label(win,label+' '+str(month.year),TEXT,11,True).grid(row=0,column=1,columnspan=5,pady=10)
+            for column,step,caption in [(0,-1,'‹'),(6,1,'›')]:
+                def shift(delta=step):
+                    y,m=divmod(month.year*12+month.month-1+delta,12)
+                    if 1<=y<=9999:paint(dt.date(y,m+1,1))
+                self.button(win,caption,shift).grid(row=0,column=column,padx=3)
+            for col,name in enumerate('Mo Di Mi Do Fr Sa So'.split()):
+                self.label(win,name,MUTE,9).grid(row=1,column=col,pady=4)
+            for row,week in enumerate(calendar.monthcalendar(month.year,month.month),2):
+                for col,n in enumerate(week):
+                    if not n:continue
+                    d=month.replace(day=n)
+                    b=self.button(win,str(n),lambda date=d:choose(date),d==day)
+                    b.grid(row=row,column=col,padx=1,pady=1,sticky='ew')
+            self.button(win,'Ganzer Monat',lambda:self.set_dates(month,month.replace(day=calendar.monthrange(month.year,month.month)[1]),win)).grid(row=8,column=0,columnspan=4,pady=6)
+            if self.model() in ticks.PROFILES or self.iscpp:
+                self.button(win,'Referenz',lambda:self.set_dates(*lab.FULL,win)).grid(row=8,column=4,columnspan=3,pady=6)
+        paint(day.replace(day=1))
+        win.update_idletasks()
+        x=max(0,min(entry.winfo_rootx(),win.winfo_screenwidth()-win.winfo_reqwidth()-12))
+        y=max(0,min(entry.winfo_rooty()+entry.winfo_height(),win.winfo_screenheight()-win.winfo_reqheight()-65))
+        win.geometry(f'+{x}+{y}')
+        win.grab_set()
+        return win
+
+    def set_dates(self,start,end,win=None):
+        for (_,v),d in zip(self.dates,(start,end)):v.set(str(d))
+        if win:win.destroy()
+        self.changed()
+
     def init_history(self):
         row=self.bar(PANEL,3)
         self.dates=[]
+        self.date_buttons=[]
         for title,day in zip(('Von','Bis inkl.'),lab.DEFAULT):
             self.label(row,title,MUTE,9).pack(side='left',padx=6)
             v=tk.StringVar(value=day)
             e=ttk.Entry(row,width=12,textvariable=v)
             e.pack(side='left')
+            b=self.button(row,'▾',lambda i=len(self.dates):self.calendar_popup(i))
+            b.pack(side='left')
+            self.date_buttons.append(b)
+            e.bind('<Down>',lambda event,i=len(self.dates):self.calendar_popup(i))
+            e.bind('<Return>',lambda event:self.match())
             self.dates.append((e,v))
         self.cost=ttk.Combobox(row,width=6,values=['KP 1','KP 2','KP 3','KP 5'],state='readonly')
         self.rule=ttk.Combobox(row,width=21,values=lab.RULES,state='readonly')
@@ -303,6 +361,8 @@ class App(tk.Tk):
             widget.current(0)
             widget.pack(side='left',padx=4)
             widget.bind('<<ComboboxSelected>>',self.changed)
+        self.reset_period=self.button(row,'Gesamt',lambda:self.set_dates(*lab.FULL))
+        self.reset_period.pack(side='left',padx=4)
         self.new=self.button(row,'Neu testen',lambda:self.run(True))
         self.new.pack(side='right',padx=6)
         self.past=ttk.Combobox(row,state='readonly',width=35)
@@ -317,6 +377,9 @@ class App(tk.Tk):
     def model(self):
         return MT.get(self.pick.get()) or CPP.get(self.pick.get(),'12' if self.pick.get()==MOD else 'Lab')
     def fields(self,locked=False):
+        if 'reset_period' in self.__dict__:
+            self.reset_period.config(state='normal' if not locked and (self.model() in ticks.PROFILES or self.iscpp) else 'disabled')
+        for e in self.date_buttons:e.config(state="disabled" if locked or not self.native else "normal")
         for e,v in self.dates:e.config(state='disabled' if locked or not self.native else 'normal')
         for e in (self.cost,self.rule):e.config(state='readonly' if self.iscpp and not locked else 'disabled')
         for e in (self.pick,self.past):e.config(state='disabled' if locked else 'readonly')
@@ -332,6 +395,7 @@ class App(tk.Tk):
         if self.timer_id:self.after_cancel(self.timer_id)
         self.timer_id=self.after(450,self.match)
     def match(self):
+        if self.__dict__.get('timer_id'):self.after_cancel(self.timer_id)
         self.timer_id=None
         if self.proc or self.busy:return
         try:q=self.query()
@@ -340,11 +404,49 @@ class App(tk.Tk):
             return
         hit=self.find(q)
         if hit is not None:
-            if self.shown!=self.records[hit][1]:self.show_record(hit)
+            if self.preview or self.shown!=self.records[hit][1]:self.show_record(hit)
             else:self.status.config(text='Gespeicherter Test · kein neuer Abruf',fg=GREEN)
+        elif self.preview_range(q):return
         else:
             self.past.set('Gespeicherte Tests ('+str(len(self.records))+')')
             self.status.config(text='Kein passender Lauf. Angezeigt bleibt der letzte Test. Mit „Laden / testen“ starten.',fg=GOLD)
+    def preview_range_if_valid(self):
+        try:return self.preview_range(self.query())
+        except (ValueError,ArithmeticError,OverflowError):return False
+
+    def preview_range(self,q):
+        if not self.native:return False
+        candidates=[(source!='MT5 Referenz',item['start'],i) for i,(_,folder,item,source) in enumerate(self.records)
+                    if source!='Älterer Stand' and all(item[k]==q[k] for k in ('model','capital','rule','cost'))
+                    and item['start']<=q['start']<=q['end']<=item['end']]
+        if not candidates:return False
+        _,_,index=min(candidates)
+        _,folder,item,_=self.records[index]
+        try:stats,trades=lab.validate(folder,item)
+        except (OSError,ValueError,KeyError,IndexError):
+            self.status.config(text='Archiv nicht mehr verfügbar. Profil erneut auswählen.',fg=RED)
+            return True
+        start=float(stats['initial_deposit'])+sum(float(t['net']) for t in trades if t['exit'][:10]<q['start'])
+        if start<=0:return False
+        deals=[t for t in trades if q['start']<=t['exit'][:10]<=q['end']]
+        cash=peak=start
+        dd=0
+        for t in deals:
+            cash+=float(t['net'])
+            peak=max(peak,cash)
+            dd=max(dd,100*(1-cash/peak))
+        self.preview=True
+        self.display=q
+        self.shown=self.modfolder=folder
+        self.deals=deals
+        self.modstats=dict(initial_deposit=start,profit=cash-start,balance_dd=dd)
+        self.past.set('Ausschnitt · '+item['start']+' – '+item['end'])
+        self.period.config(text=q['start']+' – '+q['end']+'  /  EUR')
+        self.render()
+        self.status.config(text='Archiv · Abschlüsse im Zeitraum mit fortgeführtem Saldo. Neu testen startet mit dem eingegebenen Kapital.',fg=GOLD)
+        for b in self.audit_buttons:b.config(state='disabled')
+        return True
+
     def find(self,q):
         return next((i for i,(_,p,item,source) in enumerate(self.records) if item==q and source!='Älterer Stand'),None)
     def refresh(self):
@@ -362,6 +464,8 @@ class App(tk.Tk):
         self.busy=True
         try:
             self.tab=0
+            self.preview=False
+            for b in self.__dict__.get('audit_buttons',[]):b.config(state='normal')
             self.display=q
             self.period.config(text=q['start']+' – '+q['end']+'  /  EUR')
             for (e,v),k in zip(self.dates,['start','end']):v.set(q[k])
@@ -381,6 +485,8 @@ class App(tk.Tk):
             messagebox.showerror('Laden',str(exc))
         finally:self.busy=False
     def clear_result(self):
+        self.preview=False
+        for b in self.__dict__.get('audit_buttons',[]):b.config(state='normal')
         self.shown=None
         self.folds=[];self.points=[];self.trades=[]
         self.canvas.delete('all')
@@ -416,6 +522,7 @@ class App(tk.Tk):
         try:idx=self.find(self.query())
         except (ValueError,ArithmeticError,OverflowError):idx=None
         if idx is not None:self.show_record(idx)
+        elif self.records and self.model() in ticks.PROFILES and self.preview_range_if_valid():return
         elif self.records and self.iscpp:
             self.show_record(next((i for i,rec in enumerate(self.records) if rec[2]==lab.key(self.model(),5000,*lab.FULL)),0))
         elif self.records and self.model() in ticks.PROFILES:
@@ -456,7 +563,8 @@ class App(tk.Tk):
         hit=num(100*sum(float(r['net'])>0 for r in deals)/n)+' %' if n else '–'
         for i,(v,x) in enumerate(zip(self.values,[eur(cash),eur(cash-start),str(n),hit,str(sum(bool(r['trades']) for r in self.folds))+' / '+str(len(months))])):
             v.config(text=x,fg=(RED if cash<start else GREEN if cash>start else TEXT) if i==1 else TEXT)
-        self.subtitle.config(text=label+'   ·   Start '+eur(start)+'   ·   Rendite '+num(100*(cash/start-1))+' %   ·   Equity-Drawdown '+num(a['equity_dd_pct'])+' %')
+        metric='Saldo-DD '+num(a['balance_dd']) if self.preview else 'Equity-Drawdown '+num(a['equity_dd_pct'])
+        self.subtitle.config(text=label+'   ·   Start '+eur(start)+'   ·   Rendite '+num(lab.return_pct(a['profit'],start))+' %   ·   '+metric+' %')
         self.plot();self.table(self.tab)
 
     def subset(self,key,bot):
@@ -545,7 +653,7 @@ class App(tk.Tk):
                 day=dt.date.fromisoformat(r['exit'][:10])
                 if j==7:day-=dt.timedelta(days=day.weekday())
                 buckets.setdefault(day,[]).append(float(r['net']))
-            cash=float(self.display['capital'])
+            cash=float(self.folds[0]['start'])
             for day,entries in sorted(buckets.items()):
                 net=sum(entries)
                 add([day.strftime('%d.%m.%Y'),eur(cash),eur(cash+net),eur(net),len(entries),sum(x>0 for x in entries)],net)
@@ -561,6 +669,11 @@ class App(tk.Tk):
             for r in reversed(self.trades):
                 extra=[r['symbol'],'K'+r['module'],r['lots']] if self.native else []
                 add([r['entry'][:16],r['exit'][:16],*extra,eur(r['net']),eur(r['balance'])],float(r['net']))
+        elif j==2 and self.preview:
+            self.hint.config(text='Archiv · nach Abschlusszeit')
+            add(['Anfangssaldo',eur(self.modstats['initial_deposit']),'Inklusive früherer Abschlüsse'])
+            add(['Saldo-DD',num(self.modstats['balance_dd'])+' %','Nur gebuchte Ergebnisse im Zeitraum'])
+            add(['Quelle',self.shown.name,'Neu testen für einen unabhängigen Lauf'])
         elif j==2 and self.iscpp:
             self.hint.config(text='M1-Modell · kein Ticktest')
             q=self.display
@@ -577,7 +690,12 @@ class App(tk.Tk):
                 ('Gold-Margin %','gold_margin_pct','Mittlere Margin in Prozent des Gold-Nominalwerts'),
                 ('Margin begrenzend','gold_margin_binding','Positive Größenlimits vor Lotrundung'),
                 ('Modulmaske','module_mask','8191 = alle Module aktiv'),
-                ('Filterprofil','gate_modules','1 K7 · 2 K10 · 3 beide · 7 Sitzung · 15 Positionen · 23 Spread · 31 kombiniert · 63 Wiedereinstieg · 127 H1'),
+                ('Filterprofil','gate_modules',self.pick.get()),
+                ('K7-Abstand','extension_skips','Abgelehnte Long-Signale über 1,5 ATR Abstand zum EMA20'),
+                ('Tickverlauf','quote_minutes','Ausgewertete Positionsintervalle mit Geld- und Briefkursen'),
+                ('Fehlende Kurse','quote_gaps','Intervalle ohne verwertbare Ticks'),
+                ('Rangänderungen','rank_changes','Andere erste Wahl bei mehreren Goldsignalen'),
+                ('K9-Sicherung','k9_locks','Angepasste Stopps nach mindestens 1,5 R'),
                 ('Wiedereinstiege','second_fills','Bestätigte zweite Einstiege nach Verlust am Stop'),
                 ('Positionsregel','slot_rejected','Abgelehnte zusätzliche Einstiege außerhalb von K0'),
                 ('Zusatzsignale','session_signals','Minuten mit K7/K10-Signal ohne aktuelle M30/H4-Kerze'),
@@ -629,6 +747,7 @@ class App(tk.Tk):
             q=self.query()
             hit=self.find(q)
             if hit is not None and not force:return self.show_record(hit)
+            if not force and self.preview_range(q):return
             lab.HOME.mkdir(exist_ok=True)
             self.dest=Path(tempfile.mkdtemp(prefix='run-',dir=lab.HOME))
             (self.dest/'request.json').write_text(lab.json.dumps(q))

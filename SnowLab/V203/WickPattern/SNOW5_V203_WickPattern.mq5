@@ -6,6 +6,10 @@
 
 input string GoldSymbol="GOLD.pro";
 input int GateModules=3; // bit 0 K7, bit 1 K10, bit 2 session, bit 3 slot, bit 4 spread, bit 5 second entry, bit 6 H1 freshness
+// Additional flags: 128 reference levels, 256 K7 long extension filter,
+ // 512 track actual exit-side ticks, including the entry minute.
+long rankChanges=0,k9Locks=0; // 1024: order concurrent signals and protect K9
+long extensionSkips=0,quoteMinutes=0,quoteGaps=0;
 long slotRejected=0,sessionSignals=0,gateSamples=0,gateFallbacks=0;
 // Reconstruct the minimum spread from the preceding completed minute.
 double SignalSpread(datetime t,double current)
@@ -217,22 +221,50 @@ void Enter(SnowSignal &s,datetime t)
    int k=s.k,d=s.d;
    if(d==0||!ModuleOn(k))return;
    AuditEvent(t,k,d,"SIGNAL","native",0,s.stop,0,0,0,0);
+   // Phase 77 configuration 14: reject an extended K7 long, including
+   // retries. Recompute from closed MT5 bars, never from reference files.
+   if((GateModules&256)!=0&&k==7&&d>0)
+   {
+      if(g5.End(0)!=t||!g15.Fresh(t)||g15.atr[1]<=0){Skip(t,k,d,"EXTENSION_DATA");return;}
+      if(g5.C(1)-g15.e20[0]>1.5*g15.atr[1])
+      {
+         extensionSkips++;
+         Skip(t,k,d,"EXTENSION");
+         return;
+      }
+   }
    if(LogSignals)PrintFormat("SNOW5 signal %s %s %s sl=%.5f dist=%.5f rr=%.2f",TimeToString(t,TIME_DATE|TIME_MINUTES),moduleNames[k],d>0?"BUY":"SELL",s.stop,s.dist,s.rr);
    string sym=k==12?NasdaqSymbol:GoldSymbol;
    MqlTick q;if(!GetQuote(sym,q)||q.time<t||q.time>t+15){Skip(t,k,d,"QUOTE");return;}
    double spread=q.ask-q.bid;
    if(spread>(k==12?MaxNasdaqSpread:MaxGoldSpread)){Skip(t,k,d,"SPREAD");return;}
-   double entry=d>0?q.ask:q.bid,rawSL=s.dist>0?entry-d*s.dist:s.stop;
-   if(k==0||k==4)rawSL-=d*spread/2;
-   if(k==1||k==2||k==3)rawSL+=d*.06;
-   if(((k>=8&&k<=11)||k==6)&&d<0)rawSL+=spread;
+   // Use reference prices only to place levels. Fills, risk, margin and
+   // order checks always use the current executable broker quote.
+   bool reference=(GateModules&128)!=0&&k!=12;
+   double slip=SlippagePoints*SymbolInfoDouble(sym,SYMBOL_POINT);
+   double entry=d>0?q.ask:q.bid;
+   double modelSpread=reference?SignalSpread(t,spread):spread;
+   double anchor=reference?q.bid+(d>0?modelSpread:0)+d*slip:entry;
+   double rawSL=s.dist>0?anchor-d*s.dist:s.stop;
+   if(reference&&secondLimit>0)
+   {
+      if(d<0)rawSL+=modelSpread;
+   }
+   else
+   {
+      if(k==0||k==4)rawSL-=d*modelSpread/2;
+      if(k==1||k==2||k==3)rawSL+=d*(.06-(reference?slip:0));
+      if(((k>=8&&k<=11)||k==6)&&d<0)rawSL+=modelSpread;
+   }
    double sl=RoundPrice(sym,rawSL,-d);
    double distance=d*(entry-sl);
    if(distance<=0||sl<=0){Skip(t,k,d,"DISTANCE");return;}
-   double slip=SlippagePoints*SymbolInfoDouble(sym,SYMBOL_POINT),worst=entry+d*slip;
+   double worst=entry+d*slip;
+   double modelDistance=d*(anchor-sl);
+   if(modelDistance<=0){Skip(t,k,d,"MODEL_DISTANCE");return;}
    double rr=s.rr;
    if(secondLimit<=0&&(k==7||k==8||k==9)){int c=ContextGrade(d);if(c==2)rr*=1.25;else if(c<0&&k!=7)rr*=.75;}
-   double tp=RoundPrice(sym,entry+d*distance*rr,d);
+   double tp=RoundPrice(sym,anchor+d*modelDistance*rr,d);
    if(!StopValid(sym,d,sl,tp,q,false)){Skip(t,k,d,"BROKER_STOPS");return;}
    double unit=StopRisk(sym,d,1,entry,sl),entryPnl=0;
    ENUM_ORDER_TYPE type=d>0?ORDER_TYPE_BUY:ORDER_TYPE_SELL;
@@ -251,8 +283,8 @@ void Enter(SnowSignal &s,datetime t)
       // Use reference friction in the gate, risk tier and profit protection.
       // Keep actual execution, sizing and an upper bound on tick cost.
       if(friction>.15){AuditEvent(t,k,d,"SKIP_FRICTION","tick cap",entry,sl,tp,0,friction,0);return;}
-      double prior=SignalSpread(t,spread);
-      double width=k==7&&secondLimit<=0?s.dist:distance+spread-prior+slip;
+      double prior=reference?modelSpread:SignalSpread(t,spread);
+      double width=k==7&&secondLimit<=0?s.dist:(reference?modelDistance:distance+spread-prior+slip);
       if(width<=0){Skip(t,k,d,"DISTANCE");return;}
       friction=(prior+2*slip+.07)/width;
    }
@@ -286,7 +318,8 @@ void Enter(SnowSignal &s,datetime t)
    double unitNom=Notional(sym,1,MathMax(worst,q.ask)),unitMargin=0;
    if(unitNom<=0||unitNom==DBL_MAX||!OrderCalcMargin(type,sym,1,worst,unitMargin)||unitMargin<=0)
    {Skip(t,k,d,"MARGIN_OR_FX");return;}
-   double frac=RiskFrac(k,d,t,friction);
+   double riskCost=reference?(modelSpread+2*slip+.07)/modelDistance:friction;
+   double frac=RiskFrac(k,d,t,riskCost);
    // Phase 77 policy 8, scenario 21. K0 has a separate slot.
    // For any other open module, allow only K10 or a low-cost K7
    // while retaining every portfolio, stop and margin check.
@@ -298,7 +331,7 @@ void Enter(SnowSignal &s,datetime t)
          if(PositionGetTicket(j)==0||!IsOurs()){Skip(t,k,d,"EXPOSURE");return;}
          if(PositionGetInteger(POSITION_MAGIC)!=(long)MagicBase)occupied=true;
       }
-      if(occupied&&k!=10&&!(k==7&&friction<=.05&&risk<=.01*eq))
+      if(occupied&&k!=10&&!(k==7&&riskCost<=.05&&risk<=.01*eq))
       {
          slotRejected++;
          Skip(t,k,d,"STRATEGY_SLOT");
@@ -430,6 +463,40 @@ void SecondEntry(SnowSignal &sig[],datetime t)
       if(secondFills>before)break;
    }
 }
+// All concurrent gold candidates share the same spread and fee. The
+// widest planned stop has the lowest cost ratio. Preserve ties and the
+// existing hierarchy. Enter still validates every order independently.
+void RankCore(SnowSignal &sig[],datetime t,int &order[])
+{
+   MqlTick q;
+   if(!GetQuote(GoldSymbol,q))return;
+   double sp=SignalSpread(t,q.ask-q.bid),slip=SlippagePoints*SymbolInfoDouble(GoldSymbol,SYMBOL_POINT);
+   double widths[8];
+   for(int k=0;k<8;k++)
+   {
+      int d=sig[k].d;
+      widths[k]=0;
+      if(d==0||!ModuleOn(k))continue;
+      double anchor=q.bid+(d>0?sp:0)+d*slip;
+      double sl=sig[k].dist>0?anchor-d*sig[k].dist:sig[k].stop;
+      if(k==0||k==4)sl-=d*sp/2;
+      if(k>=1&&k<=3)sl+=d*(.06-slip);
+      if(k==6&&d<0)sl+=sp;
+      widths[k]=d*(anchor-RoundPrice(GoldSymbol,sl,-d));
+   }
+   int first=-1;
+   for(int i=0;i<8;i++)
+   {
+      if(first<0&&widths[i]>0)first=i;
+      int j=i;
+      while(j>0&&widths[order[j-1]]<widths[i])
+      {
+         order[j]=order[j-1];j--;
+      }
+      order[j]=i;
+   }
+   if(first>=0&&first!=order[0])rankChanges++;
+}
 // Closed-bar signals only. Gold K0..K8 take precedence over K9..K11.
 // Never preempt an unrelated symbol or another expert's position.
 void EnterWithPriority(SnowSignal &sig[],datetime t)
@@ -465,8 +532,16 @@ void EnterWithPriority(SnowSignal &sig[],datetime t)
       }
    }
    bool prior=core;
-   for(int k=0;k<12;k++)
+   int order[12]={0,1,2,3,4,5,6,7,8,9,10,11};
+   if((GateModules&1024)!=0&&core)
    {
+      int active=0;
+      for(int j=0;j<8;j++)if(sig[j].d!=0&&ModuleOn(j))active++;
+      if(active>1)RankCore(sig,t,order);
+   }
+   for(int index=0;index<12;index++)
+   {
+      int k=order[index];
       if(sig[k].d==0||!ModuleOn(k))continue;
       if(k>=8&&prior)
       {
@@ -497,7 +572,29 @@ void Manage(datetime t)
       MqlRates bars[];ArraySetAsSeries(bars,false);
       bool mfeReady=true;
       datetime start=(datetime)MathMax(seen,((opened+59)/60)*60);
-      if(start<=t-60)
+      if((GateModules&512)!=0&&k!=12)
+      {
+         // Evaluate only completed intervals, never pre-entry ticks.
+         ulong fromMsc=(ulong)MathMax(seen*1000,(double)PositionGetInteger(POSITION_TIME_MSC));
+         ulong until=(ulong)t*1000;
+         if(fromMsc<until)
+         {
+            MqlTick path[];
+            int n=CopyTicksRange(sym,path,COPY_TICKS_ALL,fromMsc,until-1);
+            bool valid=false;
+            for(int j=0;j<n;j++)
+            {
+               if(path[j].bid<=0||path[j].ask<path[j].bid)continue;
+               double exitPrice=d>0?path[j].bid:path[j].ask;
+               mfe=MathMax(mfe,d*(exitPrice-ep)/r);
+               valid=true;
+            }
+            if(valid)quoteMinutes++;
+            else {quoteGaps++;mfeReady=false;}
+            if(!SaveGV(Key(ticket,"m"),mfe)||!SaveGV(Key(ticket,"seen"),(double)t))Latch("Could not persist tick MFE");
+         }
+      }
+      else if(start<=t-60)
       {
          int n=CopyRates(sym,PERIOD_M1,start,(datetime)(t-60),bars);
          if(n>0)
@@ -547,6 +644,7 @@ void Manage(datetime t)
       }
       if(ExitPolicy==1)continue;
       double desired=sl;
+      if((GateModules&1024)!=0&&k==9&&mfe>=1.5)desired=ep+d*.25*r;
       // Phase 77 K7 profit protection on closed bars. When a quote has
       // already retraced past the proposed stop, do not claim a fictional fill.
       double paid=0;
@@ -567,7 +665,11 @@ void Manage(datetime t)
       {
          if(!trade.PositionModify(ticket,desired,tp)||!Success(trade.ResultRetcode()))
             Print("SNOW5 stop modification rejected ",ticket," retcode=",trade.ResultRetcode());
-         else AuditEvent(t,k,d,"STOP_TIGHTENED",IntegerToString((long)ticket),ep,desired,tp);
+         else
+         {
+            if(k==9)k9Locks++;
+            AuditEvent(t,k,d,"STOP_TIGHTENED",IntegerToString((long)ticket),ep,desired,tp);
+         }
       }
    }
 }
@@ -660,6 +762,11 @@ double OnTester()
       Metric("gold_contract_size",-1,SymbolInfoDouble(GoldSymbol,SYMBOL_TRADE_CONTRACT_SIZE));
       Metric("gold_min_lot",-1,SymbolInfoDouble(GoldSymbol,SYMBOL_VOLUME_MIN));
       Metric("leverage",-1,AccountInfoInteger(ACCOUNT_LEVERAGE));
+      Metric("rank_changes",-1,rankChanges);
+      Metric("k9_locks",-1,k9Locks);
+      Metric("extension_skips",-1,extensionSkips);
+      Metric("quote_minutes",-1,quoteMinutes);
+      Metric("quote_gaps",-1,quoteGaps);
       Metric("second_fills",-1,secondFills);
       Metric("slot_rejected",-1,slotRejected);
       Metric("session_signals",-1,sessionSignals);

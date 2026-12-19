@@ -6,6 +6,13 @@ from pathlib import Path
 from .V203 import analyse, tester, vergleich, paare
 
 PROFILES = {
+    'Pro': 'V203 MT5 · Rangfolge + Tickverlauf',
+    'Combined': 'V203 MT5 · Referenz + Tickverlauf',
+    'Precision': 'V203 MT5 · Rangfolge und K9',
+    'Fusion': 'V203 MT5 · K7 + Referenzkurse',
+    'Quotes': 'V203 MT5 · K7 + Tickverlauf',
+    'Trend': 'V203 MT5 · K7 EMA-Abstand',
+    'Levels': 'V203 MT5 · Referenzkurse',
     'Fresh': 'V203 MT5 · Wiedereinstieg + H1',
     'Second': 'V203 MT5 · Wiedereinstieg',
     'Entry': 'V203 MT5 · Einstieg kombiniert',
@@ -26,7 +33,7 @@ PROFILES = {
 }
 GATES = {'Wick':1, 'Pattern':2, 'Both':3, 'Session':7}
 
-ENTRIES = {'Slot':15, 'Spread':23, 'Entry':31, 'Second':63, 'Fresh':127}
+ENTRIES = {'Slot':15, 'Spread':23, 'Entry':31, 'Second':63, 'Fresh':127, 'Levels':191, 'Trend':319, 'Quotes':831, 'Fusion':447, 'Precision':1471, 'Combined':959, 'Pro':1983}
 
 def settings(model):
     if model not in PROFILES:

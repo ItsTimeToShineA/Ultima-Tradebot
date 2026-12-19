@@ -91,8 +91,25 @@ class Integration(unittest.TestCase):
             self.assertEqual(float(stats['entry_locks']),0)
             self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
 
+    def test_month_comparison(self):
+        from .research import STUDY
+        for model in STUDY[1:]:
+            folder = lab.ROOT/'SnowLab/archive'/model
+            stats = lab.read(folder/'summary.csv')[0]
+            rows = ticks.diagnostics(folder,'Monatsvergleich')[1:]
+            self.assertEqual(len(rows),16)
+            for _,a,b,diff,relative in rows:
+                self.assertAlmostEqual(float(b)-float(a),float(diff),delta=.002)
+                total = (5000+float(stats['profit']))/229564.53
+                self.assertAlmostEqual(100*(total*(100+float(a))/(100+float(b))-1),
+                                       float(relative),delta=.01)
+            if ticks.ENTRIES[model]&256:
+                self.assertGreater(float(stats['extension_skips']),0)
+            if ticks.ENTRIES[model]&512:
+                self.assertGreater(float(stats['quote_minutes']),0)
+
     def test_second_budget(self):
-        for model in ('Second','Fresh'):
+        for model in ('Second','Fresh','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro'):
             folder = lab.ROOT/'SnowLab/archive'/model
             stats = lab.read(folder/'summary.csv')[0]
             prefix = 'SNOW5_R1_'+stats['tag']
@@ -127,14 +144,55 @@ class Integration(unittest.TestCase):
     @patch('subprocess.Popen',side_effect=AssertionError)
     def test_profile_start(self,process):
         gui=runpy.run_path(str(lab.ROOT/'ultima_gui.pyw'))
-        for profile in ('Second','Fresh'):
+        for profile in ('Second','Fresh','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro'):
             app=gui['App'](profile)
             try:
                 self.assertEqual(app.model(),profile)
+                if profile=='Pro':
+                    self.assertIn('6.190,64 %',app.subtitle.cget('text'))
+                    self.assertIn('6.190,64 %',(lab.ROOT/'SnowLab/Forschung.html').read_text('utf-8'))
                 self.assertTrue(app.shown)
                 self.assertEqual(app.display,lab.key(profile,5000,*lab.FULL))
             finally:
                 app.destroy()
+        process.assert_not_called()
+
+    @patch('subprocess.Popen',side_effect=AssertionError)
+    def test_calendar_archive(self,process):
+        gui=runpy.run_path(str(lab.ROOT/'ultima_gui.pyw'))
+        app=gui['App']('Combined')
+        self.addCleanup(app.destroy)
+        app.withdraw()
+        rows=list(app.deals)
+        win=app.calendar_popup(0)
+        self.assertTrue(win.winfo_exists())
+        win.destroy()
+        app.set_dates('01.02.2026','28.02.2026')
+        app.match()
+        self.assertTrue(app.preview)
+        self.assertEqual(len(app.trades),92)
+        self.assertAlmostEqual(app.folds[0]['start'],17532.40)
+        self.assertAlmostEqual(app.folds[0]['end'],5000+sum(float(t['net']) for t in rows if t['exit'][:10]<'2026-03-01'))
+        for tab in (0,1,2,6,7):
+            app.table(tab)
+        app.run()
+        self.assertTrue(app.preview)
+        app.set_dates('2026-02-02','2026-02-02')
+        app.match()
+        self.assertTrue(app.trades)
+        self.assertTrue(all(t['exit'][:10]=='2026-02-02' for t in app.trades))
+        app.set_dates('2026-02-07','2026-02-07')
+        app.match()
+        self.assertEqual(len(app.trades),0)
+        self.assertAlmostEqual(app.folds[0]['start'],app.folds[0]['end'])
+        app.pick.set(ticks.PROFILES['Second'])
+        app.select_bot(True)
+        self.assertTrue(app.preview)
+        self.assertEqual(app.display['start'],'2026-02-07')
+        app.set_dates(*lab.FULL)
+        app.match()
+        self.assertFalse(app.preview)
+        self.assertAlmostEqual(float(app.modstats['profit']),224564.53)
         process.assert_not_called()
 
     @patch('tkinter.messagebox.showerror',side_effect=AssertionError)

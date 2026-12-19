@@ -2,9 +2,17 @@
 
 Das Hauptprogramm liegt im Projektstamm. Unter Windows mit Python 3.13 und Tk über **START_ULTIMA.bat** starten. In der Bot-Auswahl bleiben auch die bisherigen Ansichten und R12 verfügbar.
 
+## Zeitraum automatisch laden
+
+Neben **Von** und **Bis inkl.** öffnet der Pfeil einen Kalender. Die Pfeiltaste nach unten im Datumsfeld öffnet ihn ebenfalls. Ein Datum lässt sich als TT.MM.JJJJ oder JJJJ-MM-TT eingeben. **Ganzer Monat** wählt einen Kalendermonat, **Gesamt** stellt den V203-Referenzzeitraum wieder her.
+
+Ultima lädt einen passenden gespeicherten Test automatisch. Liegt der Zeitraum innerhalb eines vorhandenen Laufs mit gleichem Profil und Startkapital, zeigt Ultima die im Zeitraum abgeschlossenen Trades mit fortgeschriebenem Anfangssaldo. Beide Grenztage zählen mit. Ein vor dem Start eröffneter Trade zählt, wenn er im Zeitraum geschlossen wird. Für Ausschnitte zeigt die App den Saldo-Drawdown nach Abschlüssen. Equity-Drawdown, vollständige Diagnose und MT5-Bericht gehören zum kompletten Lauf.
+
+Für einen eigenständigen Test mit neuem Startsaldo **Neu testen** wählen. Wenn kein Archiv den Zeitraum abdeckt, kann **Laden / testen** einen neuen Lauf mit den lokal verfügbaren Daten starten. Die Datumsauswahl allein startet kein Terminal. Die sechs BotLab-Ansichten behalten ihre festen Zeitfenster.
+
 ## Arbeiten mit dem Archiv
 
-- **Laden / testen** lädt einen vorhandenen passenden Lauf. Fehlt ein Treffer, startet ein Test. **Neu testen** erstellt immer einen eigenen Lauf. Nach Änderungen an den Eingaben den Anzeigenamen, das Kapital und den Zeitraum im Diagramm prüfen.
+- **Laden / testen** öffnet den passenden Lauf oder einen abgedeckten Ausschnitt. Fehlt beides, startet ein Test. **Neu testen** erstellt immer einen eigenen Lauf. Nach Änderungen an den Eingaben den Anzeigenamen, das Kapital und den Zeitraum im Diagramm prüfen.
 - **Läufe vergleichen** zeigt gespeicherte MT5- und C++-Tests für den gewählten Zeitraum mit Kapital, Profil, Rendite, Equity-Drawdown und Profitfaktor. Doppelklick öffnet den gewählten Lauf.
 - **Diagnose** öffnet durchsuchbare Tabellen zu Modulen, K9, Ablehnungen, Einstiegen und Handelspaaren. Beim archivierten K7-Test liegt auch die isolierte Gegenüberstellung vor. **MT5-Bericht** zeigt die zum Lauf gehörende HTML-Datei. **V203-Bericht** ist die feste Studie der vier Referenzläufe. Bei C++ öffnet **V203-Gegenproben** die zwölf historischen Szenarien.
 - Monats-, Wochen- und Tageswerte beruhen auf abgeschlossenen Trades in Brokerzeit. Monats-DD bezieht sich auf den Saldo. Der gesamte Equity-Drawdown stammt aus dem Tester. Rohdaten liegen unter **Dateien**.
@@ -12,7 +20,7 @@ Das Hauptprogramm liegt im Projektstamm. Unter Windows mit Python 3.13 und Tk ü
 
 ## V203-Forschung
 
-**V203-Forschung** vergleicht 17 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+**V203-Forschung** vergleicht 24 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
 
 Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
 
@@ -26,6 +34,31 @@ Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf 
 | Pattern | 1:100 | 90.710,35 | +1.714,21 % | 16,76 % | 1.273 | 947 |
 | Both | 1:100 | 90.914,01 | +1.718,28 % | 16,92 % | 1.350 | 1.044 |
 | Session | 1:100 | 124.050,02 | +2.381,00 % | 14,61 % | 1.371 | 1.064 |
+
+### Varianten von Wiedereinstieg
+
+Die sieben Vergleiche verwenden wie Second 5.000 EUR und einen simulierten Kontohebel von 1:100. Der reale Handel bleibt im Expert gesperrt. Die C++-Handelslisten werden erst zur Auswertung geladen.
+
+| Profil bei 1:100 | Endsaldo EUR | Rendite | Max. Equity-DD | Trades |
+|---|---:|---:|---:|---:|
+| Second | 229.564,53 | +4.491,29 % | 14,95 % | 1360 |
+| Levels | 249.426,48 | +4.888,53 % | 15,57 % | 1360 |
+| Trend | 242.895,51 | +4.757,91 % | 13,70 % | 1346 |
+| Quotes | 251.007,78 | +4.920,16 % | 13,70 % | 1343 |
+| Fusion | 288.237,07 | +5.664,74 % | 13,77 % | 1341 |
+| Precision | 294.414,29 | +5.788,29 % | 13,41 % | 1337 |
+| Combined | 308.177,97 | +6.063,56 % | 13,77 % | 1338 |
+| Pro | 314.531,75 | +6.190,64 % | 13,41 % | 1335 |
+
+- **Levels** berechnet Stopps, Ziele und die Kostenquote zur Risikoeinstufung für Gold mit dem Spread der Vorminute und dem Slippage-Puffer. Die Risikoprüfung erfolgt weiterhin zum ausführbaren Brokerkurs.
+- **Trend** ergänzt bei K7 Long einschließlich Wiedereinstiegen einen Filter für überdehnte Kursbewegungen. Liegt der M5-Schlusskurs mehr als 1,5 ATR über dem M15-EMA20, fällt das Signal weg. Die Berechnung verwendet die letzte abgeschlossene M15-Kerze und die ATR der Kerze davor. Sie nähert die historische Merkmalsberechnung der C++-Konfiguration 14 an.
+- **Quotes** verwendet die Trend-Regeln und ermittelt für offene Goldpositionen die günstigste bisherige Preisbewegung aus den Ticks seit dem Einstieg. Bei Long zählt der Geldkurs, bei Short der Briefkurs. Die Auswertung erfolgt minutenweise.
+- **Fusion** verbindet Levels und Trend.
+- **Precision** ergänzt Fusion um die Rangfolge gleichzeitiger Signale K0 bis K7 nach dem Verhältnis von Kosten zu Stoppabstand. Bei K9 wird ab einer günstigen Bewegung von 1,5 R ein Stopp auf 0,25 R Gewinn angestrebt. Beide Änderungen wurden gemeinsam getestet.
+- **Combined** ergänzt Fusion um den Tickverlauf aus Quotes.
+- **Pro** verwendet die Regeln aus Precision und wertet zusätzlich den Tickverlauf wie Quotes aus.
+
+Unter **Diagnose → Monatsvergleich** zeigt jede Variante ihren Abstand zu Second. Die letzte Spalte vergleicht die Endsalden anhand der übrigen 15 Monatsfaktoren. Die Positionsgrößen und der Kontoverlauf wurden dafür nicht neu berechnet. Die Ergebnisse sind nachträgliche Vergleiche auf denselben historischen Daten.
 
 ### Abweichende Einstiege
 

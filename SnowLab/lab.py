@@ -1,7 +1,7 @@
 """Private, local test history and C++ runner. All dates in broker wall time."""
 import csv, datetime as dt, json, os, sys, subprocess, hashlib, shutil, tempfile
 from pathlib import Path
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from SnowLab.driver import generate,WAVE
 from SnowLab import ticks
 
@@ -12,6 +12,13 @@ HOME=ROOT/'Backtests'
 DEFAULT=('2025-12-01','2026-10-31')
 FULL=('2025-09-01','2026-12-11')
 RULES=['Original','K7 bis 10 %','K7 bis 15 %','K8–11 bis 15 %','K7 10 % + K8–11 15 %','Kombi + DD-Bremse','DD-Bremse']
+def return_pct(net, start=5000):
+    # Reconcile float sums at account precision before rounding the percentage.
+    cents=Decimal('0.01')
+    gain=Decimal(str(net)).quantize(cents,rounding=ROUND_HALF_UP)
+    initial=Decimal(str(start)).quantize(cents,rounding=ROUND_HALF_UP)
+    return (gain*100/initial).quantize(cents,rounding=ROUND_HALF_UP)
+
 def epoch(day):
     return (dt.date.fromisoformat(day)-dt.date(1970,1,1)).days*86400
 def stamp(n):
