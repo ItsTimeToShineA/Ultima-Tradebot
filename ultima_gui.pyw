@@ -153,14 +153,14 @@ class App(tk.Tk):
         if self.proc:return
         win=tk.Toplevel(self,bg=BG)
         win.title('V203 · Vergleich mit C++')
-        win.geometry('1120x550')
+        win.geometry('1120x590')
         head=tk.Frame(win,bg=BG);head.pack(fill='x',padx=16,pady=14)
         self.label(head,'V203  /  5.000 €  /  01.09.2025 – 11.12.2026',TEXT,13,True).pack(side='left')
         self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
         self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
         self.label(win,'C++ mit M1-Daten   ·   MT5 mit echten Ticks und getrennten Hebelprofilen   ·   Archivierte Läufe   ·   Doppelklick öffnet das Profil',MUTE).pack(anchor='w',padx=18)
         cols=['Profil','Hebel','Faktor','Endsaldo €','Rendite %','Max. DD %','PF','Trades','Gleich','Sperren']
-        tree=ttk.Treeview(win,columns=cols,show='headings',height=11)
+        tree=ttk.Treeview(win,columns=cols,show='headings',height=1+len(ticks.PROFILES))
         tree.pack(fill='both',expand=True,padx=16,pady=14)
         for k,w in zip(cols,[249,60,65,112,105,90,64,70,70,70]):
             tree.column(k,width=w,anchor='w' if k=='Profil' else 'center')
@@ -567,6 +567,10 @@ class App(tk.Tk):
                 ('Gold-Margin %','gold_margin_pct','Mittlere Margin in Prozent des Gold-Nominalwerts'),
                 ('Margin begrenzend','gold_margin_binding','Positive Größenlimits vor Lotrundung'),
                 ('Modulmaske','module_mask','8191 = alle Module aktiv'),
+                ('Spread der Vorminute','gate_modules','1 = K7, 2 = K10, 3 = beide, 7 = beide mit Sitzungsregeln'),
+                ('Zusatzsignale','session_signals','Minuten mit K7/K10-Signal ohne aktuelle M30/H4-Kerze'),
+                ('Spread-Abfragen','gate_samples','Vor dem Portfolioabgleich'),
+                ('Davon Ersatzwerte','gate_fallbacks','Keine gültigen Kurse in der Vorminute'),
                 ('K7-Kostenprofil','research_cost_gate','1 = 7 % für Short, 0 = 5 %'),
                 ('Verletzungen nach Einstieg','postfill_unknown_or_breach','Offenes Risiko, Margin oder Nominalwert'),
                 ('Übereinstimmungen','matches','C++ · gleiche Minute, Symbol, Modul und Richtung'),

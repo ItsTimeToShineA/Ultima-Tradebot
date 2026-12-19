@@ -8,10 +8,34 @@ def fmt(value):
     return f'{value:,.2f}'.translate(str.maketrans(',.', '.,'))
 
 
+def month_table(root):
+    profiles = ['Broker', *ticks.GATES]
+    series = {}
+    for model in profiles:
+        rows = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
+        series[model] = {r[0]:100*float(r[2])/float(r[1]) for r in rows}
+    baseline = series['Broker']
+    if any(v.keys()!=baseline.keys() for v in series.values()):
+        raise ValueError('Monate im K7/K10-Vergleich stimmen nicht überein')
+    html = '<tr><th>Monat</th>'+''.join(f'<th>{m}</th>' for m in profiles)+'</tr>'
+    for month in sorted(baseline):
+        html += f'<tr><th>{month}</th>'
+        for model in profiles:
+            value = series[model][month]
+            html += f'<td>{fmt(value)} %</td>'
+        html += '</tr>'
+    html += '<tr><th>Monate über Broker</th><td>–</td>'
+    for model in profiles[1:]:
+        above = sum(series[model][m]>v for m,v in baseline.items())
+        html += f'<td>{above} / {len(baseline)}</td>'
+    return html + '</tr>'
+
+
 def build():
     root = lab.ROOT / 'SnowLab'
     rows = []
     details = []
+    focus = []
     for model in reversed(ticks.PROFILES):
         folder = root / 'archive' / model
         s, orders = lab.validate(folder, lab.key(model, 5000, *lab.FULL))
@@ -27,8 +51,18 @@ def build():
         if len(pairs) != int(s['matches']):
             raise ValueError(f'Unvollständige Handelspaare für {model}')
         pair_info = []
+        if model == 'Broker' or model in ticks.GATES:
+            checks = ticks.diagnostics(folder,'Referenzdiagnose')[1:]
+            for module in ('7','10'):
+                rejected = sum(r[1]==module and r[5]=='SKIP_FRICTION' for r in checks)
+                matched = sum(r[1]==module for r in pairs)
+                trades = sum(r['module']==module for r in orders)
+                log_growth = sum(r[5] for r in groups if r[0]=='K'+module)
+                focus.append(f'<tr><th>{model}</th><td>K{module}</td><td>{trades}</td>'
+                             f'<td>{matched}</td><td>{rejected}</td><td>{fmt(log_growth)}</td></tr>')
         for label, sample in [('Alle', pairs), ('K7', [r for r in pairs if r[1]=='7']),
-                              ('Übrige', [r for r in pairs if r[1]!='7'])]:
+                              ('K10', [r for r in pairs if r[1]=='10']),
+                              ('Übrige', [r for r in pairs if r[1] not in ('7','10')])]:
             if not sample:
                 continue
             same_exit = sum(int(r[9]) == 0 for r in sample)
@@ -57,6 +91,9 @@ def build():
     <p>Startkapital 5.000 EUR · OANDA · MT5 meldet 100 % echte Ticks.
     Die C++-Referenz auf Minutenbasis endet bei <strong>517.949,70 EUR (+10.258,99 %)</strong>
     mit 1.327 Trades und 16,12 % maximalem Drawdown.</p>
+    <p><strong>Session erreicht 124.050,02 EUR (+2.381,00 %)</strong> bei 14,61 % maximalem Equity-Rückgang.
+    Das Profil lag in 12 von 16 Monaten vor Broker. Zur C++-Referenz fehlen 393.899,68 EUR.
+    Von 1.064 gleichen Einstiegen stimmen auch 880 Ausstiegsminuten überein.</p>
     <div><table><tr><th>Profil</th><th>Hebel</th><th>Faktor</th><th>Saldo €</th><th>Rendite</th>
     <th>Equity-DD</th><th>PF</th><th>Trades</th><th>Gleich</th><th>Goldmargin</th></tr>
     {''.join(rows)}</table></div>
@@ -64,6 +101,29 @@ def build():
     Aligned nähert unter anderem Ausstiege, Zeitfilter und Risikoberechnung an C++ an.
     Broker ändert gegenüber Aligned nur den simulierten Kontohebel. Goldmargin zeigt den gemessenen
     Marginanteil am Nominalwert, soweit erfasst. PF steht für Profitfaktor.</p>
+    <h2>K7 und K10 im direkten Vergleich</h2>
+    <p>Alle fünf Profile simulieren 1:100. Broker ist die Ausgangsversion. Wick verwendet für K7 den
+    kleinsten positiven Spread der abgeschlossenen Vorminute, Pattern für K10 und Both für beide.
+    Session prüft zusätzlich K7 und K10 bei fehlender aktueller M30- oder H4-Kerze,
+    wenn M1, M5, M15 und H1 aktuell sind, und halbiert das K7-Long-Budget zusätzlich von 8 bis vor 19 Uhr
+    statt bei negativer Trendbewertung. Die beiden Änderungen wirken gemeinsam.
+    Die Kostenquote nach C++-Vorbild beeinflusst den Filter, die K10-Risikostufe und die K7-Gewinnsicherung. Bei fehlenden Kursen gilt der aktuelle Spread.
+    Die Ausführung erfolgt zu MT5-Kursen. Der geschätzte aktuelle Kostenanteil darf bei den geänderten
+    Modulen höchstens 15 % betragen.</p>
+    <div><table><tr><th>Profil</th><th>Modul</th><th>MT5-Trades</th><th>Gleiche Einstiege</th>
+    <th>Referenzeinstiege am Kostenfilter abgelehnt</th><th>Beitrag in Log-%</th></tr>
+    {''.join(focus)}</table></div>
+    <p>Die Module teilen sich das Portfoliorisiko. Änderungen eines Moduls können daher auch die
+    Ausführung anderer Signale beeinflussen.</p>
+    <details><summary>Monatsrenditen im Vergleich</summary>
+    <p>Gebuchtes Nettoergebnis in Prozent des Monatseröffnungssaldos. Dezember 2026 endet am 11.12.
+    Die letzte Zeile zählt die Monate, in denen die jeweilige Variante besser als Broker abschnitt.
+    Die Monate gehören zum selben Entwicklungszeitraum.</p>
+    <table>{month_table(root)}</table>
+    <p>Der relative Vorsprung von Both gegenüber Broker konzentriert sich auf Juli 2026.
+    Multipliziert man nur die übrigen 15 monatlichen Wachstumsfaktoren, liegt Both rund 0,01 %
+    und Pattern 3,46 % vor Broker. Das ist eine nachträgliche Rechnung ohne erneute Simulation
+    der Positionsgrößen und des Drawdowns.</p></details>
     <h2>Was bewirkt der simulierte Hebel?</h2>
     <p>Bei 1:20 begrenzte das Marginbudget in 957 von 1.454 Messungen die rechnerische Positionsgröße.
     Bei 1:100 trat das in keiner von 1.449 Messungen auf. Die mittlere Goldmargin sank von 24,78 % auf 4,96 %.

@@ -12,7 +12,7 @@ Das Hauptprogramm liegt im Projektstamm. Unter Windows mit Python 3.13 und Tk ü
 
 ## V203-Forschung
 
-**V203-Forschung** vergleicht acht archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+**V203-Forschung** vergleicht zwölf archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
 
 Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
 
@@ -22,6 +22,18 @@ Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf 
 | Priority | 1:20 | 17.996,16 | +259,92 % | 16,06 % | 1.063 | 767 |
 | Aligned | 1:20 | 24.501,04 | +390,02 % | 13,56 % | 1.191 | 904 |
 | Broker | 1:100 | 84.157,16 | +1.583,14 % | 16,58 % | 1.240 | 928 |
+| Wick | 1:100 | 83.405,28 | +1.568,11 % | 16,89 % | 1.320 | 1.025 |
+| Pattern | 1:100 | 90.710,35 | +1.714,21 % | 16,76 % | 1.273 | 947 |
+| Both | 1:100 | 90.914,01 | +1.718,28 % | 16,92 % | 1.350 | 1.044 |
+| Session | 1:100 | 124.050,02 | +2.381,00 % | 14,61 % | 1.371 | 1.064 |
+
+### K7 und K10
+
+Der Expert unter V203/WickPattern rekonstruiert den kleinsten positiven Spread der vorherigen abgeschlossenen Minute aus Ticks. Wick verwendet ihn für K7, Pattern für K10 und Both für beide. Die geschätzte Kostenquote orientiert sich am C++-Modell und beeinflusst den Filter, die K10-Risikostufe und die Gewinnsicherung bei K7. Die zusätzliche Obergrenze von 15 % für die geschätzte aktuelle Kostenquote ist eine Testannahme. Die Orderausführung und die Prüfung der Positionsgröße verwenden aktuelle Kurse.
+
+Session kombiniert beide Änderungen mit zwei Sitzungsregeln. Sind M1, M5, M15 und H1 aktuell, dürfen K7 und K10 auch ohne aktuelle M30- oder H4-Kerze nach fünf Sekunden Signale prüfen. Außerdem halbiert Session das K7-Long-Budget zusätzlich zwischen 8 und vor 19 Uhr Brokerzeit gemäß C++-Konfiguration 14 anstelle des bisherigen Abschlags bei schwachem Trend. Die Einzelwirkungen dieser zwei Änderungen wurden nicht getrennt gemessen.
+
+Session lag in 12 von 16 Monaten vor Broker. Bei K7 stieg die Zahl gleicher Einstiege von 407 auf 519 und bei K10 von 196 auf 218. Rund 78 % des verbleibenden Abstands im logarithmischen Wachstum entfallen auf Trades ohne Gegenstück. Die Auswertung nutzt die Referenz erst nach dem Test.
 
 Bei Aligned betrug die Goldmargin im Mittel 24,78 %. In 957 von 1.454 Messungen begrenzte das Marginbudget die rechnerische Positionsgröße. Bei Broker waren es 4,96 % und 0 von 1.449 Messungen. Der für C++ hinterlegte Satz liegt bei rund 5,06 %. Das reale Konto wurde nicht geändert.
 

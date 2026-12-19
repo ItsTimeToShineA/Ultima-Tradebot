@@ -2,7 +2,7 @@
 
 ## Ultima mit SNOW5 V203
 
-**START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 17 Ansichten mit R12, acht V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
+**START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 21 Ansichten mit R12, zwölf V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
 
 [V203-Tickvergleich zum lokalen Öffnen](SnowLab/Forschung.html) · [Bedienung, Installation und Prüfungen](SnowLab/README.md) · [Interaktiver Bericht zum lokalen Öffnen](SnowLab/SNOW5-Bericht.html) · [C++-Gegenproben](SnowData/Sensitivitaet/Vergleich.csv)
 

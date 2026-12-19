@@ -6,6 +6,10 @@ from pathlib import Path
 from .V203 import analyse, tester, vergleich, paare
 
 PROFILES = {
+    'Session': 'V203 MT5 · K7 + K10 Sitzung',
+    'Both': 'V203 MT5 · K7 + K10 Vorperiode',
+    'Pattern': 'V203 MT5 · K10 Vorperiode',
+    'Wick': 'V203 MT5 · K7 Vorperiode',
     'Broker': 'V203 MT5 · Broker 1:100',
     'Aligned': 'V203 MT5 · C++-Regeln 100 %',
     'Priority': 'V203 MT5 · Signalvorrang 100 %',
@@ -15,9 +19,13 @@ PROFILES = {
     'Retry': 'V203 MT5 · Schließung korrigiert',
     'Basis': 'V203 MT5 · R1 Diagnose',
 }
+GATES = {'Wick':1, 'Pattern':2, 'Both':3, 'Session':7}
+
 def settings(model):
     if model not in PROFILES:
         raise ValueError('Unbekanntes MT5-Profil')
+    if model in GATES:
+        return dict(scale=1.,mask=8191,gate=True,leverage=100,modules=GATES[model])
     return dict(
         scale=1.0 if model in ('F100','Priority','Aligned','Broker') else .25,
         mask=8191,
@@ -26,11 +34,12 @@ def settings(model):
     )
 
 def source(model):
+    if model in GATES:return 'WickPattern'
     if model=='Broker':return 'Aligned'
     return 'R1' if model in ('K9','K7','F100') else model
 
 def sources(model):
-    shared=tester.HERE/'R1' if source(model) in ('Priority','Aligned') else tester.HERE/source(model)
+    shared=tester.HERE/'R1' if source(model) in ('Priority','Aligned','WickPattern') else tester.HERE/source(model)
     return [Path(__file__),Path(tester.__file__),*sorted(shared.glob('*.mqh')),*sorted((tester.HERE/source(model)).glob('*.mq5')),
             *sorted(shared.glob('*.set'))]
 

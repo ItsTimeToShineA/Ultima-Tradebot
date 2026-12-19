@@ -50,6 +50,26 @@ class Integration(unittest.TestCase):
                 self.assertEqual(float(stats['entry_locks']),0)
                 self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
 
+    def test_k7_k10(self):
+        for model, mask in ticks.GATES.items():
+            folder = lab.ROOT/'SnowLab/archive'/model
+            stats, trades = lab.validate(folder,lab.key(model,5000,*lab.FULL))
+            report = (folder/(stats['tag']+'.htm')).read_text('utf-16')
+            self.assertIn(f'GateModules={mask}</b>', report)
+            self.assertEqual(float(stats['gate_modules']),mask)
+            self.assertGreater(float(stats['gate_samples']),0)
+            self.assertEqual(float(stats['gate_fallbacks']),0)
+            self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
+            self.assertEqual(float(stats['entry_locks']),0)
+            pairs = ticks.diagnostics(folder,'Tradepaare')[1:]
+            self.assertEqual(len(pairs),int(stats['matches']))
+            self.assertEqual({r['module'] for r in trades} & {'7','10'}, {'7','10'})
+            self.assertEqual(ticks.settings(model)['leverage'],100)
+            if model == 'Session':
+                self.assertGreater(float(stats['session_signals']),0)
+                self.assertAlmostEqual(float(stats['profit']),119050.02)
+                self.assertEqual(int(stats['matches']),1064)
+
     @patch('tkinter.messagebox.showerror',side_effect=AssertionError)
     @patch('subprocess.Popen',side_effect=AssertionError)
     def test_views(self,process,errors):

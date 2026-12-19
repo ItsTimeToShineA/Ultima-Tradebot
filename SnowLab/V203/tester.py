@@ -7,8 +7,8 @@ def read(p):
     data=p.read_bytes()
     return data.decode('utf-16' if data.startswith(b'\xff\xfe') else 'utf-8-sig')
 
-def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=False,scale=.25,mask=8191,leverage=20):
-    if profile not in ('Basis','Retry','R1','Priority','Aligned'):raise ValueError('Profil')
+def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=False,scale=.25,mask=8191,leverage=20,modules=0):
+    if profile not in ('Basis','Retry','R1','Priority','Aligned','WickPattern'):raise ValueError('Profil')
     base=HERE/profile
     if start>end:raise ValueError('Ungültiger Zeitraum')
     if not math.isfinite(cap) or cap<=0:raise ValueError('Ungültiger Betrag')
@@ -27,7 +27,7 @@ def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=Fa
     tag='Mod'+uuid.uuid4().hex[:12]
     folder=paths[0]/'MQL5'/'Experts'/'UltimaLab'/tag
     folder.mkdir(parents=True)
-    shared=HERE/'R1' if profile in ('Priority','Aligned') else base
+    shared=HERE/'R1' if profile in ('Priority','Aligned','WickPattern') else base
     for p in [*shared.glob('*.mqh'),*base.glob('*.mq5')]:
         (folder/p.name).write_bytes(p.read_bytes())
     ea=next(base.glob('*.mq5')).stem
@@ -37,13 +37,14 @@ def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=Fa
     editor=mt/'metaeditor64.exe'
     src=folder/(ea+'.mq5')
     log=folder/'build.log'
-    print('Kompiliere R1 im MetaEditor ...',flush=True)
+    print('Kompiliere Expert im MetaEditor ...',flush=True)
     subprocess.run(f'"{editor}" /compile:"{src}" /log:"{log}"',startupinfo=si,check=False)
     if log.exists():shutil.copy2(log,out/log.name)
     if not (folder/(ea+'.ex5')).exists(): raise RuntimeError('Kompilierung fehlgeschlagen '+str(folder/'build.log'))
     opts=dict(re.findall(r'^input \w+ (\w+)="?([^";]+)"?;',read(base/(ea+'.mq5')),re.M))
     opts.update(line.strip().split('=',1) for line in read(next(shared.glob('*.set'))).splitlines() if '=' in line)
     opts.update(RiskScale=str(scale),EnabledModuleMask=str(mask))
+    if modules:opts['GateModules']=str(modules)
     opts['AuditTag']=tag
     opts['ResearchCostGate']=str(gate).lower()
     preset=paths[0]/'MQL5/Profiles/Tester'

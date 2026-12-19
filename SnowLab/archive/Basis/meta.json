@@ -1,1 +1,1 @@
-{"query": {"model": "Basis", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "7320707abbd2dea73fa8878915ea325287cd603c105361413775236d6dbcca3d"}
+{"query": {"model": "Basis", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "d31c68cb773890670443acf55d5dbd6700d89c2420ea6cebc0c7ddcedf1f9a62"}
