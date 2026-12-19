@@ -1,16 +1,20 @@
 """Ultima desktop dashboard. Offline research only."""
 import csv, datetime as dt, math, os, subprocess, sys, tempfile
 import time
+from SnowLab import lab, ticks
+MT={name:key for key,name in ticks.PROFILES.items()}
+CPP={"SNOW5 V202 · C++":"202","SNOW5 V203 · C++":"203"}
 import tkinter as tk
 from tkinter import ttk, messagebox
 from pathlib import Path
 
 
 ROOT=Path(__file__).resolve().parent
-G=ROOT/'BotLab'
+G=lab.PROJECT/'BotLab'
 R=ROOT/'RiskModerate'
 MOD='SNOW5 R12 · Moderate (MT5)'
 BOTS={'Snow5':'SNOW5 · 5 Module (Replay)','R2':'SNOW5 R2 · Signal-Replay','V16':'V16 · Snowball','Hybrid':'V20 · Hybrid','Turbo':'V20 · Turbo','Gold':'GoldWF · 96 Varianten'}
+if not (G/'run.py').is_file():BOTS.clear()
 BG='#0c131d'; PANEL='#141f2e'; LINE='#27364a'; TEXT='#eff4fc'
 MUTE='#a2b3c9'; GREEN='#5ae2bb'; RED='#ff8993'; GOLD='#f6c56a'
 def num(x):
@@ -23,8 +27,8 @@ def rows(folder,name):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('Ultima Tradebot   |   R12 Moderate · Bot-Labor')
-        self.geometry('1160x684+40+12')
+        self.title('Ultima Tradebot   |   SNOW5 R12 · V202 · V203')
+        self.geometry('1230x740+40+12')
         self.minsize(1060,640)
         self.configure(bg=BG)
         self.proc=None
@@ -43,30 +47,32 @@ class App(tk.Tk):
         head=self.bar(BG,13)
         self.label(head,'▟',GREEN,20).pack(side='left')
         self.label(head,'  ULTIMA',TEXT,17,True).pack(side='left')
-        self.label(head,'    /    Bot-Labor   /   Strategieprüfung',MUTE,11).pack(side='left')
+        self.label(head,'   /   Bot-Labor',MUTE,11).pack(side='left')
         self.label(head,'  ●   SIMULATION   ·   KEIN ECHTGELD  ',GOLD,9,True).pack(side='right')
+        self.button(head,'V203-Bericht',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
+        self.button(head,'Läufe vergleichen',self.compare).pack(side='right',padx=8)
         controls=self.bar(PANEL,0)
         self.label(controls,'Start  €',MUTE).pack(side='left',padx=12)
-        self.cap=tk.StringVar(value='100')
+        self.cap=tk.StringVar(value='5000')
         self.field=tk.Entry(controls,textvariable=self.cap,bg=BG,fg=TEXT,insertbackground=TEXT,relief='flat',font=('Segoe UI',12),width=10,justify='center')
         self.field.pack(side='left',ipady=5)
         self.field.bind('<Return>',lambda e:self.run() if self.proc is None else None)
-        self.go=self.button(controls,'6 Bots testen',self.run,True)
+        self.go=self.button(controls,'Laden / testen',self.run,True)
         self.go.pack(side='left',padx=12,pady=10)
-        self.pick=ttk.Combobox(controls,values=[*BOTS.values(),MOD],state='readonly',width=28,font=('Segoe UI',10))
+        self.pick=ttk.Combobox(controls,values=[*BOTS.values(),MOD,*CPP,*MT],state='readonly',width=34,font=('Segoe UI',10))
         self.pick.current(0)
         self.pick.pack(side='left',padx=5,ipady=4)
         self.pick.bind('<<ComboboxSelected>>',self.select_bot)
         self.native=False
         self.modfolder=R/'archive'
-        self.archive=tk.BooleanVar()
-        self.archivebtn=tk.Checkbutton(controls,text='Archiv 5.000 €',variable=self.archive,command=self.select_bot,bg=PANEL,fg=TEXT,activebackground=PANEL,activeforeground=GREEN,selectcolor=BG,font=('Segoe UI',10),cursor='hand2')
+        self.iscpp=False
+        self.init_history()
         self.stress=tk.BooleanVar();self.guard=tk.BooleanVar()
         for title,var in [('Kostenstress',self.stress),]:
             self.stressbox=tk.Checkbutton(controls,text=title,variable=var,command=self.render,bg=PANEL,fg=TEXT,activebackground=PANEL,activeforeground=GREEN,selectcolor=BG,font=('Segoe UI',10),cursor='hand2')
             self.stressbox.pack(side='left',padx=6)
         self.guardbtn=tk.Checkbutton(controls,text='Profitfilter',variable=self.guard,command=self.render,bg=PANEL,fg=TEXT,activebackground=PANEL,activeforeground=GREEN,selectcolor=BG,font=('Segoe UI',10))
-        self.button(controls,'Dateien ↗',lambda:os.startfile(self.modfolder if self.native else self.folder)).pack(side='right',padx=10)
+        self.button(controls,'Dateien ↗',lambda:os.startfile(self.shown or ROOT)).pack(side='right',padx=10)
         cards=self.bar(BG,11)
         self.values=[]
         for i,k in enumerate(['Endkapital','Nettoergebnis','Trades','Trefferquote','Aktive Monate']):
@@ -87,6 +93,10 @@ class App(tk.Tk):
         self.tabs=[]
         for i,k in enumerate(['Monate','Trades','Vergleich','GoldWF 96','Archiv 458,79 %','MT5-Ticks']):
             b=self.button(nav,k,lambda j=i:self.table(j));b.pack(side='left',padx=(0,6));self.tabs.append(b)
+        self.shorttabs=[]
+        for j,title in enumerate(('Tage','Wochen'),6):
+            self.shorttabs.append(self.button(nav,title,lambda j=j:self.table(j)))
+        self.audit_buttons=[self.button(nav,'Diagnose',self.diagnose),self.button(nav,'MT5-Bericht',self.mt_report)]
         self.tab=2
         self.hint=self.label(nav,'',MUTE,9);self.hint.pack(side='right')
         foot=tk.Frame(self,bg=BG);foot.pack(side='bottom',fill='x',padx=22,pady=6)
@@ -101,24 +111,21 @@ class App(tk.Tk):
         self.tree.pack(fill='both',expand=True)
         for tag,color in [('loss',RED),('profit',GREEN)]:self.tree.tag_configure(tag,foreground=color)
         dirs=[G/'local',*(G/'local').glob('gui-*')]
-        for folder in sorted(dirs,key=lambda d:(d/'folds.csv').stat().st_mtime if (d/'folds.csv').exists() else 0,reverse=True)+[G/'reference']:
+        for folder in [] if not BOTS else sorted(dirs,key=lambda d:(d/'folds.csv').stat().st_mtime if (d/'folds.csv').exists() else 0,reverse=True)+[G/'reference']:
             try:
                 self.load(folder);break
             except (OSError,ValueError,KeyError,IndexError):continue
-        candidates=[d for d in [R/'reference',*(R/'local').glob('gui-*')] if (d/'summary.csv').is_file()]
-        self.latest=R/'archive'
-        if candidates:
-            self.latest=max(candidates,key=lambda d:(d/'summary.csv').stat().st_mtime)
-        if (self.latest/'summary.csv').is_file():
-            self.pick.current(len(BOTS))
-            self.select_bot()
+        self.cap.set('5000')
+        self.pick.set(ticks.PROFILES['K9'])
+        for (_,v),day in zip(self.dates,lab.FULL):v.set(day)
+        self.select_bot()
         self.after(350,self.lift)
     def choose_row(self,event):
         item=self.tree.identify_row(event.y)
-        if item and self.tab==2 and not self.native:
+        if item and self.tab==2 and not self.native and not self.proc:
             self.pick.current(self.tree.index(item))
             self.tab=0
-            self.render()
+            self.select_bot()
     def bar(self,bg,y):
         f=tk.Frame(self,bg=bg);f.pack(fill='x',padx=22,pady=y);return f
     def label(self,parent,text,color,size=10,bold=False):
@@ -128,7 +135,7 @@ class App(tk.Tk):
     def load(self,folder):
         if folder!=G/'reference' and not (folder/'summary.csv').is_file():raise ValueError('Unvollständige Ausgabe')
         data={k:rows(folder,k) for k in ('folds','trades','training')}
-        gold=folder/'gold' if (folder/'gold').is_dir() else ROOT/'GoldWF'/'reference'
+        gold=folder/'gold' if (folder/'gold').is_dir() else lab.PROJECT/'GoldWF'/'reference'
         data['variants']=rows(gold,'variants')
         if len(data['folds'])!=110 or len(data['variants'])!=192:raise ValueError('Unvollständige Ausgabe')
         for r in rows(gold,'folds'):
@@ -140,43 +147,243 @@ class App(tk.Tk):
         self.data=data;self.folder=folder
         self.cap.set(str(float(data['folds'][0]['start'])).replace('.',','))
         self.render()
-        self.status.config(text='Python-Simulation   •   '+str(folder.relative_to(ROOT))+'   •   SNOW5 mit fünf Modulen ist eine Annäherung.',fg=MUTE)
-    def select_bot(self,event=None):
-        self.native=self.pick.get()==MOD
-        self.tab=0
-        self.go.config(text='MT5 testen' if self.native else '6 Bots testen')
-        if not self.native:
-            self.archive.set(False)
-            self.archivebtn.pack_forget()
-            self.stressbox.pack(side='left',padx=6)
-        else:
-            self.stressbox.pack_forget()
-            self.archivebtn.pack(side='left',padx=6)
-            if self.latest==R/'archive':self.archive.set(True)
-            self.modfolder=R/'archive' if self.archive.get() else self.latest
-        self.period.config(text='SEP 2025 – 11. DEZ 2026    /    EUR' if self.archive.get() else 'DEZ 2025 – OKT 2026    /    EUR')
-        for j,title in enumerate(['Monate','Trades','R12-Regel','GoldWF 96','Archiv 458,79 %','MT5-Ticks'] if self.native else ['Monate','Trades','Vergleich','GoldWF 96','Archiv 458,79 %','MT5-Ticks']):
-            self.tabs[j].config(text=title)
-            if self.native and j>=3:self.tabs[j].pack_forget()
-            elif not self.tabs[j].winfo_manager():self.tabs[j].pack(side='left',padx=(0,6))
-        if self.native:
-            self.guardbtn.pack_forget()
-            self.modstats=rows(self.modfolder,'summary')[0]
-            self.cap.set(str(float(self.modstats['initial_deposit'])).replace('.',','))
-            self.status.config(text=('Archiv 5.000 €   •   Testzeitraum bei Neustart per MT5-Taste = Dez 2025 – Okt 2026' if self.archive.get() else 'Original R12 RiskModerate   •   MT5-Strategietest   •   Kein Livehandel   •   Fester Zeitraum'),fg=MUTE)
-        else:
-            self.cap.set(str(float(self.data['folds'][0]['start'])).replace('.',','))
-            self.status.config(text='Python-Simulation   •   Walk-Forward   •   SNOW5 mit fünf Modulen ist eine Annäherung.',fg=MUTE)
-        self.render()
+        self.period.config(text='01.12.2025 – 31.10.2026')
+        self.status.config(text='Python-Simulation   •   '+folder.name+'   •   SNOW5 mit fünf Modulen ist eine Annäherung.',fg=MUTE)
+    def mt_report(self):
+        if self.shown and self.model() in ticks.PROFILES:
+            tag=(self.shown/'tag.txt').read_text().strip()
+            if tag.isalnum():os.startfile(self.shown/(tag+'.htm'))
 
+    def diagnose(self):
+        if not self.shown:return
+        sensitivity=self.iscpp
+        if not sensitivity and self.model() not in ticks.PROFILES:return
+        folder=lab.DATA/'Sensitivitaet' if sensitivity else self.shown
+        win=tk.Toplevel(self,bg=BG)
+        win.title('V203 · 12 C++-Gegenproben · 5.000 € · 01.09.2025 bis 11.12.2026' if sensitivity else self.pick.get()+'  ·  '+folder.name)
+        win.geometry('1050x570')
+        bar=tk.Frame(win,bg=BG);bar.pack(fill='x',padx=12,pady=10)
+        names=['Vergleich'] if sensitivity else ['Module','K9','Referenzdiagnose','Tradepaare','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
+        selector=ttk.Combobox(bar,state='readonly',values=[n for n in names if (folder/(n+'.csv')).exists()],width=24)
+        selector.current(0);selector.pack(side='left')
+        self.label(bar,'  Filtern  ',MUTE).pack(side='left')
+        search=ttk.Entry(bar,width=26);search.pack(side='left')
+        count=self.label(bar,'',GREEN);count.pack(side='left',padx=12)
+        self.button(bar,'CSV öffnen',lambda:os.startfile(folder/(selector.get()+'.csv'))).pack(side='right')
+        table=ttk.Treeview(win,show='headings')
+        for side,axis in [('bottom','x'),('right','y')]:
+            scroll=ttk.Scrollbar(win,orient='horizontal' if axis=='x' else 'vertical',command=getattr(table,axis+'view'))
+            scroll.pack(side=side,fill=axis)
+            table.configure(**{axis+'scrollcommand':scroll.set})
+        table.pack(fill='both',expand=True)
+        def refresh(event=None):
+            data=ticks.diagnostics(folder,selector.get())
+            table.delete(*table.get_children())
+            cols=list(range(len(data[0])))
+            table.configure(columns=cols)
+            for i,h in enumerate(data[0]):
+                table.heading(i,text=h)
+                table.column(i,width=max(118,len(h)*9+20),anchor='center')
+            query=search.get().casefold()
+            for row in data[1:]:
+                if query in ' '.join(row).casefold():table.insert('','end',values=row)
+            count.config(text=str(len(table.get_children()))+' Zeilen')
+        search.bind('<KeyRelease>',refresh)
+        selector.bind('<<ComboboxSelected>>',refresh)
+        refresh()
+
+    def compare(self):
+        if self.proc:return
+        try:q=self.query()
+        except (ValueError,ArithmeticError,OverflowError) as exc:
+            messagebox.showerror('Zeitraum',str(exc));return
+        window=tk.Toplevel(self)
+        window.title('Gespeicherte Tests · '+q['start']+' bis '+q['end'])
+        tk.Label(window,text='Doppelklick öffnet den Test. MT5-Ticktests und C++-Modelle mit identischem Zeitraum.').pack(pady=8)
+        cols=['Bot','Start €','Kosten','Regel','Ende €','Rendite %','Max. DD %','PF','Trades','Quelle']
+        tree=ttk.Treeview(window,columns=cols,show='headings',height=18)
+        bar=ttk.Scrollbar(window,command=tree.yview)
+        bar.pack(side='right',fill='y')
+        tree.configure(yscrollcommand=bar.set)
+        tree.pack(fill='both',expand=True)
+        for k,w in zip(cols,[78,96,60,210,115,98,94,65,65,120]):
+            tree.column(k,width=w,anchor='center')
+            tree.heading(k,text=k)
+        lookup={}
+        for name,m in [*MT.items(),(MOD,'12'),*CPP.items()]:
+            for _,p,item,source in sorted(lab.history(m),key=lambda rec:(float(rec[2]['capital']),rec[2]['cost'],rec[2]['rule'])):
+                if any(q[k]!=item[k] for k in ('start','end')):continue
+                a=lab.read(p/'summary.csv')[0]
+                start=float(item['capital'])
+                net=float(a['profit'])
+                row=tree.insert('','end',values=['V203' if m in ticks.PROFILES else 'R12' if m=='12' else 'V'+m,num(start),item['cost'] if name in CPP else 'MT5',
+                    name.split(' · ')[-1] if m in ticks.PROFILES else 'Moderate' if m=='12' else lab.RULES[item['rule']],num(start+net),num(100*net/start),num(a['equity_dd_pct']),num(a['profit_factor']),int(float(a['total_trades'])),source])
+                lookup[row]=(name,p)
+        def open_row(event):
+            row=tree.identify_row(event.y)
+            if not row or self.proc:return
+            name,p=lookup[row]
+            window.destroy()
+            self.pick.set(name)
+            self.select_bot()
+            for i,rec in enumerate(self.records):
+                if rec[1]==p:return self.show_record(i)
+        tree.bind('<Double-1>',open_row)
+        if not lookup:tk.Label(window,text='Keine gespeicherten Läufe für diesen Zeitraum').pack()
+
+    def init_history(self):
+        row=self.bar(PANEL,3)
+        self.dates=[]
+        for title,day in zip(('Von','Bis inkl.'),lab.DEFAULT):
+            self.label(row,title,MUTE,9).pack(side='left',padx=6)
+            v=tk.StringVar(value=day)
+            e=ttk.Entry(row,width=12,textvariable=v)
+            e.pack(side='left')
+            self.dates.append((e,v))
+        self.cost=ttk.Combobox(row,width=6,values=['KP 1','KP 2','KP 3','KP 5'],state='readonly')
+        self.rule=ttk.Combobox(row,width=21,values=lab.RULES,state='readonly')
+        for widget in (self.cost,self.rule):
+            widget.current(0)
+            widget.pack(side='left',padx=4)
+            widget.bind('<<ComboboxSelected>>',self.changed)
+        self.new=self.button(row,'Neu testen',lambda:self.run(True))
+        self.new.pack(side='right',padx=6)
+        self.past=ttk.Combobox(row,state='readonly',width=35)
+        self.past.pack(side='left',fill='x',expand=True,padx=6)
+        self.past.bind('<<ComboboxSelected>>',self.open_saved)
+        self.timer_id=None
+        self.busy=False
+        self.shown=None
+        self.records=[]
+        for v in [self.cap,*[v for e,v in self.dates]]:
+            v.trace_add('write',self.changed)
+    def model(self):
+        return MT.get(self.pick.get()) or CPP.get(self.pick.get(),'12' if self.pick.get()==MOD else 'Lab')
+    def fields(self,locked=False):
+        for e,v in self.dates:e.config(state='disabled' if locked or not self.native else 'normal')
+        for e in (self.cost,self.rule):e.config(state='readonly' if self.iscpp and not locked else 'disabled')
+        for e in (self.pick,self.past):e.config(state='disabled' if locked else 'readonly')
+        for e in (self.go,self.new,self.field):e.config(state='disabled' if locked else 'normal')
+    def query(self):
+        def iso(s):
+            s=s.strip()
+            return dt.datetime.strptime(s,'%d.%m.%Y' if '.' in s else '%Y-%m-%d').date().isoformat()
+        return lab.key(self.model(),self.cap.get(),*[iso(v.get()) for e,v in self.dates],
+                       int(self.cost.get()[-1]) if self.iscpp else 1,self.rule.current() if self.iscpp else 0)
+    def changed(self,*args):
+        if self.busy or self.proc:return
+        if self.timer_id:self.after_cancel(self.timer_id)
+        self.timer_id=self.after(450,self.match)
+    def match(self):
+        self.timer_id=None
+        if self.proc or self.busy:return
+        try:q=self.query()
+        except (ValueError,ArithmeticError,OverflowError):
+            self.status.config(text='Betrag oder Datum prüfen (TT.MM.JJJJ). Anzeige bleibt beim letzten Lauf.',fg=GOLD)
+            return
+        hit=self.find(q)
+        if hit is not None:
+            if self.shown!=self.records[hit][1]:self.show_record(hit)
+            else:self.status.config(text='Gespeicherter Test · kein neuer Abruf',fg=GREEN)
+        else:
+            self.past.set('Gespeicherte Tests ('+str(len(self.records))+')')
+            self.status.config(text='Kein passender Lauf. Angezeigt bleibt der letzte Test. Mit „Laden / testen“ starten.',fg=GOLD)
+    def find(self,q):
+        return next((i for i,(_,p,item,source) in enumerate(self.records) if item==q and source!='Älterer Stand'),None)
+    def refresh(self):
+        self.records=lab.history(self.model())
+        labels=[]
+        for time_,p,q,source in self.records:
+            extra=f" · KP{q['cost']} · R{q['rule']}" if self.iscpp else ''
+            labels.append(f"{eur(q['capital'])} · {q['start']} – {q['end']}{extra} · {source} · "+dt.datetime.fromtimestamp(time_).strftime('%d.%m. %H:%M:%S'))
+        self.past.config(values=labels)
+        self.past.set('Gespeicherte Tests ('+str(len(labels))+')')
+    def open_saved(self,event):
+        if self.past.current()>=0:self.show_record(self.past.current())
+    def show_record(self,i):
+        _,p,q,source=self.records[i]
+        self.busy=True
+        try:
+            self.tab=0
+            self.display=q
+            self.period.config(text=q['start']+' – '+q['end']+'  /  EUR')
+            for (e,v),k in zip(self.dates,['start','end']):v.set(q[k])
+            self.cap.set(q['capital'].replace('.',','))
+            self.cost.set('KP '+str(q['cost']))
+            self.rule.current(q['rule'])
+            if self.native:
+                self.modstats,self.deals=lab.validate(p,q)
+                self.modfolder=p
+                self.render()
+            else:self.load(p)
+            self.shown=p
+            self.past.current(i)
+            self.status.config(text=source+' · lokal gespeichert · '+p.name,fg=GREEN)
+        except Exception as exc:
+            self.clear_result()
+            messagebox.showerror('Laden',str(exc))
+        finally:self.busy=False
+    def clear_result(self):
+        self.shown=None
+        self.folds=[];self.points=[];self.trades=[]
+        self.canvas.delete('all')
+        self.tree.delete(*self.tree.get_children())
+        for v in self.values:v.config(text='–')
+        self.subtitle.config(text='Kein Lauf geladen')
+        self.period.config(text='');self.hint.config(text='')
+    def select_bot(self,event=None):
+        self.busy=True
+        self.native=self.model()!='Lab'
+        self.iscpp=self.pick.get() in CPP
+        self.tab=0
+        self.fields()
+        self.stressbox.pack_forget();self.guardbtn.pack_forget()
+        if not self.native:self.stressbox.pack(side='left',padx=6)
+        for button in self.__dict__.get('audit_buttons',[]):
+            button.pack_forget()
+            if button==self.audit_buttons[0]:
+                button.config(text='V203-Gegenproben' if self.iscpp else 'Diagnose')
+            if self.model() in ticks.PROFILES or (button==self.audit_buttons[0] and self.iscpp):button.pack(side='left',padx=3)
+        self.tabs[2].config(text='Testdetails' if self.iscpp or self.model() in ticks.PROFILES else 'R12-Regel' if self.native else 'Vergleich')
+        for b in self.tabs[3:]:
+            if self.native:b.pack_forget()
+            elif not b.winfo_manager():b.pack(side='left',padx=(0,6))
+        for b in self.shorttabs:
+            if self.native:b.pack(side='left',padx=(0,6))
+            else:b.pack_forget()
+        self.refresh()
+        self.clear_result()
+        if not self.native:
+            for (e,v),day in zip(self.dates,lab.DEFAULT):v.set(day)
+        self.busy=False
+        try:idx=self.find(self.query())
+        except (ValueError,ArithmeticError,OverflowError):idx=None
+        if idx is not None:self.show_record(idx)
+        elif self.records and self.iscpp:
+            self.show_record(next((i for i,rec in enumerate(self.records) if rec[2]==lab.key(self.model(),5000,*lab.FULL)),0))
+        elif self.records and self.model() in ticks.PROFILES:
+            self.show_record(next((i for i,rec in enumerate(self.records) if rec[3]=='MT5 Referenz'),0))
+        elif self.records and (event is None or self.native):
+            idx=next((i for i,(_,p,q,s) in enumerate(self.records) if s!='C++ Referenz' or (q['capital']=='5000.00' and q['rule']==0 and q['cost']==1 and q['start']==lab.DEFAULT[0])),0)
+            self.show_record(idx)
+        elif not self.native and hasattr(self,'data'):
+            self.display=lab.key('Lab',self.data['folds'][0]['start'],*lab.DEFAULT)
+            self.load(self.folder)
+            self.shown=self.folder
+        else:self.status.config(text='Kein passender Test. Gespeicherten Lauf auswählen oder neu testen.',fg=GOLD)
     def moderate(self):
         self.bot='Moderate'
         a=self.modstats
         start=cash=float(a['initial_deposit'])
         self.trades=[]
         self.folds=[]
-        deals=rows(self.modfolder,'trades')
-        months=(['2025-%02d'%i for i in range(9,13)]+['2026-%02d'%i for i in range(1,13)]) if self.archive.get() else ['2025-12']+['2026-%02d'%i for i in range(1,11)]
+        deals=self.deals
+        months=[]
+        day=dt.date.fromisoformat(self.display['start']).replace(day=1)
+        while day.isoformat()<=self.display['end']:
+            months.append(day.strftime('%Y-%m'))
+            day=(day.replace(day=28)+dt.timedelta(days=4)).replace(day=1)
+        label=('V'+self.display['model']+' KP'+str(self.display['cost'])+' R'+str(self.display['rule'])) if self.iscpp else ticks.PROFILES.get(self.display['model'],'R12 Moderate')
         for m in months:
             first=peak=cash
             dd=0
@@ -185,20 +392,21 @@ class App(tk.Tk):
                 cash+=float(r['net'])
                 self.trades.append(dict(r,balance=cash))
                 peak=max(cash,peak)
-                dd=max(dd,100*(1-cash/peak))
-            self.folds.append(dict(month=m,option='Moderat',start=first,end=cash,trades=len(trades),dd=dd))
+                dd=max(dd,100*(1-cash/peak)) if peak>0 else 100
+            self.folds.append(dict(month=m,option=label,start=first,end=cash,trades=len(trades),dd=dd))
         n=len(deals)
         if abs(start+float(a['profit'])-cash)>.02:raise ValueError('Unvollständige Monatsdaten')
         hit=num(100*sum(float(r['net'])>0 for r in deals)/n)+' %' if n else '–'
         for i,(v,x) in enumerate(zip(self.values,[eur(cash),eur(cash-start),str(n),hit,str(sum(bool(r['trades']) for r in self.folds))+' / '+str(len(months))])):
             v.config(text=x,fg=(RED if cash<start else GREEN if cash>start else TEXT) if i==1 else TEXT)
-        self.subtitle.config(text='R12 Moderate   ·   Start '+eur(start)+'   ·   Rendite '+num(100*(cash/start-1))+' %   ·   Equity-Drawdown '+num(a['equity_dd_pct'])+' %')
+        self.subtitle.config(text=label+'   ·   Start '+eur(start)+'   ·   Rendite '+num(100*(cash/start-1))+' %   ·   Equity-Drawdown '+num(a['equity_dd_pct'])+' %')
         self.plot();self.table(self.tab)
 
     def subset(self,key,bot):
         return [r for r in self.data[key] if r['bot']==bot and r['stress']==str(self.stress.get()) and (bot!='Gold' or r['policy']==('guarded' if self.guard.get() else 'best'))]
     def render(self):
         if self.native:return self.moderate()
+        if not hasattr(self,'data'):return
         self.bot=list(BOTS)[self.pick.current()]
 
         if self.bot=='Gold':
@@ -221,8 +429,10 @@ class App(tk.Tk):
     def plot(self,event=None):
         c=self.canvas;c.delete('all');w=c.winfo_width()
         if w<150:return
-        first=dt.datetime.strptime(self.folds[0]['month'],'%Y-%m')
-        last=dt.datetime(2026,12,12) if self.archive.get() else dt.datetime(2026,11,1)
+        if not getattr(self,'folds',None):return
+        q=self.display if self.native else dict(zip(('start','end'),lab.DEFAULT))
+        first=dt.datetime.fromisoformat(q['start'])
+        last=dt.datetime.fromisoformat(q['end'])+dt.timedelta(days=1)
         def x(t):return 80+(w-102)*(t-first)/(last-first)
         values=[(first,float(self.folds[0]['start']))]+[(dt.datetime.fromisoformat(r['exit']),float(r['balance'])) for r in self.trades]
         values.append((last,float(self.folds[-1]['end'])))
@@ -236,7 +446,7 @@ class App(tk.Tk):
         for r in self.folds:
             t=dt.datetime.strptime(r['month'],'%Y-%m')
             name='Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez'.split()[t.month-1]
-            c.create_text(x(t),148,text=name,fill=MUTE,font=('Segoe UI',9))
+            c.create_text(x(max(t,first)),148,text=name,fill=MUTE,font=('Segoe UI',9))
         self.points=[(x(t),y(v),t,v) for t,v in values]
         coords=[a for p in self.points for a in p[:2]]
         c.create_polygon(80,132,*coords,w-22,132,fill='#193940')
@@ -248,20 +458,22 @@ class App(tk.Tk):
             xx=x(min(last,(t.replace(day=28)+dt.timedelta(days=4)).replace(day=1)))
             c.create_oval(xx-3,yy-3,xx+3,yy+3,fill=GREEN,outline=PANEL)
     def hover(self,e):
-        if not hasattr(self,'points'):return
+        if not getattr(self,'points',None):return
         c=self.canvas;c.delete('cursor')
         pts=[p for p in self.points if p[0]<=e.x]
         _,yy,t,v=pts[-1] if pts else self.points[0]
         c.create_line(e.x,6,e.x,132,fill=MUTE,dash=(3,3),tags='cursor')
         c.create_text(e.x+8 if e.x<600 else e.x-8,20,text=t.strftime('%d.%m.%Y')+'   '+eur(v),anchor='w' if e.x<600 else 'e',fill=TEXT,font=('Segoe UI',10,'bold'),tags='cursor')
     def table(self,j):
+        if not getattr(self,'folds',None):return
         self.tab=j
-        for i,b in enumerate(self.tabs):b.config(bg=GREEN if i==j else LINE,fg=BG if i==j else TEXT)
+        for i,b in enumerate(self.tabs+self.shorttabs):b.config(bg=GREEN if i==j else LINE,fg=BG if i==j else TEXT)
         tr=self.tree;tr.delete(*tr.get_children())
         headers=['Monat|Option|Start|Ende|Netto|Trades|Monats-DD','Einstieg|Ausstieg|Netto|Saldo','Modell|Start|Ende|Rendite|Trades|Gewinner|Aktive Monate','ID|Minuten|Dynamisch|Zusatz|Phase|News|Trades|Ende|DD','Historische Angabe|Wert|Einordnung','R2-Maske|Signale|Zulässig|Unter Mindestlot|Trades|Saldo|Risikolimit']
         if self.native:
-            headers[1]='Einstieg|Ausstieg|Symbol|Modul|Lot|Netto|Saldo'
+            headers[1]='Einstieg|Ausstieg|Symbol|Modul|Menge|Netto|Saldo'
             headers[2]='Kennzahl|Wert|Bedeutung'
+        headers+=['Tag|Start|Ende|Netto|Trades|Gewinner','Wochenbeginn|Start|Ende|Netto|Trades|Gewinner']
         cols=headers[j].split('|')
         tr.configure(columns=cols)
         for i,k in enumerate(cols):
@@ -269,9 +481,22 @@ class App(tk.Tk):
             tr.heading(k,text=k)
         def add(vals,net=0):
             tr.insert('','end',values=vals,tags=('loss' if net<0 else 'profit' if net>0 else 'neutral',))
+        if j in (6,7):
+            self.hint.config(text='Abschlüsse · Brokerzeit')
+            buckets={}
+            for r in self.trades:
+                day=dt.date.fromisoformat(r['exit'][:10])
+                if j==7:day-=dt.timedelta(days=day.weekday())
+                buckets.setdefault(day,[]).append(float(r['net']))
+            cash=float(self.display['capital'])
+            for day,entries in sorted(buckets.items()):
+                net=sum(entries)
+                add([day.strftime('%d.%m.%Y'),eur(cash),eur(cash+net),eur(net),len(entries),sum(x>0 for x in entries)],net)
+                cash+=net
+            return
         self.hint.config(text=['DD je Testmonat · SNOW5 nur geschlossene Trades','Neueste Ausführung zuerst','Doppelklick öffnet das Modell','GoldWF · feste Regeln','Historischer Bericht · keine Reproduktion','Separate MT5-Prüfung · fest 100 €'][j])
         if j==0:
-            self.hint.config(text={'Moderate':'Monats-DD nach Abschlüssen','Snow5':'Option = Risikoteil · DD nach Abschlüssen','R2':'Risikoanteil · Signal-Replay','V16':'Option = Filter-Nr.','Hybrid':'Option = Risikofaktor','Turbo':'6 mit Schutz · 0 ohne Schutz','Gold':'Option = Varianten-ID'}[self.bot])
+            self.hint.config(text={'Moderate':'Saldo-DD je Monat','Snow5':'Option = Risikoteil · DD nach Abschlüssen','R2':'Risikoanteil · Signal-Replay','V16':'Option = Filter-Nr.','Hybrid':'Option = Risikofaktor','Turbo':'6 mit Schutz · 0 ohne Schutz','Gold':'Option = Varianten-ID'}[self.bot])
             for r in self.folds:
                 d=float(r['end'])-float(r['start'])
                 add([r['month'],r['option'],eur(r['start']),eur(r['end']),eur(d),int(float(r['trades'])),num(r['dd'])+' %'],d)
@@ -279,6 +504,28 @@ class App(tk.Tk):
             for r in reversed(self.trades):
                 extra=[r['symbol'],'K'+r['module'],r['lots']] if self.native else []
                 add([r['entry'][:16],r['exit'][:16],*extra,eur(r['net']),eur(r['balance'])],float(r['net']))
+        elif j==2 and self.iscpp:
+            self.hint.config(text='M1-Modell · kein Ticktest')
+            q=self.display
+            add(['Version','V'+q['model'],'Phase 77 Wave 2 · Kostenprofil '+str(q['cost'])])
+            add(['Regel',lab.RULES[q['rule']],'Experiment' if q['rule'] else 'Original'])
+            add(['Profitfaktor',num(self.modstats['profit_factor']),'Gesamter Testzeitraum'])
+            add(['DD-Sperre',self.modstats['halt'],'1 = Einstiegssperre ausgelöst'])
+        elif j==2 and self.model() in ticks.PROFILES:
+            a=self.modstats
+            self.hint.config(text='Echte Ticks · 1:20 · EUR')
+            for label,key,note in [
+                ('Profitfaktor','profit_factor','Bruttogewinn geteilt durch Bruttoverlust'),
+                ('Risikofaktor','risk_scale','Anteil am Forschungsrisiko'),
+                ('Übereinstimmungen','matches','C++ · gleiche Minute, Symbol, Modul und Richtung'),
+                ('Gleiche Ausstiegsminute','same_exit','Unter den gemeinsamen Einstiegen'),
+                ('Einstiegssperren','entry_locks','Dauerhafte Sperren im Test'),
+                ('Tick-Spread','fallback_count','Gold-Minuten mit Ersatz für fehlenden Balkenspread'),
+                ('K9-Kandidaten','enabled_k9','An das Modell übergeben'),
+                ('Laufkennung','tag','Eindeutige Zuordnung zum MT5-Bericht')]:
+                value=a.get(key,'–')
+                if value!='–' and key!='tag':value=num(value) if key in ('profit_factor','risk_scale') else int(float(value))
+                add([label,value,note])
         elif j==2 and self.native:
             self.hint.config(text='Originalprofil RiskModLong · Hebel 1:20')
             a=self.modstats
@@ -308,56 +555,36 @@ class App(tk.Tk):
             for r in rows(G,'mt5'):
                 add([r['profile'],r['signals'],r['eligible'],r['minlot'],r['trades'],eur(r['end']),'0,25 %'])
         tr.yview_moveto(0)
-    def run(self):
-        if self.proc:
-            if not self.native:
-                self.proc.terminate();self.cancelled=True
-            return
+    def run(self,force=False):
+        if self.proc:return
         try:
-            cap=float(self.cap.get().strip().replace(',','.'))
-            if not math.isfinite(cap) or cap<=0:raise ValueError
-        except ValueError:
-            messagebox.showerror('Startkapital','Bitte einen positiven Eurobetrag eingeben.');return
-        engine=R if self.native else G
-        if self.native and round(cap,2)!=cap:
-            messagebox.showerror('Startkapital','Bitte höchstens zwei Nachkommastellen eingeben.');return
-        (engine/'local').mkdir(exist_ok=True)
-        self.dest=Path(tempfile.mkdtemp(prefix='gui-',dir=engine/'local'))
-        self.timer=time.monotonic()
-        self.cancelled=False
-        with (self.dest/'run.log').open('w') as f:
-            self.proc=subprocess.Popen([sys.executable,str(engine/'run.py'),'--capital',str(cap),'--out',str(self.dest)],cwd=ROOT,stdout=f,stderr=f,env=dict(os.environ,PYTHONIOENCODING='utf-8'),creationflags=subprocess.CREATE_NO_WINDOW)
-        self.archivebtn.config(state='disabled')
-        self.pick.config(state='disabled')
-        self.go.config(text='MT5 läuft …' if self.native else 'Abbrechen',bg=GOLD,state='disabled' if self.native else 'normal')
-        self.field.config(state='disabled')
-        self.status.config(text=('MT5-Ticktest läuft für ' if self.native else 'Teste sechs Python-Modelle für ')+eur(cap)+' … Bisherige Ergebnisse bleiben sichtbar.',fg=GOLD)
-        self.after(200,self.poll)
+            q=self.query()
+            hit=self.find(q)
+            if hit is not None and not force:return self.show_record(hit)
+            lab.HOME.mkdir(exist_ok=True)
+            self.dest=Path(tempfile.mkdtemp(prefix='run-',dir=lab.HOME))
+            (self.dest/'request.json').write_text(lab.json.dumps(q))
+            with (self.dest/'run.log').open('w') as f:
+                self.proc=subprocess.Popen([sys.executable,'-m','SnowLab.lab',str(self.dest)],cwd=ROOT,stdout=f,stderr=f,env=dict(os.environ,PYTHONIOENCODING='utf-8'),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        except Exception as exc:
+            messagebox.showerror('Backtest',str(exc));return
+        self.fields(True);self.timer=time.monotonic()
+        self.status.config(text='Test läuft. Bisherige Ergebnisse bleiben sichtbar.',fg=GOLD)
+        self.after(250,self.poll)
     def poll(self):
         rc=self.proc.poll()
         if rc is None:
-            elapsed=int(time.monotonic()-self.timer)
-            if self.native:self.go.config(text=f'MT5   {elapsed//60:02d}:{elapsed%60:02d}')
-            self.after(350,self.poll)
-            return
-        self.archivebtn.config(state='normal')
-        self.proc=None;self.pick.config(state='readonly');self.go.config(text='MT5 testen' if self.native else '6 Bots testen',bg=GREEN,state='normal');self.field.config(state='normal')
-        if self.cancelled:self.status.config(text='Abgebrochen. Bisherige Ergebnisse bleiben sichtbar.');return
-        try:
-            if rc:
-                tail=(self.dest/'run.log').read_text(encoding='utf8',errors='replace').strip().splitlines()
-                raise ValueError((tail[-1] if tail else 'Test wurde nicht abgeschlossen.')+'\n\nProtokoll: '+str(self.dest/'run.log'))
-            if self.native:
-                self.latest=self.dest
-                self.archive.set(False)
-                self.select_bot()
-            else:self.load(self.dest)
-        except Exception as e:
-            self.status.config(text='Fehler beim Test. Bisherige Ergebnisse bleiben sichtbar.',fg=RED)
-            messagebox.showerror('Backtest',str(e))
+            self.go.config(text=f'Test · {int(time.monotonic()-self.timer)} s')
+            self.after(350,self.poll);return
+        self.proc=None;self.fields();self.go.config(text='Laden / testen')
+        self.refresh()
+        for i,(_,p,q,source) in enumerate(self.records):
+            if not rc and p==self.dest:return self.show_record(i)
+        self.status.config(text='Test fehlgeschlagen. Kein neuer Eintrag.',fg=RED)
+        tail=(self.dest/'run.log').read_text(encoding='utf8',errors='replace')[-650:]
+        messagebox.showerror('Backtest',tail+'\n'+str(self.dest))
     def close(self):
-        if self.proc and self.native and not messagebox.askyesno('MT5-Test läuft','Das Schließen lässt den lokalen Test im Hintergrund weiterlaufen. Fenster schließen?'):return
-        if self.proc and not self.native:self.proc.terminate()
+        if self.proc and not messagebox.askyesno('Laufender Test','Der Test läuft im Hintergrund weiter. Fenster schließen?'):return
         self.destroy()
 
 if __name__=='__main__':

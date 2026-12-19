@@ -1,0 +1,12 @@
+case_id,early_mask,trim_mode,name
+41,0,0,P74 V41
+120,1,0,P77 V120
+201,5,0,K11+core adverse
+202,3,0,K11 adverse+late
+203,7,0,All three early exits
+211,1,1,V120 + DD10% x.75
+212,1,2,V120 + DD12.5% x.75
+213,1,3,V120 + adverse DD10% x.5
+214,5,1,V201 + DD10% x.75
+215,5,2,V201 + DD12.5% x.75
+216,5,3,V201 + adverse DD10% x.5

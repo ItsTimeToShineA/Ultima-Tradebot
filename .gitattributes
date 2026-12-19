@@ -1,0 +1,7 @@
+SnowData/** -text
+SnowLab/V203/*.csv -text
+SnowLab/V203/**/*.set binary
+SnowLab/archive/**/*.htm binary
+SnowLab/archive/**/*.ini binary
+SnowLab/archive/**/*.set binary
+SnowLab/archive/**/*.csv -text

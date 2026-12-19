@@ -14,3 +14,9 @@ GoldWF/local/
 BotLab/local/
 BotLab/check.log
 BotLab/reference/gold/
+
+# Private runs, local compiler cache and terminal logs
+/Backtests/
+/RiskModerate/local/
+*.ex5
+*.log

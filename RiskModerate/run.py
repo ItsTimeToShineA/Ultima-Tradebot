@@ -7,7 +7,8 @@ def read(p):
     data=p.read_bytes()
     return data.decode('utf-16' if data.startswith(b'\xff\xfe') else 'utf-8-sig')
 
-def run(cap,out):
+def run(cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31)):
+    if start>end:raise ValueError('Ungültiger Zeitraum')
     if not math.isfinite(cap) or cap<=0:raise ValueError('Ungültiger Betrag')
     root=Path(os.environ['APPDATA'])/'MetaQuotes'/'Terminal'
     mt=Path(os.environ.get('ULTIMA_MT5',r'C:\Program Files\OANDA TMS MT5 Terminal'))
@@ -42,8 +43,8 @@ Period=M1
 Model=4
 ExecutionMode=0
 Optimization=0
-FromDate=2025.12.01
-ToDate=2026.11.01
+FromDate={start:%Y.%m.%d}
+ToDate={end+dt.timedelta(days=1):%Y.%m.%d}
 ForwardMode=0
 Deposit={cap:.2f}
 Currency=EUR
@@ -96,5 +97,7 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--capital',type=float,default=200)
     p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--start',type=dt.date.fromisoformat,default='2025-12-01')
+    p.add_argument('--end',type=dt.date.fromisoformat,default='2026-10-31')
     a=p.parse_args()
-    run(a.capital,a.out)
+    run(a.capital,a.out,a.start,a.end)
