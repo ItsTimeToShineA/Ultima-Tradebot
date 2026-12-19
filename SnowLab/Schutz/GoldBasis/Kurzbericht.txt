@@ -1,0 +1,8 @@
+﻿SNOW5 V203 / Modad90e1b35e8b
+Beobachtet von 2024-10-01 00:05 bis 2024-12-30 22:58 (Brokerzeit)
+Hebel 1:100 | Risiko 1.00 | Start 5000.00 USD | Gewinn -983.03 USD | Ende 4016.97 USD
+Rendite -19.66 % | Equity-Drawdown 20.42 % | Profitfaktor 0.626
+171 Trades | 0 Treffer nach Minute, Symbol und Modul | 0 auch mit gleicher Richtung
+Sperren 1 | Aufgeschobene Schliessungen 1
+K9-Bewertung an den Referenzeinstiegen {}
+Historischer Strategietest. Die Rendite ist keine Prognose.

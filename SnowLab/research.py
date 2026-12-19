@@ -11,6 +11,22 @@ def fmt(value):
     return f'{value:,.2f}'.translate(str.maketrans(',.', '.,'))
 
 
+def shield_table():
+    from . import desk,shield
+    rows=[]
+    for name,base,label in [
+        ('Winter',desk.ROOT/'Zeitraeume/Fade/Vorperiode','Fade'),
+        ('Sommer',desk.ROOT/'Zeitraeume/Fade/Sommer2025','Fade'),
+        ('Referenz',desk.ROOT/'archive/Confirm9','Confirm9'),
+        ('Kontrolle',shield.ROOT/'GoldBasis','Gold · USD')]:
+        old=desk.load(base)[0]
+        a,t,*_=desk.load(shield.ROOT/name)
+        cells=[' – '.join(shield.WINDOWS[name]),label,*[fmt(lab.return_pct(x['profit']))+' %' for x in (old,a)],
+               *[fmt(x['equity_dd_pct'])+' %' for x in (old,a)],len(t),*desk.streaks(x['net'] for x in t)]
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
 def month_table(root, profiles=None):
     profiles = profiles or ['Broker', *ticks.GATES]
     series = {}
@@ -340,6 +356,15 @@ def build():
     <p><strong>{winner} erreicht {fmt(5000+gain)} EUR (+{fmt(lab.return_pct(gain))} %)</strong> bei {fmt(dd)} % maximalem Equity-Rückgang.
     Zum Endsaldo der C++-Referenz fehlen {fmt(512949.70-gain)} EUR.
     Einschließlich US100 stimmen {matched} Einstiege überein. {absent} gibt es nur in C++, {additional} nur in MT5.</p>
+    <h2>Schutzvariante · zwei Verlustphasen und eine Goldkontrolle</h2>
+    <p>Confirm9 mit 35 % des Ausgangsrisikos ohne K4 und K5. K9 ist erst ab 2026 aktiv.
+    Die Zeitfenster von 2025 wurden zur Auswahl verwendet. Die beiden Starttermine überschneiden sich.</p>
+    <div><table><tr><th>Fenster</th><th>Vergleich</th><th>Rendite vorher</th><th>Schutz</th><th>Max. Equity-DD vorher</th><th>Max. Equity-DD Schutz</th><th>Schutz · Trades</th><th>Max. Gewinnserie</th><th>Max. Verlustserie</th></tr>
+    {shield_table()}</table></div>
+    <p>Der Goldtest 01.10.–30.12.2024 nutzt 5.000 USD ohne K0, K1, K2 und K12. Für das vollständige EUR-Portfolio fehlen Fremdmarktticks.
+    Auch die Schutzvariante verlor Geld. Für eine unabhängige Prüfung der KI fehlen weitere Daten.</p>
+    <p>Monatsplan der Schutzvariante im Referenzzeitraum mit 100 € Start und 15 weiteren Einzahlungen à 100 €.
+    Endsaldo 3.294,35 €, Handelsgewinn 1.694,35 €, maximaler Equity-Rückgang 5,87 %. Simulation bei 1:100.</p>
     <h2>Fade und Confirm9 in anderen Zeiträumen</h2>
     <p><strong>Die rund 6.500 % wiederholten sich beim früheren Start nicht.</strong>
     Beide Profile endeten im gleich langen Test bei −3,32 %. Der Neustart im Juni 2025 verlor 18,86 % und löste erneut die Schutzsperre aus.

@@ -2,7 +2,7 @@
 import csv, datetime as dt, math, os, subprocess, sys, tempfile
 import time
 import calendar
-from SnowLab import lab, ticks
+from SnowLab import lab, ticks, desk, studio
 MT={name:key for key,name in ticks.PROFILES.items()}
 CPP={"SNOW5 V202 · C++":"202","SNOW5 V203 · C++":"203"}
 import tkinter as tk
@@ -16,8 +16,8 @@ R=ROOT/'RiskModerate'
 MOD='SNOW5 R12 · Moderate (MT5)'
 BOTS={'Snow5':'SNOW5 · 5 Module (Replay)','R2':'SNOW5 R2 · Signal-Replay','V16':'V16 · Snowball','Hybrid':'V20 · Hybrid','Turbo':'V20 · Turbo','Gold':'GoldWF · 96 Varianten'}
 if not (G/'run.py').is_file():BOTS.clear()
-BG='#0c131d'; PANEL='#141f2e'; LINE='#27364a'; TEXT='#eff4fc'
-MUTE='#a2b3c9'; GREEN='#5ae2bb'; RED='#ff8993'; GOLD='#f6c56a'
+BG='#09121f'; PANEL='#101f31'; LINE='#223750'; TEXT='#eff4fc'
+MUTE='#a2b3c9'; GREEN='#48dfba'; RED='#ff8993'; GOLD='#f6c56a'
 def num(x):
     return f'{float(x):,.2f}'.translate(str.maketrans(',.','.,'))
 def eur(x): return num(x)+' €'
@@ -29,7 +29,7 @@ class App(tk.Tk):
     def __init__(self, profile='K9'):
         super().__init__()
         self.title('Ultima Tradebot   |   SNOW5 R12 · V202 · V203')
-        self.geometry('1230x740+40+12')
+        self.geometry(f'{min(1350,self.winfo_screenwidth()-40)}x{min(855,self.winfo_screenheight()-90)}+16+10')
         self.minsize(1060,640)
         self.configure(bg=BG)
         self.proc=None
@@ -45,14 +45,19 @@ class App(tk.Tk):
         style.map('Treeview',background=[('selected','#29465b')])
         style.map('Treeview.Heading',background=[('active',LINE)])
         style.configure('Vertical.TScrollbar',background=LINE,troughcolor=PANEL,arrowcolor=MUTE,borderwidth=0)
-        head=self.bar(BG,13)
+        style.configure('TCombobox',fieldbackground=LINE,foreground=TEXT,background=LINE,arrowcolor=GREEN,borderwidth=0,padding=3)
+        style.map('TCombobox',fieldbackground=[('readonly',LINE)],foreground=[('readonly',TEXT)],selectbackground=[('readonly',LINE)],selectforeground=[('readonly',TEXT)])
+        style.configure('TEntry',fieldbackground=LINE,foreground=TEXT,insertcolor=TEXT,borderwidth=0,padding=4)
+        head=self.bar(BG,8)
         self.label(head,'▟',GREEN,20).pack(side='left')
         self.label(head,'  ULTIMA',TEXT,17,True).pack(side='left')
-        self.label(head,'   /   Bot-Labor',MUTE,11).pack(side='left')
-        self.label(head,'  ●   SIMULATION   ·   KEIN ECHTGELD  ',GOLD,9,True).pack(side='right')
+        self.label(head,'   /   Research',MUTE,11).pack(side='left')
+        self.label(head,'  ●   SIMULATION  ',GOLD,9,True).pack(side='right')
+        self.button(head,'Sparplan',lambda:studio.plan(self),True).pack(side='right',padx=5)
+        self.button(head,'Risiko 2025',lambda:studio.overview(self)).pack(side='right')
         self.button(head,'100 € · Konto',self.small_account).pack(side='right',padx=5)
-        self.button(head,'V203-Forschung',self.research).pack(side='right')
-        self.button(head,'Läufe vergleichen',self.compare).pack(side='right',padx=8)
+        self.button(head,'Forschung',self.research).pack(side='right')
+        self.button(head,'Vergleich',self.compare).pack(side='right',padx=8)
         controls=self.bar(PANEL,0)
         self.label(controls,'Start  €',MUTE).pack(side='left',padx=12)
         self.cap=tk.StringVar(value='5000')
@@ -75,13 +80,19 @@ class App(tk.Tk):
             self.stressbox.pack(side='left',padx=6)
         self.guardbtn=tk.Checkbutton(controls,text='Profitfilter',variable=self.guard,command=self.render,bg=PANEL,fg=TEXT,activebackground=PANEL,activeforeground=GREEN,selectcolor=BG,font=('Segoe UI',10))
         self.button(controls,'Dateien ↗',lambda:os.startfile(self.shown or ROOT)).pack(side='right',padx=10)
-        cards=self.bar(BG,11)
+        cards=self.bar(BG,8)
         self.values=[]
         for i,k in enumerate(['Endkapital','Nettoergebnis','Trades','Trefferquote','Aktive Monate']):
             cards.columnconfigure(i,weight=1,uniform='cards')
             box=tk.Frame(cards,bg=PANEL);box.grid(row=0,column=i,sticky='ew',padx=(0,9 if i<4 else 0))
             self.label(box,k,MUTE,9).pack(anchor='w',padx=14,pady=(8,0))
             v=self.label(box,'–',TEXT,16,True);v.pack(anchor='w',padx=14,pady=(0,8));self.values.append(v)
+        risk=self.bar(BG,1)
+        self.riskinfo=self.label(risk,'',MUTE,10,True)
+        self.riskinfo.pack(side='left',pady=3)
+        self.button(risk,'Zeiträume',self.period_tests).pack(side='right',padx=4)
+        self.journalbtn=self.button(risk,'Trade-Chart  ↗',self.open_journal)
+        self.journalbtn.pack(side='right',padx=4)
         chart=self.bar(PANEL,0)
         top=tk.Frame(chart,bg=PANEL);top.pack(fill='x',padx=14,pady=(7,0))
         self.label(top,'Kontoverlauf',TEXT,11,True).pack(side='left')
@@ -122,8 +133,20 @@ class App(tk.Tk):
         for (_,v),day in zip(self.dates,lab.FULL):v.set(day)
         self.select_bot()
         self.after(350,self.lift)
+    def open_journal(self,index=-1):
+        if self.model() not in ticks.PROFILES or self.preview or not self.shown:return
+        try:
+            if index!=-1:
+                selected=self.trades[index]
+                trades=desk.load(self.shown)[1]
+                index=next(i for i,t in enumerate(trades) if all(t[k]==selected[k] for k in ('entry','exit','symbol','module')) and abs(t['net']-float(selected['net']))<.005)
+            studio.journal(self,self.shown,index)
+        except (ValueError,KeyError,OSError,StopIteration) as exc:
+            messagebox.showerror('Trade-Chart',str(exc) or 'Keine passende Ausführung gefunden')
     def choose_row(self,event):
         item=self.tree.identify_row(event.y)
+        if item and self.tab==1:
+            return self.open_journal(len(self.trades)-1-self.tree.index(item))
         if item and self.tab==2 and not self.native and not self.proc:
             self.pick.current(self.tree.index(item))
             self.tab=0
@@ -133,7 +156,7 @@ class App(tk.Tk):
     def label(self,parent,text,color,size=10,bold=False):
         return tk.Label(parent,text=text,bg=parent['bg'],fg=color,font=('Segoe UI',size,'bold' if bold else 'normal'))
     def button(self,parent,text,fn,primary=False):
-        return tk.Button(parent,text=text,command=fn,bg=GREEN if primary else LINE,fg=BG if primary else TEXT,relief='flat',activebackground=GOLD,activeforeground=BG,font=('Segoe UI',10,'bold'),cursor='hand2',padx=12,pady=4)
+        return tk.Button(parent,text=text,command=fn,bg=GREEN if primary else LINE,fg=BG if primary else TEXT,relief='flat',activebackground=GOLD,activeforeground=BG,font=('Segoe UI',10,'bold'),cursor='hand2',padx=9,pady=4)
     def load(self,folder):
         if folder!=G/'reference' and not (folder/'summary.csv').is_file():raise ValueError('Unvollständige Ausgabe')
         data={k:rows(folder,k) for k in ('folds','trades','training')}
@@ -675,6 +698,9 @@ class App(tk.Tk):
             v.config(text=x,fg=(RED if cash<start else GREEN if cash>start else TEXT) if i==1 else TEXT)
         metric='Saldo-DD '+num(a['balance_dd']) if self.preview else 'Equity-Drawdown '+num(a['equity_dd_pct'])
         self.subtitle.config(text=label+'   ·   Start '+eur(start)+'   ·   Rendite '+num(lab.return_pct(a['profit'],start))+' %   ·   '+metric+' %')
+        w,l=desk.streaks(float(t['net']) for t in self.trades)
+        self.riskinfo.config(text=f'{metric} %      /      Max. Gewinnserie   {w}      /      Max. Verlustserie   {l}')
+        self.journalbtn.config(state='normal' if self.model() in ticks.PROFILES and not self.preview and n else 'disabled')
         self.plot();self.table(self.tab)
 
     def subset(self,key,bot):
@@ -682,6 +708,8 @@ class App(tk.Tk):
     def render(self):
         if self.native:return self.moderate()
         if not hasattr(self,'data'):return
+        self.riskinfo.config(text='')
+        self.journalbtn.config(state='disabled')
         self.bot=list(BOTS)[self.pick.current()]
 
         if self.bot=='Gold':
@@ -746,13 +774,13 @@ class App(tk.Tk):
         tr=self.tree;tr.delete(*tr.get_children())
         headers=['Monat|Option|Start|Ende|Netto|Trades|Monats-DD','Einstieg|Ausstieg|Netto|Saldo','Modell|Start|Ende|Rendite|Trades|Gewinner|Aktive Monate','ID|Minuten|Dynamisch|Zusatz|Phase|News|Trades|Ende|DD','Historische Angabe|Wert|Einordnung','R2-Maske|Signale|Zulässig|Unter Mindestlot|Trades|Saldo|Risikolimit']
         if self.native:
-            headers[1]='Einstieg|Ausstieg|Symbol|Modul|Menge|Netto|Saldo'
+            headers[1]='Einstieg|Ausstieg|Symbol|Strategie|Menge|Netto|Saldo'
             headers[2]='Kennzahl|Wert|Bedeutung'
         headers+=['Tag|Start|Ende|Netto|Trades|Gewinner','Wochenbeginn|Start|Ende|Netto|Trades|Gewinner']
         cols=headers[j].split('|')
         tr.configure(columns=cols)
         for i,k in enumerate(cols):
-            tr.column(k,width=390 if self.native and j==2 and i==2 else 220 if j==2 and i==0 else 420 if j==4 and i==2 else 95,anchor='center',minwidth=55)
+            tr.column(k,width=190 if k=='Strategie' else 390 if self.native and j==2 and i==2 else 220 if j==2 and i==0 else 420 if j==4 and i==2 else 95,anchor='center',minwidth=55)
             tr.heading(k,text=k)
         def add(vals,net=0):
             tr.insert('','end',values=vals,tags=('loss' if net<0 else 'profit' if net>0 else 'neutral',))
@@ -776,8 +804,9 @@ class App(tk.Tk):
                 d=float(r['end'])-float(r['start'])
                 add([r['month'],r['option'],eur(r['start']),eur(r['end']),eur(d),int(float(r['trades'])),num(r['dd'])+' %'],d)
         elif j==1:
+            if self.model() in ticks.PROFILES and not self.preview:self.hint.config(text='Doppelklick für Trade-Chart')
             for r in reversed(self.trades):
-                extra=[r['symbol'],'K'+r['module'],r['lots']] if self.native else []
+                extra=[r['symbol'],desk.strategy(r['module']) if self.model() in ticks.PROFILES else 'K'+r['module'],r['lots']] if self.native else []
                 add([r['entry'][:16],r['exit'][:16],*extra,eur(r['net']),eur(r['balance'])],float(r['net']))
         elif j==2 and self.preview:
             self.hint.config(text='Archiv · nach Abschlusszeit')
@@ -937,9 +966,11 @@ class App(tk.Tk):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description='Ultima mit einem gespeicherten MT5-Profil öffnen')
-    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume'],default='K9')
+    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume','Schutz','Sparplan'],default='K9')
     profile=parser.parse_args().profil
-    app=App({'Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
+    app=App({'Schutz':'Confirm9','Sparplan':'Confirm9','Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
+    if profile=='Schutz':app.after_idle(lambda:studio.overview(app))
+    if profile=='Sparplan':app.after_idle(lambda:studio.plan(app))
     if profile=='Zeitraeume':app.after_idle(app.period_tests)
     if profile=='Konto100':
         app.cap.set('100')

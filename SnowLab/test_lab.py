@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
     @patch('tkinter.messagebox.showerror',side_effect=AssertionError)
     def test_offline(self,error,popen):
         a=App.__new__(App)
-        for k in 'pick past cap cost rule go new field stressbox guardbtn period canvas tree status subtitle hint'.split():setattr(a,k,Mock())
+        for k in 'pick past cap cost rule go new field stressbox guardbtn period canvas tree status subtitle hint riskinfo journalbtn'.split():setattr(a,k,Mock())
         a.dates=[(Mock(),Mock()) for _ in range(2)]
         a.tabs=[Mock() for _ in range(6)]
         a.shorttabs=[Mock(),Mock()]

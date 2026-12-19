@@ -1,0 +1,8 @@
+﻿SNOW5 V203 / Modd58e604e8e47
+Beobachtet von 2025-01-02 00:05 bis 2025-08-29 21:58 (Brokerzeit)
+Hebel 1:100 | Risiko 0.35 | Start 5000.00 EUR | Gewinn 153.01 EUR | Ende 5153.01 EUR
+Rendite 3.06 % | Equity-Drawdown 14.58 % | Profitfaktor 1.037
+463 Trades | 0 Treffer nach Minute, Symbol und Modul | 0 auch mit gleicher Richtung
+Sperren 0 | Aufgeschobene Schliessungen 0
+K9-Bewertung an den Referenzeinstiegen {}
+Historischer Strategietest. Die Rendite ist keine Prognose.

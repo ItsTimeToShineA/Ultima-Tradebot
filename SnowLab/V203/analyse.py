@@ -7,7 +7,7 @@ def read(p):
 def stamp(x):return dt.datetime.fromtimestamp(int(float(x)),dt.timezone.utc).strftime('%Y-%m-%d %H:%M')
 def check(ok,msg):
     if not ok:raise ValueError(msg)
-def analyse(out,q,scale=.25,mask=8191,gate=False,leverage=20,modules=0,k9mode=0):
+def analyse(out,q,scale=.25,mask=8191,gate=False,leverage=20,modules=0,k9mode=0,gold_usd=False):
     start,end=q['start'],q['end']
     cap=float(q['capital'])
     until=dt.date.fromisoformat(end)+dt.timedelta(days=1)
@@ -15,7 +15,7 @@ def analyse(out,q,scale=.25,mask=8191,gate=False,leverage=20,modules=0,k9mode=0)
     tag=(out/'tag.txt').read_text().strip()
     check(re.fullmatch('Mod[0-9a-f]{12}',tag),'Kennung')
     cfg=(out/'test.ini').read_text('utf-16').splitlines()
-    for line in ['AuditTag='+tag,'Report='+tag+'.htm','FromDate='+start.replace('-','.'),f'ToDate={until:%Y.%m.%d}','Model=4','Symbol=GOLD.pro','Currency=EUR','Period=M1',f'Leverage=1:{leverage}','Visual=0']:
+    for line in ['AuditTag='+tag,'Report='+tag+'.htm','FromDate='+start.replace('-','.'),f'ToDate={until:%Y.%m.%d}','Model=4','Symbol=GOLD.pro','Currency=USD' if gold_usd else 'Currency=EUR','Period=M1',f'Leverage=1:{leverage}','Visual=0']:
         check(line in cfg,line)
     report=(out/(tag+'.htm')).read_text('utf-16')
     check('AuditTag='+tag+'</b>' in report,'HTML-Kennung stimmt nicht')
@@ -100,4 +100,8 @@ Historischer Strategietest. Die Rendite ist keine Prognose.
     print('Stufen',Counter(r['stage'] for r in events))
     print('ML',Counter(r['stage'] for r in events if r['module']=='9'))
     print('Abgleich erfolgreich')
+    if gold_usd:
+        for path in [out/'Kurzbericht.txt',*out.glob('*.csv')]:
+            if path.name.startswith('SNOW5_'):continue
+            path.write_text(path.read_text(encoding='utf-8-sig').replace(' EUR',' USD'),encoding='utf-8-sig')
     return stats

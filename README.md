@@ -1,5 +1,9 @@
 # Ultima-Tradebot
 
+## Trade-Journal, Sparplan und Risikoprüfung
+
+Im Projektordner öffnet `& ".\START_ULTIMA.bat" Schutz` die Verlustphasen und `& ".\START_ULTIMA.bat" Sparplan` die Monatsplanung. Ein Doppelklick auf einen V203-MT5-Trade öffnet den Chart. [Anleitung und Grenzen der Tests](SnowLab/Schutz.md)
+
 ## Ultima mit SNOW5 V203
 
 **START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 56 Ansichten mit R12, 47 V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
