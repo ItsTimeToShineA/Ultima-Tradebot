@@ -6,27 +6,43 @@ from pathlib import Path
 from .V203 import analyse, tester, vergleich, paare
 
 PROFILES = {
+    'Broker': 'V203 MT5 · Broker 1:100',
+    'Aligned': 'V203 MT5 · C++-Regeln 100 %',
+    'Priority': 'V203 MT5 · Signalvorrang 100 %',
+    'F100': 'V203 MT5 · Forschungsrisiko 100 %',
     'K9': 'V203 MT5 · K9 korrigiert',
     'K7': 'V203 MT5 · K9 + K7 Short 7 %',
     'Retry': 'V203 MT5 · Schließung korrigiert',
     'Basis': 'V203 MT5 · R1 Diagnose',
 }
+def settings(model):
+    if model not in PROFILES:
+        raise ValueError('Unbekanntes MT5-Profil')
+    return dict(
+        scale=1.0 if model in ('F100','Priority','Aligned','Broker') else .25,
+        mask=8191,
+        gate=model in ('K7','Aligned','Broker'),
+        leverage=100 if model=='Broker' else 20,
+    )
+
 def source(model):
-    return 'R1' if model in ('K9','K7') else model
+    if model=='Broker':return 'Aligned'
+    return 'R1' if model in ('K9','K7','F100') else model
 
 def sources(model):
-    return [Path(__file__),Path(tester.__file__),*sorted((tester.HERE/source(model)).glob('*.mq*')),
-            *sorted((tester.HERE/source(model)).glob('*.set'))]
+    shared=tester.HERE/'R1' if source(model) in ('Priority','Aligned') else tester.HERE/source(model)
+    return [Path(__file__),Path(tester.__file__),*sorted(shared.glob('*.mqh')),*sorted((tester.HERE/source(model)).glob('*.mq5')),
+            *sorted(shared.glob('*.set'))]
 
 def run(folder, query):
     model=query['model']
     tester.run(source(model),float(query['capital']),folder,
-               dt.date.fromisoformat(query['start']),dt.date.fromisoformat(query['end']),model=='K7')
+               dt.date.fromisoformat(query['start']),dt.date.fromisoformat(query['end']),**settings(model))
     collect(folder,query)
 
 def collect(folder,query):
     from . import lab
-    stats=analyse.analyse(folder,query)
+    stats=analyse.analyse(folder,query,**settings(query["model"]))
     tag=(folder/'tag.txt').read_text().strip()
     groups=defaultdict(list)
     for row in lab.read(folder/f'SNOW5_R1_{tag}_deals.csv'):

@@ -7,7 +7,7 @@ def read(p):
 def stamp(x):return dt.datetime.fromtimestamp(int(float(x)),dt.timezone.utc).strftime('%Y-%m-%d %H:%M')
 def check(ok,msg):
     if not ok:raise ValueError(msg)
-def analyse(out,q):
+def analyse(out,q,scale=.25,mask=8191,gate=False,leverage=20):
     start,end=q['start'],q['end']
     cap=float(q['capital'])
     until=dt.date.fromisoformat(end)+dt.timedelta(days=1)
@@ -15,18 +15,21 @@ def analyse(out,q):
     tag=(out/'tag.txt').read_text().strip()
     check(re.fullmatch('Mod[0-9a-f]{12}',tag),'Kennung')
     cfg=(out/'test.ini').read_text('utf-16').splitlines()
-    for line in ['AuditTag='+tag,'Report='+tag+'.htm','FromDate='+start.replace('-','.'),f'ToDate={until:%Y.%m.%d}','Model=4','Symbol=GOLD.pro','Currency=EUR','Period=M1','Leverage=1:20','Visual=0']:
+    for line in ['AuditTag='+tag,'Report='+tag+'.htm','FromDate='+start.replace('-','.'),f'ToDate={until:%Y.%m.%d}','Model=4','Symbol=GOLD.pro','Currency=EUR','Period=M1',f'Leverage=1:{leverage}','Visual=0']:
         check(line in cfg,line)
     report=(out/(tag+'.htm')).read_text('utf-16')
     check('AuditTag='+tag+'</b>' in report,'HTML-Kennung stimmt nicht')
-    check('RiskScale=0.25</b>' in report,'Risiko im HTML-Bericht')
+    risk_match=re.search(r'RiskScale=([0-9.]+)</b>',report)
+    check(risk_match and float(risk_match.group(1))==scale,'Risiko im HTML-Bericht')
+    check(f'<b>1:{leverage}</b>' in report,'Abweichender Hebel im HTML-Bericht')
+    check(f'EnabledModuleMask={mask}</b>' in report,'Abweichende Modulmaske im HTML-Bericht')
     check('100% echter Ticks' in report or '100% real ticks' in report.lower(),'Tickqualitaet im Bericht pruefen')
     def audit(name):return read(out/('SNOW5_R1_'+tag+'_'+name+'.csv'))
     def write(name,header,rows):
         with (out/(name+'.csv')).open('w',encoding='utf-8-sig',newline='') as fp:
             w=csv.writer(fp,delimiter=';');w.writerow(header);w.writerows(rows)
     stats={r['metric']:float(r['value']) for r in audit('summary') if r['module']=='-1'}
-    for k,v in dict(initial_deposit=cap,risk_scale=.25,module_mask=8191,test_module=-1,enable_tester_orders=1,leverage=20,visual_mode=0,adaptive_risk=0,adaptive_regime_filter=0,research_cost_gate=int(q['model']=='K7'),exit_policy=0).items():check(stats[k]==v,k)
+    for k,v in dict(initial_deposit=cap,risk_scale=scale,module_mask=mask,test_module=-1,enable_tester_orders=1,leverage=leverage,visual_mode=0,adaptive_risk=0,adaptive_regime_filter=0,research_cost_gate=int(gate),exit_policy=0).items():check(stats[k]==v,k)
     check('ResearchCostGate='+str(bool(stats['research_cost_gate'])).lower()+'</b>' in report,'Kostenprofil im Bericht')
     first,last=[stamp(stats[k+'_observed_epoch']) for k in ('first','last')]
     check(start<=first[:10]<=last[:10]<=end and (dt.date.fromisoformat(first[:10])-dt.date.fromisoformat(start)).days<=4 and (dt.date.fromisoformat(end)-dt.date.fromisoformat(last[:10])).days<=4,'Zeitraum unvollständig')
@@ -81,7 +84,7 @@ def analyse(out,q):
     print('Sperren',[r['details'] for r in events if r['stage']=='LOCK'])
     (out/'Kurzbericht.txt').write_text(f"""SNOW5 V203 / {tag}
 Beobachtet von {first} bis {last} (Brokerzeit)
-Start {cap:.2f} EUR | Gewinn {net:.2f} EUR | Ende {cap+net:.2f} EUR
+Hebel 1:{leverage} | Risiko {scale:.2f} | Start {cap:.2f} EUR | Gewinn {net:.2f} EUR | Ende {cap+net:.2f} EUR
 Rendite {100*net/cap:.2f} % | Equity-Drawdown {stats['equity_dd_pct']:.2f} % | Profitfaktor {stats['profit_factor']:.3f}
 {len(trades)} Trades | {sum(both.values())} Treffer nach Minute, Symbol und Modul | {sum(common.values())} auch mit gleicher Richtung
 Sperren {int(stats['entry_locks'])} | Aufgeschobene Schliessungen {sum(r['stage']=='CLOSE_DEFERRED' for r in events)}

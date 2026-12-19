@@ -10,7 +10,28 @@ Das Hauptprogramm liegt im Projektstamm. Unter Windows mit Python 3.13 und Tk ü
 - Monats-, Wochen- und Tageswerte beruhen auf abgeschlossenen Trades in Brokerzeit. Monats-DD bezieht sich auf den Saldo. Der gesamte Equity-Drawdown stammt aus dem Tester. Rohdaten liegen unter **Dateien**.
 - Neue Tests werden unter Backtests/run-* gespeichert und bleiben lokal. Nur vollständig abgerechnete Tests mit Metadaten werden in den Verlauf aufgenommen. Ältere Programmstände können über die Liste geöffnet werden.
 
-## Referenzen
+## V203-Forschung
+
+**V203-Forschung** vergleicht acht archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+
+Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
+
+| Profil | Hebel | Endkapital EUR | Rendite | Max. Equity-DD | Trades | Gleiche Einstiege |
+|---|---:|---:|---:|---:|---:|---:|
+| F100 | 1:20 | 21.166,56 | +323,33 % | 14,48 % | 1.080 | 729 |
+| Priority | 1:20 | 17.996,16 | +259,92 % | 16,06 % | 1.063 | 767 |
+| Aligned | 1:20 | 24.501,04 | +390,02 % | 13,56 % | 1.191 | 904 |
+| Broker | 1:100 | 84.157,16 | +1.583,14 % | 16,58 % | 1.240 | 928 |
+
+Bei Aligned betrug die Goldmargin im Mittel 24,78 %. In 957 von 1.454 Messungen begrenzte das Marginbudget die rechnerische Positionsgröße. Bei Broker waren es 4,96 % und 0 von 1.449 Messungen. Der für C++ hinterlegte Satz liegt bei rund 5,06 %. Das reale Konto wurde nicht geändert.
+
+Bei Broker stimmen 928 Einstiege und davon 775 Ausstiegsminuten mit der Referenz überein. 399 C++-Trades und 312 MT5-Trades haben kein Gegenstück. Diese Gruppe erklärt rechnerisch rund 70 % der Differenz beim logarithmischen Wachstum. Besonders groß ist die Differenz über alle Einstiege bei K7 (−42,75 Log-Prozentpunkten) und K10 (−29,09).
+
+F100 erhöht den Risikofaktor der K9-Version von 0,25 auf 1,00. Priority priorisiert Goldsignale und kann untergeordnete Positionen schließen. Aligned ergänzt unter anderem zeitbasierte Ausstiege, die K7-Gewinnsicherung, angepasste Kostenfilter und eine Risikoberechnung vom aktuellen Kurs bis zum Stop. Broker nutzt denselben Expert Advisor wie Aligned mit einem simulierten Kontohebel von 1:100. Beide verwenden die gemeinsamen Header und die Basisparameter aus V203/R1. K9 bleibt das Startprofil.
+
+Die Goldmargin wird vor der Volumenrundung als Verhältnis der berechneten Margin zum Nominalwert gemessen. Die Messungen umfassen auch Signale, die später verworfen wurden. Gleiche Einstiege erfordern dieselbe Minute, dasselbe Symbol, Modul und dieselbe Richtung. Sie bedeuten keine identische Ausführung.
+
+## Frühere Referenzen
 
 01.09.2025 bis einschließlich 11.12.2026, 5.000 EUR, MT5 Modell 4, Hebel 1:20 und Risikofaktor 0,25. Standard ist die korrigierte K9-Version mit K7-Grenze 5 %. Die 7-%-Variante veränderte nur K7 Short. Mit der erweiterten Grenze stimmten 827 statt 783 Einstiege mit der C++-Referenz überein. Das Endkapital lag um 9,87 EUR niedriger.
 

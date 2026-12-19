@@ -26,6 +26,30 @@ class Integration(unittest.TestCase):
             seen.add(tag)
             self.assertEqual(len(ticks.diagnostics(p,'Tradepaare'))-1,int(stats['matches']))
 
+    def test_research_profiles(self):
+        for model in ticks.PROFILES:
+            folder=lab.ROOT/'SnowLab/archive'/model
+            stats=lab.read(folder/'summary.csv')[0]
+            options=ticks.settings(model)
+            for column,key in [('leverage','leverage'),('risk_scale','scale'),
+                               ('module_mask','mask'),('research_cost_gate','gate')]:
+                self.assertEqual(float(stats[column]),options[key],(model,key))
+            report=(folder/(stats['tag']+'.htm')).read_text('utf-16')
+            self.assertIn('100% echter Ticks',report)
+            self.assertIn('<b>1:'+str(options['leverage'])+'</b>',report)
+            self.assertIn('EnabledModuleMask='+str(options['mask'])+'</b>',report)
+            self.assertEqual(lab.stamp(float(stats['first_observed_epoch']))[:10],lab.FULL[0])
+            self.assertEqual(lab.stamp(float(stats['last_observed_epoch']))[:10],lab.FULL[1])
+            self.assertEqual(lab.history(model)[-1][2]['model'],model)
+            self.assertTrue(any(p==folder and src=='MT5 Referenz' for _,p,_,src in lab.history(model)))
+            self.assertTrue((folder/'Wachstum.csv').is_file())
+            self.assertIn(stats['tag'],(lab.ROOT/'SnowLab/Forschung.html').read_text('utf-8'))
+            if model in ('Broker','Aligned','Priority','F100'):
+                expected={'Broker':79157.16,'Aligned':19501.04,'Priority':12996.16,'F100':16166.56}
+                self.assertAlmostEqual(float(stats['profit']),expected[model])
+                self.assertEqual(float(stats['entry_locks']),0)
+                self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
+
     @patch('tkinter.messagebox.showerror',side_effect=AssertionError)
     @patch('subprocess.Popen',side_effect=AssertionError)
     def test_views(self,process,errors):
@@ -34,7 +58,8 @@ class Integration(unittest.TestCase):
         self.addCleanup(app.destroy)
         app.withdraw()
         self.assertEqual(app.model(),'K9')
-        self.assertEqual(len(app.pick['values']),13)
+        self.assertEqual(len(app.pick['values']),9+len(ticks.PROFILES))
+        app.research()
         app.compare()
         for name in app.pick['values']:
             app.pick.set(name)

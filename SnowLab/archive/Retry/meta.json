@@ -1,1 +1,1 @@
-{"query": {"model": "Retry", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "30431cd64dd9821d94e41262b858a90929051ffbaf61d382b1faaa0e6bc1723d"}
+{"query": {"model": "Retry", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "42edaa24238d1b071a2b9cb9b075937cb25eb035d0b3300a0c34cf2de8d43391"}

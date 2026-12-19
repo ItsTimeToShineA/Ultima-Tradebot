@@ -49,7 +49,7 @@ class App(tk.Tk):
         self.label(head,'  ULTIMA',TEXT,17,True).pack(side='left')
         self.label(head,'   /   Bot-Labor',MUTE,11).pack(side='left')
         self.label(head,'  ●   SIMULATION   ·   KEIN ECHTGELD  ',GOLD,9,True).pack(side='right')
-        self.button(head,'V203-Bericht',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
+        self.button(head,'V203-Forschung',self.research).pack(side='right')
         self.button(head,'Läufe vergleichen',self.compare).pack(side='right',padx=8)
         controls=self.bar(PANEL,0)
         self.label(controls,'Start  €',MUTE).pack(side='left',padx=12)
@@ -149,6 +149,53 @@ class App(tk.Tk):
         self.render()
         self.period.config(text='01.12.2025 – 31.10.2026')
         self.status.config(text='Python-Simulation   •   '+folder.name+'   •   SNOW5 mit fünf Modulen ist eine Annäherung.',fg=MUTE)
+    def research(self):
+        if self.proc:return
+        win=tk.Toplevel(self,bg=BG)
+        win.title('V203 · Vergleich mit C++')
+        win.geometry('1120x550')
+        head=tk.Frame(win,bg=BG);head.pack(fill='x',padx=16,pady=14)
+        self.label(head,'V203  /  5.000 €  /  01.09.2025 – 11.12.2026',TEXT,13,True).pack(side='left')
+        self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
+        self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
+        self.label(win,'C++ mit M1-Daten   ·   MT5 mit echten Ticks und getrennten Hebelprofilen   ·   Archivierte Läufe   ·   Doppelklick öffnet das Profil',MUTE).pack(anchor='w',padx=18)
+        cols=['Profil','Hebel','Faktor','Endsaldo €','Rendite %','Max. DD %','PF','Trades','Gleich','Sperren']
+        tree=ttk.Treeview(win,columns=cols,show='headings',height=11)
+        tree.pack(fill='both',expand=True,padx=16,pady=14)
+        for k,w in zip(cols,[249,60,65,112,105,90,64,70,70,70]):
+            tree.column(k,width=w,anchor='w' if k=='Profil' else 'center')
+            tree.heading(k,text=k)
+        lookup={}
+        tree.tag_configure('ref',foreground=GOLD)
+        tree.tag_configure('best',foreground=GREEN)
+        records=[]
+        for m,name in [('203','SNOW5 V203 · C++'),*ticks.PROFILES.items()]:
+            folder=lab.DATA/'saved'/'203-job0_1756684800_1797033600-1-5000' if m=='203' else ROOT/'SnowLab/archive'/m
+            if not (folder/'summary.csv').is_file():continue
+            summary=lab.read(folder/'summary.csv')[0]
+            profit=float(summary['profit'])
+            records.append((m,name,folder,summary,profit))
+        target=records[0][4]
+        best=max(rec[4] for rec in records if rec[0]!='203')
+        for m,name,folder,a,profit in records:
+            tag='ref' if m=='203' else 'best' if profit==best else ''
+            row=tree.insert('','end',tags=(tag,),values=[name.removeprefix('V203 MT5 · '),'1:'+str(int(float(a['leverage']))) if 'leverage' in a else '–',
+                num(a.get('risk_scale',1)),num(5000+profit),num(profit/50),num(a['equity_dd_pct']),
+                num(a['profit_factor']),int(float(a['total_trades'])),a.get('matches','–'),int(float(a.get('entry_locks',a.get('halt',0))))])
+            lookup[row]=(name,folder)
+        self.label(win,'Höchster MT5-Endsaldo   '+eur(5000+best)+'     ·     Differenz zur C++-Referenz   '+eur(best-target),GREEN,12,True).pack(anchor='w',padx=18)
+        self.label(win,'Gleich = identische Einstiegsminute, Richtung, Symbol und Modul. Alle Varianten nutzen denselben Entwicklungszeitraum.',MUTE,9).pack(anchor='w',padx=18,pady=10)
+        def open_run(event):
+            row=tree.identify_row(event.y)
+            if row not in lookup or self.proc:return
+            name,folder=lookup[row]
+            win.destroy()
+            self.pick.set(name)
+            self.select_bot()
+            for i,rec in enumerate(self.records):
+                if rec[1]==folder:return self.show_record(i)
+        tree.bind('<Double-1>',open_run)
+
     def mt_report(self):
         if self.shown and self.model() in ticks.PROFILES:
             tag=(self.shown/'tag.txt').read_text().strip()
@@ -163,7 +210,7 @@ class App(tk.Tk):
         win.title('V203 · 12 C++-Gegenproben · 5.000 € · 01.09.2025 bis 11.12.2026' if sensitivity else self.pick.get()+'  ·  '+folder.name)
         win.geometry('1050x570')
         bar=tk.Frame(win,bg=BG);bar.pack(fill='x',padx=12,pady=10)
-        names=['Vergleich'] if sensitivity else ['Module','K9','Referenzdiagnose','Tradepaare','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
+        names=['Vergleich'] if sensitivity else ['Module','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
         selector=ttk.Combobox(bar,state='readonly',values=[n for n in names if (folder/(n+'.csv')).exists()],width=24)
         selector.current(0);selector.pack(side='left')
         self.label(bar,'  Filtern  ',MUTE).pack(side='left')
@@ -513,10 +560,15 @@ class App(tk.Tk):
             add(['DD-Sperre',self.modstats['halt'],'1 = Einstiegssperre ausgelöst'])
         elif j==2 and self.model() in ticks.PROFILES:
             a=self.modstats
-            self.hint.config(text='Echte Ticks · 1:20 · EUR')
+            self.hint.config(text='Echte Ticks · 1:'+str(int(float(self.modstats['leverage'])))+' · EUR')
             for label,key,note in [
                 ('Profitfaktor','profit_factor','Bruttogewinn geteilt durch Bruttoverlust'),
                 ('Risikofaktor','risk_scale','Anteil am Forschungsrisiko'),
+                ('Gold-Margin %','gold_margin_pct','Mittlere Margin in Prozent des Gold-Nominalwerts'),
+                ('Margin begrenzend','gold_margin_binding','Positive Größenlimits vor Lotrundung'),
+                ('Modulmaske','module_mask','8191 = alle Module aktiv'),
+                ('K7-Kostenprofil','research_cost_gate','1 = 7 % für Short, 0 = 5 %'),
+                ('Verletzungen nach Einstieg','postfill_unknown_or_breach','Offenes Risiko, Margin oder Nominalwert'),
                 ('Übereinstimmungen','matches','C++ · gleiche Minute, Symbol, Modul und Richtung'),
                 ('Gleiche Ausstiegsminute','same_exit','Unter den gemeinsamen Einstiegen'),
                 ('Einstiegssperren','entry_locks','Dauerhafte Sperren im Test'),
@@ -524,7 +576,7 @@ class App(tk.Tk):
                 ('K9-Kandidaten','enabled_k9','An das Modell übergeben'),
                 ('Laufkennung','tag','Eindeutige Zuordnung zum MT5-Bericht')]:
                 value=a.get(key,'–')
-                if value!='–' and key!='tag':value=num(value) if key in ('profit_factor','risk_scale') else int(float(value))
+                if value!='–' and key!='tag':value=num(value) if key in ('profit_factor','risk_scale','gold_margin_pct') else int(float(value))
                 add([label,value,note])
         elif j==2 and self.native:
             self.hint.config(text='Originalprofil RiskModLong · Hebel 1:20')
