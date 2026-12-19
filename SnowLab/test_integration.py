@@ -92,15 +92,18 @@ class Integration(unittest.TestCase):
             self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
 
     def test_month_comparison(self):
-        from .research import STUDY,PRO_STUDY
-        for model in STUDY[1:]+PRO_STUDY[1:]:
+        from .research import STUDY,PRO_STUDY,CLOCK_STUDY
+        comparisons = {m:group[0] for group in (STUDY,PRO_STUDY,CLOCK_STUDY) for m in group[1:]}
+        for model,baseline in comparisons.items():
             folder = lab.ROOT/'SnowLab/archive'/model
             stats = lab.read(folder/'summary.csv')[0]
             rows = ticks.diagnostics(folder,'Monatsvergleich')[1:]
             self.assertEqual(len(rows),16)
+            self.assertEqual(ticks.diagnostics(folder,'Monatsvergleich')[0][1],baseline+' %')
+            base = lab.read(folder.parent/baseline/'summary.csv')[0]
+            total = (5000+float(stats['profit']))/(5000+float(base['profit']))
             for _,a,b,diff,relative in rows:
                 self.assertAlmostEqual(float(b)-float(a),float(diff),delta=.002)
-                total = (5000+float(stats['profit']))/(314531.75 if model in PRO_STUDY[1:] else 229564.53)
                 self.assertAlmostEqual(100*(total*(100+float(a))/(100+float(b))-1),
                                        float(relative),delta=.01)
             if ticks.ENTRIES[model]&256:
@@ -119,6 +122,36 @@ class Integration(unittest.TestCase):
             self.assertEqual(ticks.diagnostics(p,'Monatsvergleich')[0][1],'Pro %')
             self.assertEqual(float(stats['leverage']),100)
             self.assertEqual(float(stats['risk_scale']),1)
+
+    def test_sessions(self):
+        from .research import CLOCK_STUDY
+        for model in CLOCK_STUDY:
+            folder=lab.ROOT/'SnowLab/archive'/model
+            rows=ticks.diagnostics(folder,'Handelszeiten')[1:]
+            growth=ticks.diagnostics(folder,'Wachstum')[1:]
+            self.assertEqual(len(rows),8)
+            for module in ('K7','K10'):
+                group=[r for r in rows if r[0]==module]
+                reference=[r for r in growth if r[0]==module]
+                self.assertEqual(sum(int(r[3]) for r in group),sum(int(r[3]) for r in reference))
+                self.assertAlmostEqual(sum(float(r[5]) for r in group),
+                                       sum(float(r[5]) for r in reference),delta=.0031)
+
+    def test_clock_variants(self):
+        for model,flags in ticks.CLOCK_FLAGS.items():
+            folder=lab.ROOT/'SnowLab/archive'/model
+            stats=lab.read(folder/'summary.csv')[0]
+            self.assertEqual(int(float(stats['gate_modules'])),ticks.ENTRIES['Clock']|flags)
+            for bit,key in [(65536,'countertrend_skips'),(131072,'wait_k10'),(262144,'wait_k7'),(524288,'momentum_skips'),(1048576,'day_skips'),(2097152,'fast_locks')]:
+                self.assertEqual(float(stats.get(key,0))>0,bool(flags & bit),(model,key))
+            if flags & 1048576:
+                buys = [r for r in lab.read(folder/'trades.csv') if r['module']=='7' and r['side']=='0']
+                self.assertTrue(buys)
+                self.assertTrue(all(int(r['entry'][11:13])<8 for r in buys))
+            self.assertEqual(float(stats['quote_gaps']),0)
+            self.assertEqual(float(stats['risk_scale']),1)
+            self.assertEqual(float(stats['leverage']),100)
+            self.assertIn('Model=4',(folder/'test.ini').read_text('utf-16').splitlines())
 
     def test_second_budget(self):
         for model in tuple(m for m,mask in ticks.ENTRIES.items() if mask&32):

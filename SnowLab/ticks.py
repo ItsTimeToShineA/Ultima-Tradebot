@@ -6,6 +6,12 @@ from pathlib import Path
 from .V203 import analyse, tester, vergleich, paare
 
 PROFILES = {
+    'Swift': 'V203 MT5 · K7 frühe Sicherung',
+    'Dawn': 'V203 MT5 · K7 Frühhandel',
+    'Reversal': 'V203 MT5 · K7 Gegenbewegung',
+    'Guard': 'V203 MT5 · K7 Trendprüfung',
+    'Close10': 'V203 MT5 · K10 Minutenschluss',
+    'Close7': 'V203 MT5 · K7 Minutenschluss',
     'Early': 'V203 MT5 · Pro Sitzungsstart',
     'Window': 'V203 MT5 · Pro Spreadfenster',
     'OpenRisk': 'V203 MT5 · Pro offenes Risiko',
@@ -40,6 +46,8 @@ PROFILES = {
 GATES = {'Wick':1, 'Pattern':2, 'Both':3, 'Session':7}
 
 ENTRIES = {'Slot':15, 'Spread':23, 'Entry':31, 'Second':63, 'Fresh':127, 'Levels':191, 'Trend':319, 'Quotes':831, 'Fusion':447, 'Precision':1471, 'Combined':959, 'Pro':1983, 'Anchor':4031, 'Clock':6079, 'Cycle':8127, 'Window':10175, 'OpenRisk':18367, 'Early':38847}
+CLOCK_FLAGS = {'Guard':65536, 'Close10':131072, 'Close7':262144, 'Reversal':524288, 'Dawn':1048576, 'Swift':2097152}
+ENTRIES.update({model: ENTRIES['Clock'] | flags for model,flags in CLOCK_FLAGS.items()})
 
 def settings(model):
     if model not in PROFILES:

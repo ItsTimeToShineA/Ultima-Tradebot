@@ -1,7 +1,7 @@
 """Build the standalone V203 comparison from validated local archives."""
 from . import lab, ticks
 from statistics import mean
-from math import prod
+from math import prod, log1p
 import csv
 from .growth import growth
 from .entries import reconcile
@@ -37,7 +37,8 @@ def month_table(root, profiles=None):
 STUDY = ['Second','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro']
 
 
-PRO_STUDY = ['Pro',*[m for m in ticks.ENTRIES if ticks.ENTRIES[m]>=2048]]
+PRO_STUDY = ['Pro',*[m for m in ticks.ENTRIES if 2048<=ticks.ENTRIES[m]<65536]]
+CLOCK_STUDY = ["Clock", *ticks.CLOCK_FLAGS]
 
 
 def stability(root,profiles=STUDY):
@@ -74,7 +75,35 @@ def stability(root,profiles=STUDY):
     return ''.join(html)
 
 
-def pro_changes(root):
+def session_table(root):
+    html = []
+    for model in CLOCK_STUDY:
+        folder=root/'archive'/model
+        groups = {(k,d,h):[0,0,0.] for k in ('7','10') for d in ('0','1') for h in (True,False)}
+        cash=5000.
+        for r in lab.read(folder/'trades.csv'):
+            net=float(r['net'])
+            key=(r['module'],r['side'],int(r['entry'][11:13])<8)
+            if key in groups:
+                info=groups[key]
+                info[0]+=1
+                info[1]+=int(net>0)
+                info[2]+=100*log1p(net/cash)
+            cash+=net
+        cells=[model]
+        with (folder/'Handelszeiten.csv').open('w',encoding='utf-8-sig',newline='') as fp:
+            writer=csv.writer(fp,delimiter=';')
+            writer.writerow(['Modul','Richtung','Einstieg Brokerzeit','Trades','Gewinner','Log-%'])
+            for (k,d,early),(n,wins,gain) in groups.items():
+                writer.writerow(['K'+k,'Long' if d=='0' else 'Short','vor 08 Uhr' if early else 'ab 08 Uhr',
+                                 n,wins,round(gain,3)])
+                if k=='7' and d=='0':
+                    cells.extend([n,fmt(gain)])
+        html.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(html)
+
+
+def changes(root, profiles):
     def index(model):
         trades = lab.read(root/'archive'/model/'trades.csv')
         result = {(t['entry'][:16],t['symbol'],t['module'],t['side']):t['exit'][:16] for t in trades}
@@ -82,9 +111,9 @@ def pro_changes(root):
             raise ValueError(f'Mehrdeutige Einstiege in {model}')
         return result
 
-    base = index('Pro')
+    base = index(profiles[0])
     rows = []
-    for model in PRO_STUDY[1:]:
+    for model in profiles[1:]:
         data = index(model)
         common = base.keys() & data.keys()
         changed = [key for key in common if data[key]!=base[key]]
@@ -100,7 +129,7 @@ def balance_chart(root, winner):
     labels = []
     highest = 0
     histories = {}
-    for model in dict.fromkeys(['Pro',winner]):
+    for model in dict.fromkeys(['Clock',winner] if winner!='Clock' else ['Pro',winner]):
         rows = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
         values = [5000.] + [float(row[4]) for row in rows]
         highest = max(highest,max(values))
@@ -214,6 +243,32 @@ def build():
     Aligned nähert unter anderem Ausstiege, Zeitfilter und Risikoberechnung an C++ an.
     Broker ändert gegenüber Aligned nur den simulierten Kontohebel. Goldmargin zeigt den gemessenen
     Marginanteil am Nominalwert, soweit erfasst. PF steht für Profitfaktor.</p>
+    <h2>Vergleich mit Minutenwechsel (Clock)</h2>
+    <p>Guard überspringt K7-Käufe, wenn die gemeinsame Trendbewertung von M15 und H1 negativ ist.
+    Reversal lässt stattdessen K7-Käufe bei positiver Bewertung aus. Beide erlauben neutrale Bewertungen.
+    Dawn erlaubt K7-Käufe nur vor 08 Uhr Brokerzeit. Diese Grenze stammt aus der Risikostaffel von K7.
+    Die Filter wirken auch beim Wiedereinstieg. Die Signalpriorität bleibt unverändert.
+    Swift zieht bei K7 mit Kostenquote bis 5,5 % den Stopp ab 0,5 R statt 0,75 R auf 0,25 R Gewinn nach, soweit ausführbar.
+    Close10 prüft bei K10-Verkäufen, ob der letzte Briefkurs der abgeschlossenen Minute mindestens
+    1 R Gewinn bestätigt, bevor der Stopp auf 0,25 R Gewinn nachzieht. Close7 prüft bei K7 beide
+    Richtungen mit der bisherigen Schwelle von 0,75 oder 1 R. R bezeichnet den anfänglichen
+    Abstand zum Stopp. Bereits gesetzte Stopps bleiben bestehen oder werden enger.</p>
+    <div><table><tr><th>Profil</th><th>Bessere Monate</th><th>Endsaldo relativ zu Clock</th>
+    <th>Stärkster relativer Monat</th><th>Ohne diesen Monat</th></tr>{stability(root,CLOCK_STUDY)}</table></div>
+    <p>Die letzte Spalte lässt den relativ stärksten Monat rechnerisch weg. Der Verlauf wird dafür
+    nicht neu simuliert. Alle Varianten wurden im selben Zeitraum entwickelt und getestet.</p>
+    <details><summary>Monatsrenditen gegenüber Clock</summary><table>{month_table(root,CLOCK_STUDY)}</table></details>
+    <p>Gleiche Einstiege stimmen in Minute, Modul, Symbol und Richtung überein. Bei diesen Paaren
+    vergleicht die Tabelle die Ausstiegsminute.</p>
+    <div><table><tr><th>Profil</th><th>Gemeinsam</th><th>Nur Clock</th><th>Nur Variante</th>
+    <th>Anderer Ausstieg</th><th>Davon K7</th><th>Davon K10</th></tr>{changes(root,CLOCK_STUDY)}</table></div>
+    <h3>K7-Käufe nach Einstiegszeit</h3>
+    <p>Beiträge zum logarithmischen Kontowachstum in Brokerzeit. Pro Abschluss wird der Logarithmus
+    des Verhältnisses von neuem zu vorherigem Saldo mit 100 multipliziert. Die Beiträge addieren sich.
+    Die Zeitgrenze wurde nach Sichtung der Ergebnisse getestet. In Ultima zeigt Diagnose → Handelszeiten
+    auch die Verkäufe und K10.</p>
+    <div><table><tr><th>Profil</th><th>Vor 08 Uhr</th><th>Log-%</th><th>Ab 08 Uhr</th><th>Log-%</th></tr>
+    {session_table(root)}</table></div>
     <h2>Was ändert sich gegenüber Pro?</h2>
     <p>Anchor verwendet für die Ausstiegsschwellen dieselbe Kursbasis wie bei der Berechnung von
     Stopp und Ziel. Clock zählt Minutenwechsel ab der Einstiegsminute und nutzt für die Gewinnsicherung
@@ -233,7 +288,7 @@ def build():
     Die letzten drei Spalten zählen abweichende Ausstiegsminuten bei diesen gemeinsamen Einstiegen.
     Preise und Positionsgrößen können auch bei gleicher Minute abweichen.</p>
     <div><table><tr><th>Profil</th><th>Gemeinsam</th><th>Nur Pro</th><th>Nur Variante</th>
-    <th>Anderer Ausstieg</th><th>Davon K7</th><th>Davon K10</th></tr>{pro_changes(root)}</table></div>
+    <th>Anderer Ausstieg</th><th>Davon K7</th><th>Davon K10</th></tr>{changes(root, PRO_STUDY)}</table></div>
     <h2>Vergleich mit Wiedereinstieg (Second)</h2>
     <p>Levels setzt Gold-Stopps und Ziele anhand der Vorminute und eines Slippage-Puffers.
     Trend filtert K7-Long-Einstiege mit mehr als 1,5 ATR Abstand zum EMA20 im 15-Minuten-Chart.

@@ -1,1 +1,1 @@
-{"query": {"model": "OpenRisk", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "dcc38f570c1d197bdf5870667372a7d1d461f1bce6ca111f10c44c5fb206a50d"}
+{"query": {"model": "OpenRisk", "capital": "5000.00", "start": "2025-09-01", "end": "2026-12-11", "cost": 1, "rule": 0}, "source": "MT5 Referenz", "version": "21145c789233246a6a9e0a1282463234659642bb57e5707a5554dd64099df99d"}

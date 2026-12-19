@@ -221,7 +221,7 @@ class App(tk.Tk):
         win.title('V203 · 12 C++-Gegenproben · 5.000 € · 01.09.2025 bis 11.12.2026' if sensitivity else self.pick.get()+'  ·  '+folder.name)
         win.geometry('1050x570')
         bar=tk.Frame(win,bg=BG);bar.pack(fill='x',padx=12,pady=10)
-        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','Monatsvergleich','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
+        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','Monatsvergleich','Handelszeiten','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
         selector=ttk.Combobox(bar,state='readonly',values=[n for n in names if (folder/(n+'.csv')).exists()],width=24)
         selector.current(0);selector.pack(side='left')
         self.label(bar,'  Filtern  ',MUTE).pack(side='left')
@@ -691,6 +691,12 @@ class App(tk.Tk):
                 ('Margin begrenzend','gold_margin_binding','Positive Größenlimits vor Lotrundung'),
                 ('Modulmaske','module_mask','8191 = alle Module aktiv'),
                 ('Filterprofil','gate_modules',self.pick.get()),
+                ('Frühe Sicherung','fast_locks','K7-Stopps schon zwischen 0,5 und 0,75 R nachgezogen'),
+                ('K7 Frühhandel','day_skips','Ausgelassene K7-Käufe ab 08 Uhr Brokerzeit'),
+                ('K7 Aufwärtstrend','momentum_skips','Ausgelassene K7-Käufe bei positiver M15/H1-Bewertung'),
+                ('K7 Gegentrend','countertrend_skips','Ausgelassene K7-Käufe bei negativer M15/H1-Bewertung'),
+                ('K10 Bestätigung','wait_k10','Prüfungen mit aufgeschobener Gewinnsicherung bei K10 Short'),
+                ('K7 Bestätigung','wait_k7','Prüfungen mit aufgeschobener Gewinnsicherung bei K7'),
                 ('Frühe Signale','early_signals','Zusätzliche K6-, K8-, K9- und K11-Signale nach Handelspausen'),
                 ('Signalkurs','anchor_count','Goldpositionen mit Ausstiegsschwellen auf Signalbasis'),
                 ('Minutenwechsel','clock_count','Auswertungen mit dem letzten Tick der Vorminute'),

@@ -20,7 +20,7 @@ Für einen eigenständigen Test mit neuem Startsaldo **Neu testen** wählen. Wen
 
 ## V203-Forschung
 
-**V203-Forschung** vergleicht 30 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+**V203-Forschung** vergleicht 36 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
 
 Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
 
@@ -34,6 +34,29 @@ Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf 
 | Pattern | 1:100 | 90.710,35 | +1.714,21 % | 16,76 % | 1.273 | 947 |
 | Both | 1:100 | 90.914,01 | +1.718,28 % | 16,92 % | 1.350 | 1.044 |
 | Session | 1:100 | 124.050,02 | +2.381,00 % | 14,61 % | 1.371 | 1.064 |
+
+### Varianten von Minutenwechsel (Clock)
+
+Die Versuche übernehmen die Risikogrenzen, den simulierten Hebel 1:100 und das Startkapital von 5.000 EUR aus Clock. Alle Profile decken den Zeitraum vom 01.09.2025 bis einschließlich 11.12.2026 ab.
+
+| Profil | Endsaldo EUR | Rendite | Max. Equity-DD | Trades |
+|---|---:|---:|---:|---:|
+| Clock | 322.934,85 | +6.358,70 % | 13,40 % | 1335 |
+| Guard | 173.280,99 | +3.365,62 % | 14,27 % | 1226 |
+| Close10 | 328.742,34 | +6.474,85 % | 13,45 % | 1336 |
+| Close7 | 249.537,47 | +4.890,75 % | 13,41 % | 1321 |
+| Reversal | 294.969,60 | +5.799,39 % | 14,73 % | 1274 |
+| Dawn | 297.237,57 | +5.844,75 % | 15,62 % | 1187 |
+| Swift | 212.637,41 | +4.152,75 % | 15,60 % | 1416 |
+
+- **Close10** wartet bei K10 Short mit dem Nachziehen des Stopps auf 0,25 R Gewinn, bis der letzte gültige Briefkurs einer abgeschlossenen Minute mindestens 1 R Gewinn bestätigt. R ist der Abstand zwischen Einstieg und anfänglichem Stopp.
+- **Close7** verlangt die Bestätigung bei K7 Long und Short ab der bisherigen Schwelle von 0,75 oder 1 R.
+- **Guard** lässt K7-Käufe bei negativer Trendbewertung aus M15 und H1 aus. **Reversal** überspringt Käufe bei positiver Bewertung. Die Filter betreffen auch Wiedereinstiege.
+- **Dawn** lässt K7-Käufe einschließlich Wiedereinstiegen nur vor 08 Uhr Brokerzeit zu. Die Grenze entspricht dem Beginn der bisherigen Risikoreduktion. Die Auswahl erfolgte nach Sichtung der Daten.
+- **Swift** zieht bei K7 mit einer Kostenquote bis 5,5 % den Stopp nach einer günstigen Bewegung von 0,5 R auf 0,25 R Gewinn nach, sofern der Kurs es erlaubt.
+
+Close10 liegt in 8 von 16 Monaten vor Clock. Ohne Juni 2026 liegt der rechnerische Endsaldo 0,90 % unter Clock. Bei 1.334 gemeinsamen Einstiegen hat Close10 neun andere Ausstiegsminuten, alle bei K10.
+Unter **Diagnose → Handelszeiten** sind die Beiträge von K7 und K10 zum logarithmischen Kontowachstum nach Richtung und Einstiegszeit aufgeteilt. **Monatsvergleich** vergleicht die Varianten mit Clock. Die letzte Spalte lässt jeweils einen Monat rechnerisch weg. Der Verlauf und die Positionsgrößen werden dabei nicht neu simuliert. Diese Auswertung ersetzt keinen Test auf unabhängigen Daten.
 
 ### Varianten von Pro
 

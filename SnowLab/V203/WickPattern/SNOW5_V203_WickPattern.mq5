@@ -12,6 +12,8 @@ long rankChanges=0,k9Locks=0; // 1024: order concurrent signals and protect K9
 // 2048: signal reference for management only. 4096: completed-minute clock.
 // 8192: wait for a tradable spread. 16384: single remaining execution on open trades.
 long waitedWindows=0,spreadRecovered=0,windowTimeout=0,openRiskChecks=0;
+long momentumSkips=0,daySkips=0,fastLocks=0;
+long counterTrendSkips=0,waitK10=0,waitK7=0;
 long earlySignals=0; // 32768: additional M5 modules after session gaps
 long anchorCount=0,clockCount=0;
 long extensionSkips=0,quoteMinutes=0,quoteGaps=0;
@@ -244,6 +246,25 @@ void Enter(SnowSignal &s,datetime t)
    if((GateModules&256)!=0&&k==7&&d>0)
    {
       if(g5.End(0)!=t||!g15.Fresh(t)||g15.atr[1]<=0){Skip(t,k,d,"EXTENSION_DATA");return;}
+      // Use the existing 08:00 start of reduced K7 long exposure.
+      if((GateModules&1048576)!=0&&SnowHour(t)>=8)
+      {
+         daySkips++;
+         Skip(t,k,d,"DAY_LONG");
+         return;
+      }
+      if((GateModules&524288)!=0&&g60.Fresh(t)&&ContextGrade(d)>0)
+      {
+         momentumSkips++;
+         Skip(t,k,d,"MOMENTUM");
+         return;
+      }
+      if((GateModules&65536)!=0&&g60.Fresh(t)&&ContextGrade(d)<0)
+      {
+         counterTrendSkips++;
+         Skip(t,k,d,"COUNTERTREND");
+         return;
+      }
       if(g5.C(1)-g15.e20[0]>1.5*g15.atr[1])
       {
          extensionSkips++;
@@ -691,8 +712,20 @@ void Manage(datetime t)
       // already retraced past the proposed stop, do not claim a fictional fill.
       double paid=0;
       if(k==7&&!ReadGV(Key(ticket,"fr"),paid)){Latch("Missing entry cost");continue;}
-      if((k==7&&mfe>=(paid>.055?1.0:.75))||(k==10&&d<0&&mfe>=1))desired=ep+d*.25*r;
       double closeR=byMinute&&lastExit>0?d*(lastExit-ep)/r:cur;
+      // Confirm the 0.25 R lock on a completed minute. Existing stops never loosen.
+      double trigger=k==7?(paid>.055?1.0:.75):1.0;
+      bool fast=k==7&&(GateModules&2097152)!=0&&paid<=.055&&mfe>=.5&&mfe<trigger;
+      if(fast)desired=ep+d*.25*r;
+      if((k==7||(k==10&&d<0))&&mfe>=trigger)
+      {
+         bool confirm=(GateModules&(k==7?262144:131072))!=0;
+         if(!confirm||(lastExit>0&&closeR>=trigger))desired=ep+d*.25*r;
+         else if(d*(ep+d*.25*r-sl)>TickSize(sym)*.5)
+         {
+            if(k==7)waitK7++;else waitK10++;
+         }
+      }
       if((k==7||k==10||k==11)&&closeR>=1.25)
       {
          double one=0;
@@ -711,6 +744,7 @@ void Manage(datetime t)
          else
          {
             if(k==9)k9Locks++;
+            if(fast)fastLocks++;
             AuditEvent(t,k,d,"STOP_TIGHTENED",IntegerToString((long)ticket),ep,desired,tp);
          }
       }
@@ -811,6 +845,12 @@ double OnTester()
       Metric("spread_recovered",-1,spreadRecovered);
       Metric("window_timeout",-1,windowTimeout);
       Metric("open_risk_checks",-1,openRiskChecks);
+      Metric("fast_locks",-1,fastLocks);
+      Metric("day_skips",-1,daySkips);
+      Metric("momentum_skips",-1,momentumSkips);
+      Metric("countertrend_skips",-1,counterTrendSkips);
+      Metric("wait_k10",-1,waitK10);
+      Metric("wait_k7",-1,waitK7);
       Metric("early_signals",-1,earlySignals);
       Metric("anchor_count",-1,anchorCount);
       Metric("clock_count",-1,clockCount);
