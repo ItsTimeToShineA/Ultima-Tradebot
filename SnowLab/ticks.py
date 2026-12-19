@@ -6,6 +6,10 @@ from pathlib import Path
 from .V203 import analyse, tester, vergleich, paare
 
 PROFILES = {
+    'Long9': 'V203 MT5 · KI K9 Long',
+    'Confirm9': 'V203 MT5 · KI K9 Bestätigung',
+    'Blend9': 'V203 MT5 · KI K9 Modellmix',
+    'Wide9': 'V203 MT5 · KI K9 Spielraum',
     'Fade': 'V203 MT5 · K11 Trendprüfung',
     'Step': 'V203 MT5 · K7 zweite Stufe',
     'Stretch': 'V203 MT5 · Trendziel',
@@ -59,9 +63,14 @@ ENTRIES.update({model: ENTRIES['Clock'] | flags for model,flags in CLOCK_FLAGS.i
 CLOSE_FLAGS = {'Swing':8388608, 'Mirror':4194304, 'Half':16777216, 'Turn':33554432, 'Stretch':67108864, 'Step':134217728, 'Fade':536870912}
 ENTRIES.update({model: ENTRIES['Close10'] | flags for model,flags in CLOSE_FLAGS.items()})
 
+K9_MODES = {'Wide9':1, 'Blend9':2, 'Confirm9':3, 'Long9':4}
+ENTRIES.update({model: ENTRIES['Fade'] for model in K9_MODES})
+
 def settings(model):
     if model not in PROFILES:
         raise ValueError('Unbekanntes MT5-Profil')
+    if model in K9_MODES:
+        return dict(settings("Fade"),k9mode=K9_MODES[model])
     if model in ENTRIES or model in GATES:
         return dict(scale=1.,mask=8191,gate=True,leverage=100,modules=(ENTRIES | GATES)[model])
     return dict(

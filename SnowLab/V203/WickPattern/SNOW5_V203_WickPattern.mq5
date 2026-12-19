@@ -2,6 +2,9 @@
 #property version "1.03"
 #property description "SNOW5 R1 TESTER ONLY - module diagnostics and paired direction control"
 #include <Trade/Trade.mqh>
+#define K9_STUDY
+input int K9Mode=0; // 0 original, 1 wider, 2 weighted, 3 confirmed near misses, 4 wider longs
+long k9Added=0,k9Removed=0,k9Compared=0;
 #include "SNOW5_Signals.mqh"
 
 input string GoldSymbol="GOLD.pro";
@@ -812,6 +815,7 @@ int OnInit()
 {
    tester=MQLInfoInteger(MQL_TESTER)!=0;
    if(!tester)return INIT_FAILED;
+   if(K9Mode<0||K9Mode>4)return INIT_PARAMETERS_INCORRECT;
    if(!Demo()||MQLInfoInteger(MQL_OPTIMIZATION)){Print("R1 runs ONLY in individual Strategy Tester passes, no account trading or optimization.");return INIT_FAILED;}
    if(TestModule< -1||TestModule>12||ExitPolicy<0||ExitPolicy>1||FxMaxAgeSeconds<15||FxMaxAgeSeconds>300||!CleanTag(AuditTag))return INIT_PARAMETERS_INCORRECT;
    if(AccountInfoString(ACCOUNT_CURRENCY)!="EUR"||AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
@@ -891,6 +895,10 @@ double OnTester()
       Metric("open_risk_checks",-1,openRiskChecks);
       Metric("monthly_payments",-1,topUps);
       Metric("final_balance",-1,AccountInfoDouble(ACCOUNT_BALANCE));
+      Metric("k9_mode",-1,K9Mode);
+      Metric("k9_added",-1,k9Added);
+      Metric("k9_removed",-1,k9Removed);
+      Metric("k9_compared",-1,k9Compared);
       Metric("fade_locks",-1,fadeLocks);
       Metric("step_locks",-1,stepLocks);
       Metric("extended_targets",-1,extendedTargets);

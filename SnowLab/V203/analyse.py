@@ -7,7 +7,7 @@ def read(p):
 def stamp(x):return dt.datetime.fromtimestamp(int(float(x)),dt.timezone.utc).strftime('%Y-%m-%d %H:%M')
 def check(ok,msg):
     if not ok:raise ValueError(msg)
-def analyse(out,q,scale=.25,mask=8191,gate=False,leverage=20,modules=0):
+def analyse(out,q,scale=.25,mask=8191,gate=False,leverage=20,modules=0,k9mode=0):
     start,end=q['start'],q['end']
     cap=float(q['capital'])
     until=dt.date.fromisoformat(end)+dt.timedelta(days=1)
@@ -30,6 +30,8 @@ def analyse(out,q,scale=.25,mask=8191,gate=False,leverage=20,modules=0):
             w=csv.writer(fp,delimiter=';');w.writerow(header);w.writerows(rows)
     stats={r['metric']:float(r['value']) for r in audit('summary') if r['module']=='-1'}
     for k,v in dict(initial_deposit=cap,risk_scale=scale,module_mask=mask,test_module=-1,enable_tester_orders=1,leverage=leverage,visual_mode=0,adaptive_risk=0,adaptive_regime_filter=0,research_cost_gate=int(gate),exit_policy=0).items():check(stats[k]==v,k)
+    check(stats.get('k9_mode',0)==k9mode,'K9-Modus')
+    if k9mode:check(f'K9Mode={k9mode}</b>' in report,'K9-Modus im Bericht')
     if modules:
         check(stats['gate_modules']==modules and f'GateModules={modules}</b>' in report,'K7/K10-Profil')
     check('ResearchCostGate='+str(bool(stats['research_cost_gate'])).lower()+'</b>' in report,'Kostenprofil im Bericht')

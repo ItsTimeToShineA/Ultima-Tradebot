@@ -92,8 +92,8 @@ class Integration(unittest.TestCase):
             self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
 
     def test_month_comparison(self):
-        from .research import STUDY,PRO_STUDY,CLOCK_STUDY,CLOSE_STUDY
-        comparisons = {m:group[0] for group in (STUDY,PRO_STUDY,CLOCK_STUDY,CLOSE_STUDY) for m in group[1:]}
+        from .research import STUDY,PRO_STUDY,CLOCK_STUDY,CLOSE_STUDY,AI_STUDY
+        comparisons = {m:group[0] for group in (STUDY,PRO_STUDY,CLOCK_STUDY,CLOSE_STUDY,AI_STUDY) for m in group[1:]}
         for model,baseline in comparisons.items():
             folder = lab.ROOT/'SnowLab/archive'/model
             stats = lab.read(folder/'summary.csv')[0]
@@ -125,7 +125,7 @@ class Integration(unittest.TestCase):
 
     def test_sessions(self):
         from .research import CLOCK_STUDY
-        for model in [*CLOCK_STUDY,*ticks.CLOSE_FLAGS]:
+        for model in [*CLOCK_STUDY,*ticks.CLOSE_FLAGS,*ticks.K9_MODES]:
             folder=lab.ROOT/'SnowLab/archive'/model
             rows=ticks.diagnostics(folder,'Handelszeiten')[1:]
             growth=ticks.diagnostics(folder,'Wachstum')[1:]
@@ -136,6 +136,40 @@ class Integration(unittest.TestCase):
                 self.assertEqual(sum(int(r[3]) for r in group),sum(int(r[3]) for r in reference))
                 self.assertAlmostEqual(sum(float(r[5]) for r in group),
                                        sum(float(r[5]) for r in reference),delta=.0031)
+
+    def test_k9_decisions(self):
+        def decisions(model):
+            folder=lab.ROOT/'SnowLab/archive'/model
+            stats,trades=lab.validate(folder,lab.key(model,5000,*lab.FULL))
+            rows=ticks.diagnostics(folder,'KI-Signale')[1:]
+            actual=[r for r in trades if r['module']=='9']
+            self.assertEqual(len(actual),sum(r[6]=='Ja' for r in rows))
+            self.assertAlmostEqual(sum(float(r['net']) for r in actual),
+                                   sum(float(r[7] or 0) for r in rows),places=2)
+            for r in rows:
+                self.assertGreaterEqual(r[0],'2026-01')
+                self.assertEqual(float(r[2])>=float(r[3]),r[5]=='Ja')
+                if r[6]=='Ja':self.assertEqual(r[5],'Ja')
+            return stats,{(r[0],r[1]):r for r in rows}
+        _,base=decisions('Fade')
+        for model,mode in ticks.K9_MODES.items():
+            stats,actual=decisions(model)
+            self.assertEqual(float(stats['k9_mode']),mode)
+            self.assertEqual(float(stats['risk_scale']),1)
+            self.assertEqual(float(stats['leverage']),100)
+            self.assertEqual(float(stats['quote_gaps']),0)
+            self.assertEqual(base.keys(),actual.keys())
+            self.assertEqual(float(stats['k9_added']),sum(actual[k][5]=='Ja' and base[k][5]=='Nein' for k in base))
+            self.assertEqual(float(stats['k9_removed']),sum(actual[k][5]=='Nein' and base[k][5]=='Ja' for k in base))
+            for k,r in actual.items():
+                if mode in (1,4):
+                    shift=.05 if mode==1 or k[1]=='Long' else 0
+                    self.assertAlmostEqual(float(r[3]),float(base[k][3])-shift)
+                if mode in (2,3) and k[0].startswith('2026-01'):
+                    self.assertEqual(r[2:6],base[k][2:6])
+                if mode==3:
+                    self.assertEqual(r[2],base[k][2])
+                    self.assertIn(round(float(base[k][3])-float(r[3]),5),(0,.05))
 
     def test_close_variants(self):
         for model,flags in ticks.CLOSE_FLAGS.items():
@@ -178,6 +212,58 @@ class Integration(unittest.TestCase):
                     self.assertAlmostEqual(float(r['sl']),entry+.6*span,delta=.011)
                 fills[key]=r
             self.assertEqual(len(extended),int(float(stats.get('extended_targets',0))))
+
+    def test_periods(self):
+        from . import periods
+        import datetime as dt
+        results=periods.results()
+        self.assertEqual(len(results),1+len(periods.WINDOWS))
+        days=lambda pair:dt.date.fromisoformat(pair[1])-dt.date.fromisoformat(pair[0])
+        self.assertEqual(days(lab.FULL),days(periods.WINDOWS['Verschoben']))
+        before=periods.ROOT/'Fade'/'Vorperiode'
+        self.assertEqual(lab.read(before/'trades.csv'),lab.read(periods.ROOT/'Fade'/'Verschoben'/'trades.csv'))
+        self.assertEqual(float(lab.read(before/'summary.csv')[0]['entry_locks']),1)
+        tags=set()
+        for model in periods.PROFILES:
+            for name,(start,end) in periods.windows(model).items():
+                folder=periods.ROOT/model/name
+                q=lab.key(model,5000,start,end)
+                stats,trades=lab.validate(folder,q)
+                first=lab.stamp(float(stats['first_observed_epoch']))[:10]
+                self.assertEqual(first,'2026-01-02' if start=='2026-01-01' else start)
+                self.assertEqual(lab.stamp(float(stats['last_observed_epoch']))[:10],end)
+                self.assertTrue(any(p==folder and item==q and source!='Älterer Stand'
+                                    for _,p,item,source in lab.history(model)))
+                self.assertEqual(float(stats['leverage']),100)
+                self.assertEqual(float(stats['risk_scale']),1)
+                self.assertEqual(float(stats['gate_modules']),ticks.ENTRIES['Fade'])
+                self.assertEqual(float(stats['k9_mode']),ticks.K9_MODES.get(model,0))
+                self.assertEqual(float(stats['monthly_payments']),0)
+                self.assertEqual(float(stats['postfill_unknown_or_breach']),0)
+                tag=stats['tag']
+                self.assertNotIn(tag,tags)
+                tags.add(tag)
+                report=(folder/(tag+'.htm')).read_text('utf-16')
+                self.assertIn('100% echter Ticks',report)
+                self.assertIn('AuditTag='+tag+'</b>',report)
+                self.assertIn('Model=4',(folder/'test.ini').read_text('utf-16').splitlines())
+                self.assertFalse(any(t['module']=='9' and t['entry']<'2026-01' for t in trades))
+
+    def test_ai_monthly(self):
+        from . import small
+        from tempfile import TemporaryDirectory
+        import shutil
+        models=small.monthly_models()
+        self.assertIn('Fade',models)
+        self.assertTrue(set(models)&set(ticks.K9_MODES))
+        for model in models:
+            src=small.ROOT/'L100'/model
+            with TemporaryDirectory() as work:
+                out=shutil.copytree(src,lab.Path(work)/'test')
+                info=small.analyse(out,model,True,100)
+                self.assertEqual(info['capital'],1600)
+                self.assertEqual(info['breaches'],0)
+                self.assertEqual(lab.read(src/'Ergebnis.csv'),lab.read(out/'Ergebnis.csv'))
 
     def test_small_account(self):
         from . import small
@@ -349,6 +435,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(app.model(),'K9')
         self.assertEqual(len(app.pick['values']),9+len(ticks.PROFILES))
         app.research()
+        app.period_tests()
         app.small_account()
         app.compare()
         for name in app.pick['values']:

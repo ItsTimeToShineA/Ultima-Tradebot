@@ -20,7 +20,7 @@ Für einen eigenständigen Test mit neuem Startsaldo **Neu testen** wählen. Wen
 
 ## V203-Forschung
 
-**V203-Forschung** vergleicht 43 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
+**V203-Forschung** vergleicht 47 archivierte MT5-Läufe mit dem C++-Ergebnis. Doppelklick öffnet das jeweilige Profil. **Versuchsbericht** öffnet den [lokalen HTML-Vergleich](Forschung.html). In der **Diagnose** zeigt Wachstum die Beiträge der Module zum logarithmischen Kontowachstum. Der Bericht lässt sich mit `python -m SnowLab.research` aus den Archiven erzeugen.
 
 Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf Minutenbasis erreicht 517.949,70 EUR (+10.258,99 %). Die MT5-Berichte weisen 100 % echte Ticks aus. Modell 4 mit ExecutionMode 0 simuliert keine zusätzliche Netzwerklatenz. Die Varianten wurden auf denselben historischen Daten entwickelt und verglichen. Ein unabhängiger Test auf neuen Daten steht noch aus.
 
@@ -34,6 +34,49 @@ Startkapital und Zeitraum sind für alle Varianten gleich. Die C++-Referenz auf 
 | Pattern | 1:100 | 90.710,35 | +1.714,21 % | 16,76 % | 1.273 | 947 |
 | Both | 1:100 | 90.914,01 | +1.718,28 % | 16,92 % | 1.350 | 1.044 |
 | Session | 1:100 | 124.050,02 | +2.381,00 % | 14,61 % | 1.371 | 1.064 |
+
+### K9 mit der K11-Trendprüfung aus Fade
+
+Die vorhandenen K9-Entscheidungsbäume und Merkmale bleiben unverändert. Jeder Test verwendet dieselben Brokerkurse, ein separates Konto mit 5.000 EUR, den simulierten Kontohebel 1:100 und Risikofaktor 1,00. Der Score ist keine kalibrierte Gewinnwahrscheinlichkeit.
+
+| Profil | K9-Freigaben | K9-Trades | K9-Gewinner | Gewinner gesamt | Rendite | Equity-DD |
+|---|---:|---:|---:|---:|---:|---:|
+| Fade | 135 | 44 | 29 | 716 | +6.515,48 % | 13,45 % |
+| Wide9 | 182 | 64 | 34 | 720 | +5.788,47 % | 13,45 % |
+| Blend9 | 129 | 44 | 29 | 716 | +6.543,71 % | 13,45 % |
+| Confirm9 | 143 | 46 | 30 | 717 | +6.578,76 % | 13,45 % |
+| Long9 | 161 | 55 | 33 | 719 | +6.521,30 % | 13,45 % |
+
+- **Wide9** senkt die monatliche Schwelle um 0,05 Scorepunkte. **Long9** tut das nur bei Käufen. Die Auswahl von Long9 erfolgte nach Sichtung der Ergebnisse von Wide9.
+- **Blend9** gewichtet Score und Schwelle zu 75 % aus dem aktuellen Modell und 25 % aus dem vorherigen Monatsmodell. **Confirm9** senkt die Schwelle um 0,05 nur bei Zustimmung des vorherigen Modells. Beide verwenden für die zwei Bewertungen dieselben zum Signalzeitpunkt vorliegenden Merkmale. Fehlt das frühere Modell, gilt die normale Schwelle.
+- **Diagnose → KI-Signale** zeigt bewertete Kandidaten vor den Portfolio- und Risikoregeln und die tatsächlichen Ausführungen. Der Monatsvergleich und der Gewinnvergleich der vier neuen Profile beziehen sich auf Fade.
+
+Ohne März 2026 liegt der rechnerische Endsaldo von Confirm9 um 0,46 % unter Fade. Die anderen Module reagieren auf veränderte K9-Positionen. Der Nettoertrag von K9 allein ist bei Confirm9 niedriger als bei Fade. Die neue Regel ist nicht unabhängig validiert. Der separate Chart-Kandidat bleibt bei Close10.
+
+### Zeitprüfung
+
+Unter **V203-Forschung → Zeiträume** stehen die Läufe mit neuem Konto und dem unveränderten Regelwerk. Die Zeitfenster sind in `periods.py` hinterlegt. `python -m SnowLab.periods Verschoben --model Confirm9` startet einen neuen lokalen Test, wenn MT5 geschlossen ist.
+
+| Profil | Fenster | Beobachtet | Saldo € | Rendite | Max. Equity-DD | Trades | Gewinner | K9 | Sperren |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Fade | Referenz | 2025-09-01 – 2026-12-11 | 330.773,98 | 6.515,48 % | 13,45 % | 1334 | 716 | 44 | 0 |
+| Fade | Vorperiode | 2025-01-02 – 2025-08-29 | 4.833,84 | -3,32 % | 20,06 % | 288 | 115 | 0 | 1 |
+| Fade | Sommer2025 | 2025-06-02 – 2025-08-29 | 4.057,09 | -18,86 % | 20,08 % | 83 | 26 | 0 | 1 |
+| Fade | Verschoben | 2025-01-02 – 2026-04-13 | 4.833,84 | -3,32 % | 20,06 % | 288 | 115 | 0 | 1 |
+| Fade | Halbjahr1 | 2026-01-02 – 2026-06-30 | 14.821,44 | 196,43 % | 12,39 % | 555 | 291 | 21 | 0 |
+| Fade | Halbjahr2 | 2026-07-01 – 2026-12-11 | 39.960,86 | 699,22 % | 10,80 % | 501 | 286 | 23 | 0 |
+| Fade | Nachperiode | 2026-12-14 – 2026-12-15 | 5.062,81 | 1,26 % | 3,71 % | 9 | 4 | 0 | 0 |
+| Confirm9 | Referenz | 2025-09-01 – 2026-12-11 | 333.938,04 | 6.578,76 % | 13,45 % | 1336 | 717 | 46 | 0 |
+| Confirm9 | Verschoben | 2025-01-02 – 2026-04-13 | 4.833,84 | -3,32 % | 20,06 % | 288 | 115 | 0 | 1 |
+| Confirm9 | Halbjahr1 | 2026-01-02 – 2026-06-30 | 15.136,64 | 202,73 % | 12,39 % | 555 | 292 | 22 | 0 |
+| Confirm9 | Halbjahr2 | 2026-07-01 – 2026-12-11 | 39.490,54 | 689,81 % | 10,80 % | 502 | 286 | 24 | 0 |
+| Confirm9 | Nachperiode | 2026-12-14 – 2026-12-15 | 5.062,81 | 1,26 % | 3,71 % | 9 | 4 | 0 | 0 |
+
+Die 6.500 % haben sich bei einem gleich langen Test mit früherem Start nicht wiederholt. Jeder Lauf startet bei 5.000 € mit Hebel 1:100 ohne Einzahlungen. Die Rendite gilt jeweils für den gesamten Zeitraum. MT5 meldet für alle Läufe 100 % echte Ticks.
+
+- Am 22.05.2025 verhinderte die 20-%-Sperre weitere Einstiege. Die Vorperiode und beide verschobenen Tests enthalten dieselben 288 Trades. Der nachträglich gewählte Sommerstart liegt in der Vorperiode und löste erneut die Sperre aus.
+- K9 hat erst ab Januar 2026 Modelle. Vorperiode und Sommer wurden daher nur für Fade gerechnet. Beide Abschnitte aus 2026 bis zum 11.12. liegen innerhalb des Entwicklungszeitraums. Confirm9 lag im ersten Abschnitt vor Fade und im zweiten dahinter.
+- In den zwei späteren Handelstagen gab es keinen K9-Trade. Ein unabhängiger Nachweis für die KI-Änderung fehlt.
 
 ### Varianten von K10 Minutenschluss (Close10)
 

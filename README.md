@@ -2,17 +2,25 @@
 
 ## Ultima mit SNOW5 V203
 
-**START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 52 Ansichten mit R12, 43 V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
+**START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 56 Ansichten mit R12, 47 V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
 
 [V203-Tickvergleich zum lokalen Öffnen](SnowLab/Forschung.html) · [Bedienung, Installation und Prüfungen](SnowLab/README.md) · [Interaktiver Bericht zum lokalen Öffnen](SnowLab/SNOW5-Bericht.html) · [C++-Gegenproben](SnowData/Sensitivitaet/Vergleich.csv)
 
+## Zeitvergleich der V203
+
+`& ".\START_ULTIMA.bat" Zeitraeume` öffnet die [zehn zusätzlichen MT5-Tests](SnowLab/README.md#zeitprüfung) neben den beiden Referenzläufen. Beim gleich langen Test ab Januar 2025 endeten Fade und Confirm9 mit −3,32 %. Beim Neustart im Juni 2025 verlor Fade 18,86 %. Die rund 6.500 % aus der Referenz haben sich nicht bestätigt.
+
 ## 100 EUR mit und ohne monatliche Einzahlung
 
-`& ".\START_ULTIMA.bat" Konto100` öffnet die vier historischen Close10-Szenarien. [Kontocheck, Monatsplan und Demoanleitung](SnowLab/START_100_EUR.md) beschreiben die gemessene Gold-Margin und die Grenzen des separaten Chart-Kandidaten. Der Chart-Code kann bei manueller Freigabe echte Orders senden. Er ist standardmäßig deaktiviert und noch nicht im laufenden Markt validiert. Die Desktop-App simuliert ausschließlich.
+`& ".\START_ULTIMA.bat" Konto100` öffnet die vier historischen Close10-Szenarien sowie die Monatspläne für Fade und Confirm9. [Kontocheck, Monatsplan und Demoanleitung](SnowLab/START_100_EUR.md) beschreiben die gemessene Gold-Margin und die Grenzen des separaten Chart-Kandidaten. Der Chart-Code kann bei manueller Freigabe echte Orders senden. Er ist standardmäßig deaktiviert und noch nicht im laufenden Markt validiert. Die Desktop-App simuliert ausschließlich.
+
+## Andere Zeiträume
+
+`& ".\START_ULTIMA.bat" Zeitraeume` öffnet die gesonderten MT5-Läufe von Fade und Confirm9 mit jeweils 5.000 EUR Startkapital. Ein Doppelklick lädt den jeweiligen Lauf. Die unabhängigen Kontostarts verwenden teilweise dieselben Kurse. Die Daten außerhalb des Entwicklungszeitraums reichen für eine Bestätigung der hohen Rendite mit K9 nicht aus.
 
 ## Desktop-App starten
 
-Direkt zum archivierten Profil **V203 MT5 · K11 Trendprüfung** mit +6.515,48 % im historischen MT5-Test führt im Projektordner der PowerShell-Befehl `& ".\START_ULTIMA.bat" Fade`. Die früheren Profile sind mit `Close10`, `Clock`, `Pro` und `Second` verfügbar. Ohne Profil startet weiterhin K9. Der [Vergleich der Einstiege](SnowLab/README.md) beschreibt die Versuche und die Grenzen des Tests.
+Direkt zum archivierten Profil **V203 MT5 · KI K9 Bestätigung** mit +6.578,76 % im historischen MT5-Test führt im Projektordner der PowerShell-Befehl `& ".\START_ULTIMA.bat" Confirm9`. Die früheren Profile sind mit `Fade`, `Close10`, `Clock`, `Pro` und `Second` verfügbar. Ohne Profil startet weiterhin K9. Der [Vergleich der Einstiege](SnowLab/README.md) beschreibt die Versuche und die Grenzen des Tests.
 
 Doppelklick auf **START_ULTIMA.bat** oder in PowerShell im Projektordner `py -3.13 .\ultima_gui.pyw`. Die [Anleitung und der 100-Euro-Vergleich](BotLab/README.md) erläutern die sechs Ansichten, die Unterschiede zwischen Signal-Replay und MT5-Test sowie die Grenzen des historischen SNOW5-Berichts. Die App simuliert ausschließlich.
 

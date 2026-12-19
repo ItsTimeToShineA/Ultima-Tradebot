@@ -121,7 +121,33 @@ double LearnScore(datetime t,int d,int mask,double dist,double spread,double &li
    MqlDateTime dt;TimeToStruct(t,dt);x[23]=MathSin(2*M_PI*dt.hour/24);x[24]=MathCos(2*M_PI*dt.hour/24);
    x[25]=(dt.day_of_week+6)%7;x[26]=d;for(int i=0;i<8;i++)x[27+i]=(mask&(1<<i))!=0?1:0;
    for(int i=0;i<35;i++)x[i]=MathMax(-20,MathMin(20,x[i]));
-   return SnowMLScore(t,x,lim);
+   double score=SnowMLScore(t,x,lim);
+#ifdef K9_STUDY
+   if(K9Mode!=0 && lim<1e9)
+   {
+      bool passed=score>=lim;
+      if(K9Mode==1||(K9Mode==4&&d>0))lim-=.05;
+      else if(K9Mode==2||K9Mode==3)
+      {
+         // Evaluate the same current features with the previous month's trees.
+         dt.day=1;dt.hour=0;dt.min=0;dt.sec=0;
+         double priorLimit=0,prior=SnowMLScore(StructToTime(dt)-1,x,priorLimit);
+         if(priorLimit<1e9)
+         {
+            k9Compared++;
+            if(K9Mode==2)
+            {
+               score=.75*score+.25*prior;
+               lim=.75*lim+.25*priorLimit;
+            }
+            if(K9Mode==3&&prior>=priorLimit)lim-=.05;
+         }
+      }
+      if(!passed&&score>=lim)k9Added++;
+      if(passed&&score<lim)k9Removed++;
+   }
+#endif
+   return score;
 }
 int ContextGrade(int d)
 {

@@ -12,6 +12,11 @@ ROOT = Path(__file__).parent / 'Kleinkonto'
 PLAN = 268435456
 
 
+def monthly_models():
+    return [model for model in ['Fade',*ticks.K9_MODES]
+            if (ROOT/'L100'/model/'Ergebnis.csv').is_file()]
+
+
 def run(model='Close10', monthly=True, leverage=20):
     out = Path(tempfile.mkdtemp(prefix=f'small-{model}-{int(monthly)}-L{leverage}-',dir=lab.HOME))
     print(out,flush=True)
@@ -41,6 +46,10 @@ def analyse(folder, model, monthly, leverage=20):
         require(item in report,item)
     prefix = 'SNOW5_R1_'+tag
     stats = {r['metric']:Decimal(r['value']) for r in lab.read(folder/(prefix+'_summary.csv')) if r['module']=='-1'}
+    mode=ticks.K9_MODES.get(model,0)
+    require(stats.get('k9_mode',0)==mode,'K9-Modus')
+    if mode:
+        require(f'K9Mode={mode}' in ini and f'K9Mode={mode}</b>' in report,'K9-Profil')
     for k,v in dict(initial_deposit=100,leverage=leverage,risk_scale=1,gate_modules=mask,
                     monthly_payments=15 if monthly else 0).items():
         require(stats[k]==v,k)
@@ -100,7 +109,7 @@ def analyse(folder, model, monthly, leverage=20):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser()
-    parser.add_argument('model',choices=['Close10',*ticks.CLOSE_FLAGS],default='Close10',nargs='?')
+    parser.add_argument('model',choices=['Close10',*ticks.CLOSE_FLAGS,*ticks.K9_MODES],default='Close10',nargs='?')
     parser.add_argument('--einmalig',action='store_true')
     parser.add_argument('--leverage',type=int,choices=(20,100),default=20)
     args=parser.parse_args()

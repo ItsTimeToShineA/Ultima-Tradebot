@@ -25,6 +25,7 @@ def render():
         text=text.replace(a,b)
     # Freeze strategy settings at the tested Close10 values. Only chart controls remain inputs.
     opts=dict(line.split('=',1) for line in (ROOT/'archive/Close10/inputs.set').read_text('utf-16').splitlines() if '=' in line)
+    opts['K9Mode']='0'  # chart remains on Close10
     if int(opts['GateModules'])!=ticks.ENTRIES['Close10']:
         raise ValueError('Close10 mask mismatch')
     def freeze(match):

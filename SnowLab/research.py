@@ -40,6 +40,7 @@ STUDY = ['Second','Levels','Trend','Quotes','Fusion','Precision','Combined','Pro
 PRO_STUDY = ['Pro',*[m for m in ticks.ENTRIES if 2048<=ticks.ENTRIES[m]<65536]]
 CLOCK_STUDY = ["Clock", *ticks.CLOCK_FLAGS]
 CLOSE_STUDY = ["Close10", *ticks.CLOSE_FLAGS]
+AI_STUDY = ["Fade", *ticks.K9_MODES]
 
 
 def stability(root,profiles=STUDY):
@@ -78,7 +79,7 @@ def stability(root,profiles=STUDY):
 
 def session_table(root):
     html = []
-    for model in [*CLOCK_STUDY,*ticks.CLOSE_FLAGS]:
+    for model in [*CLOCK_STUDY,*ticks.CLOSE_FLAGS,*ticks.K9_MODES]:
         folder=root/'archive'/model
         groups = {(k,d,h):[0,0,0.] for k in ('7','10') for d in ('0','1') for h in (True,False)}
         cash=5000.
@@ -104,6 +105,63 @@ def session_table(root):
     return ''.join(html)
 
 
+def period_table(model):
+    from . import periods
+    rows=[]
+    for name,start,end,cash,ret,dd,count,wins,k9,locks in periods.results(model):
+        cells=[name,start,end,fmt(cash),fmt(ret)+' %',fmt(dd)+' %',count,wins,k9,locks]
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def k9_table(root):
+    rows=[]
+    for model in AI_STUDY:
+        folder=root/'archive'/model
+        stats=lab.read(folder/'summary.csv')[0]
+        events=lab.read(folder/('SNOW5_R1_'+stats['tag']+'_events.csv'))
+        trades=lab.read(folder/'trades.csv')
+        actual={(r['entry'][:16],'1' if r['side']=='0' else '-1'):float(r['net'])
+                for r in trades if r['module']=='9'}
+        passed=0
+        seen=set()
+        with (folder/'KI-Signale.csv').open('w',encoding='utf-8-sig',newline='') as fp:
+            writer=csv.writer(fp,delimiter=';')
+            writer.writerow(['Minute','Richtung','Score','Schwelle','Regelmaske','Über Schwelle','Ausgeführt','Netto EUR'])
+            for e in events:
+                if e['stage'] not in ('ML_PASS','ML_BELOW'):
+                    continue
+                key=(lab.stamp(e['minute'])[:16],e['signal_side'])
+                if key in seen:
+                    raise ValueError(f'Doppeltes K9-Signal in {model}')
+                seen.add(key)
+                ok=e['stage']=='ML_PASS'
+                passed+=int(ok)
+                writer.writerow([key[0],'Long' if key[1]=='1' else 'Short',*e['details'].split('|'),
+                                 'Ja' if ok else 'Nein','Ja' if key in actual else 'Nein',actual.get(key,'')])
+        if not actual.keys()<=seen:
+            raise ValueError(f'K9-Ausführung ohne Score in {model}')
+        cells=[model,passed,int(float(stats.get('k9_added',0))),int(float(stats.get('k9_removed',0))),
+               len(actual),sum(x>0 for x in actual.values()),fmt(sum(actual.values())),
+               sum(float(t['net'])>0 for t in trades),fmt(lab.return_pct(stats['profit']))+' %',
+               fmt(float(stats['equity_dd_pct']))+' %']
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def k9_small(root):
+    rows=[]
+    for model in ['Close10',*AI_STUDY]:
+        folder=root/'Kleinkonto/L100'/('Monatlich' if model=='Close10' else model)
+        if not (folder/'Ergebnis.csv').exists():
+            continue
+        a=lab.read(folder/'Ergebnis.csv')[0]
+        cells=[model,fmt(float(a['margin']))+' %',fmt(float(a['net'])),fmt(float(a['balance'])),
+               a['wins']+' / '+a['trades'],fmt(float(a['dd']))+' %']
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
 def small_table(root):
     rows=[]
     for lev in (100,20):
@@ -117,7 +175,7 @@ def small_table(root):
     return ''.join(rows)
 
 
-def win_changes(root):
+def win_changes(root, profiles=CLOSE_STUDY):
     def index(model):
         trades=lab.read(root/'archive'/model/'trades.csv')
         result={(r['entry'][:16],r['symbol'],r['module'],r['side']):float(r['net']) for r in trades}
@@ -125,15 +183,16 @@ def win_changes(root):
             raise ValueError(f'Mehrdeutige Einstiege in {model}')
         return result
 
-    base=index('Close10')
+    baseline=profiles[0]
+    base=index(baseline)
     rows=[]
-    for model in CLOSE_STUDY:
+    for model in profiles:
         data=index(model)
         counts=[0]*4
-        if model!='Close10':
+        if model!=baseline:
             with (root/'archive'/model/'Gewinnvergleich.csv').open('w',encoding='utf-8-sig',newline='') as fp:
                 writer=csv.writer(fp,delimiter=';')
-                writer.writerow(['Minute','Symbol','Modul','Richtung','Close10 EUR',model+' EUR','Änderung'])
+                writer.writerow(['Minute','Symbol','Modul','Richtung',baseline+' EUR',model+' EUR','Änderung'])
                 for key in sorted(base.keys()|data.keys()):
                     a,b=base.get(key),data.get(key)
                     if ((a or 0)>0)==((b or 0)>0):
@@ -141,7 +200,7 @@ def win_changes(root):
                     i=2 if a is None else 3 if b is None else 0 if b>0 else 1
                     counts[i]+=1
                     writer.writerow([key[0],key[1],'K'+key[2],'Long' if key[3]=='0' else 'Short',a,b,
-                                     ['Neu im Plus','Nicht mehr im Plus','Nur Variante','Nur Close10'][i]])
+                                     ['Neu im Plus','Nicht mehr im Plus','Nur Variante','Nur '+baseline][i]])
         wins=sum(x>0 for x in data.values())
         delta=wins-sum(x>0 for x in base.values())
         if delta!=counts[0]-counts[1]+counts[2]-counts[3]:
@@ -177,7 +236,7 @@ def balance_chart(root, winner):
     labels = []
     highest = 0
     histories = {}
-    for model in ['Close10',winner] if winner!='Close10' else ['Clock',winner]:
+    for model in (['Fade',winner] if winner!='Fade' else ['Close10',winner]):
         rows = ticks.diagnostics(root/'archive'/model,'Monate')[1:]
         values = [5000.] + [float(row[4]) for row in rows]
         highest = max(highest,max(values))
@@ -281,6 +340,48 @@ def build():
     <p><strong>{winner} erreicht {fmt(5000+gain)} EUR (+{fmt(lab.return_pct(gain))} %)</strong> bei {fmt(dd)} % maximalem Equity-Rückgang.
     Zum Endsaldo der C++-Referenz fehlen {fmt(512949.70-gain)} EUR.
     Einschließlich US100 stimmen {matched} Einstiege überein. {absent} gibt es nur in C++, {additional} nur in MT5.</p>
+    <h2>Fade und Confirm9 in anderen Zeiträumen</h2>
+    <p><strong>Die rund 6.500 % wiederholten sich beim früheren Start nicht.</strong>
+    Beide Profile endeten im gleich langen Test bei −3,32 %. Der Neustart im Juni 2025 verlor 18,86 % und löste erneut die Schutzsperre aus.
+    Confirm9 lag im ersten Abschnitt 2026 vor Fade und im zweiten dahinter.</p>
+    <p>Jeder Lauf beginnt ohne offene Positionen mit 5.000 € und identischen Einstellungen.
+    Angezeigt sind erster und letzter beobachteter Handelstag. Der verschobene Lauf hat dieselbe
+    Kalenderdauer wie die Referenz. Die Renditen sind kumuliert und hängen von der Laufzeit ab.</p>
+    <div><table><tr><th>Lauf</th><th>Von</th><th>Bis</th><th>Saldo €</th><th>Rendite</th><th>Equity-DD</th>
+    <th>Trades</th><th>Gewinner</th><th>K9-Trades</th><th>Sperren</th></tr>
+    <tr><th colspan="10">Fade · K11 Trendprüfung</th></tr>{period_table('Fade')}
+    <tr><th colspan="10">Confirm9 · KI K9 Bestätigung</th></tr>{period_table('Confirm9')}</table></div>
+    <p>Die Vorperiode und der darin enthaltene Sommer 2025 liegen vor dem Referenztest. Beide liefen nur mit Fade, da K9 noch kein Modell hatte.
+    Im Mai stoppte die 20-%-Sperre neue Einstiege. Den Sommer haben wir deshalb zusätzlich mit einem frischen Konto getestet.
+    Dieser nachträglich gewählte Start zeigt die Abhängigkeit vom Starttermin. Die Sperre blieb in allen Läufen aktiv.
+    Der verschobene Lauf überschneidet sich mit der Referenz. Wegen der Sperre am 22.05.2025 enthält er exakt dieselben 288 Trades wie die Vorperiode. Die beiden Abschnitte aus 2026
+    liegen darin und der zweite endet bereits am 11. Dezember. Die Nachperiode mit neun Trades und keiner K9-Ausführung ist zu kurz
+    für eine belastbare Aussage. Keine dieser Prüfungen bestätigt eine wiederholbare Rendite.</p>
+    <h2>KI-Modul K9 im Vergleich zu Fade</h2>
+    <p>Die K9-Modelle sind ab Januar 2026 verfügbar. Wide9 senkt die monatliche Schwelle um 0,05
+    Scorepunkte. Blend9 gewichtet Score und Schwelle zu 75 % aus dem aktuellen Modell und
+    zu 25 % aus dem Vormonat. Confirm9 senkt die Schwelle nur bei Zustimmung des Vormonats.
+    Long9 senkt die Schwelle nur bei Käufen. Dieser Versuch entstand nach Auswertung von Wide9.
+    Fehlt das frühere Modell, bleiben Blend9 und Confirm9 bei der Standardentscheidung.</p>
+    <p>Neu und entfallen zählen Änderungen der KI-Entscheidung vor den Portfolio- und Risikoprüfungen.
+    K9 netto enthält nur K9-Abschlüsse. Die letzten drei Spalten betreffen den gesamten Bot.
+    Alle Varianten wurden auf denselben historischen Daten verglichen. Es gab kein neues Modelltraining.</p>
+    <div><table><tr><th>Profil</th><th>KI positiv</th><th>Neu</th><th>Entfallen</th><th>K9-Trades</th>
+    <th>K9-Gewinner</th><th>K9 netto €</th><th>Gewinner gesamt</th><th>Rendite</th><th>Equity-DD</th></tr>
+    {k9_table(root)}</table></div>
+    <div><table><tr><th>Profil</th><th>Bessere Monate</th><th>Endsaldo relativ zu Fade</th>
+    <th>Stärkster relativer Monat</th><th>Ohne diesen Monat</th></tr>{stability(root,AI_STUDY)}</table></div>
+    <p>Die letzte Spalte lässt den relativ stärksten Monat rechnerisch weg, ohne den Kontoverlauf neu zu simulieren.</p>
+    <details><summary>Monatsrenditen gegenüber Fade</summary><table>{month_table(root,AI_STUDY)}</table></details>
+    <details><summary>Gewinntrades gegenüber Fade</summary><table><tr><th>Profil</th><th>Gewinner</th>
+    <th>Quote</th><th>Neu im Plus</th><th>Nicht mehr im Plus</th><th>Nur Variante</th><th>Nur Fade</th>
+    <th>Δ Gewinner</th></tr>{win_changes(root,AI_STUDY)}</table></details>
+    <h2>KI-Vergleich mit monatlichen Einzahlungen</h2>
+    <p>Separate Tests mit 100 € Start und 15 weiteren virtuellen Einzahlungen zu je 100 €.
+    MT5 1:100, insgesamt 1.600 € eingezahlt. Die neue KI-Variante wurde anhand des 5.000-€-Tests
+    ausgewählt. Die Daten sind dieselben. Die Vergleichsläufe prüfen die andere Kontogröße.</p>
+    <div><table><tr><th>Profil</th><th>Ø Gold-Margin</th><th>Handel netto €</th><th>Saldo €</th>
+    <th>Gewinner / Trades</th><th>Equity-DD</th></tr>{k9_small(root)}</table></div>
     <h2>Close10 mit 100 € Startkapital</h2>
     <p>Vier eigene MT5-Läufe. Monatlich enthält ab dem Folgemonat 15 weitere virtuelle Einzahlungen
     von je 100 €. Nur die Spalte Handel netto zeigt das Handelsergebnis ohne Einzahlungen.

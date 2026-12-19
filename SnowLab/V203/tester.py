@@ -10,7 +10,7 @@ def read(p):
 def terminal_open():
     return b'terminal64.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq terminal64.exe'],creationflags=subprocess.CREATE_NO_WINDOW).lower()
 
-def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=False,scale=.25,mask=8191,leverage=20,modules=0):
+def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=False,scale=.25,mask=8191,leverage=20,modules=0,k9mode=0):
     if profile not in ('Basis','Retry','R1','Priority','Aligned','WickPattern'):raise ValueError('Profil')
     base=HERE/profile
     if start>end:raise ValueError('Ungültiger Zeitraum')
@@ -47,6 +47,7 @@ def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=Fa
     opts=dict(re.findall(r'^input \w+ (\w+)="?([^";]+)"?;',read(base/(ea+'.mq5')),re.M))
     opts.update(line.strip().split('=',1) for line in read(next(shared.glob('*.set'))).splitlines() if '=' in line)
     opts.update(RiskScale=str(scale),EnabledModuleMask=str(mask))
+    if k9mode:opts['K9Mode']=str(k9mode)
     if modules:opts['GateModules']=str(modules)
     opts['AuditTag']=tag
     opts['ResearchCostGate']=str(gate).lower()

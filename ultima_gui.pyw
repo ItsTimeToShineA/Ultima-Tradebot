@@ -154,13 +154,16 @@ class App(tk.Tk):
     def small_account(self):
         from SnowLab import small
         win=tk.Toplevel(self,bg=BG)
-        win.title('Ultima · 100 € · Close10')
+        win.title('Ultima · 100 € · Profilvergleich')
         win.geometry('995x715')
-        self.label(win,'Close10   /   100 € Start   /   EUR-Hedging   /   MT5',TEXT,15,True).pack(anchor='w',padx=18,pady=10)
+        self.label(win,'Profilvergleich   /   100 € Start   /   EUR-Hedging   /   MT5',TEXT,15,True).pack(anchor='w',padx=18,pady=10)
         self.label(win,'01.09.2025 – 11.12.2026   ·   Historische Brokerticks   ·   Keine Kontoverbindung oder Einzahlungen über Ultima',GOLD).pack(anchor='w',padx=18)
         bar=tk.Frame(win,bg=BG)
         bar.pack(fill='x',padx=16,pady=10)
-        pick=ttk.Combobox(bar,state='readonly',values=['100 € monatlich ab Folgemonat','Nur 100 € Startkapital'],width=34)
+        profile=ttk.Combobox(bar,state='readonly',values=['Close10',*small.monthly_models()],width=12)
+        profile.current(0)
+        profile.pack(side='left',padx=5)
+        pick=ttk.Combobox(bar,state='readonly',values=['100 € monatlich ab Folgemonat','Nur 100 € Startkapital'],width=30)
         pick.current(0)
         pick.pack(side='left')
         lev=ttk.Combobox(bar,state='readonly',values=['MT5 1:100','MT5 1:20'],width=13)
@@ -182,8 +185,14 @@ class App(tk.Tk):
             tree.column(k,width=124,anchor='center')
             tree.heading(k,text=k)
         def folder():
+            if profile.get()!='Close10':return small.ROOT/'L100'/profile.get()
             return small.ROOT/('L100' if lev.current()==0 else 'L20')/('Monatlich' if pick.current()==0 else 'Einmalig')
         def refresh(event=None):
+            limited=profile.get()!='Close10'
+            if limited:
+                lev.current(0)
+                pick.current(0)
+            for box in (lev,pick):box.config(state='disabled' if limited else 'readonly')
             p=folder()
             tree.delete(*tree.get_children())
             a=lab.read(p/'Ergebnis.csv')[0]
@@ -200,6 +209,7 @@ class App(tk.Tk):
                 data=list(csv.reader(fp,delimiter=';'))
             text='Letzte lokale Momentaufnahme. Konto und Zeit in MT5 prüfen.\n\n'
             messagebox.showinfo('Kontocheck · keine Handelsfreigabe',text+'\n'.join('   '.join(r) for r in data[1:]),parent=win)
+        profile.bind('<<ComboboxSelected>>',refresh)
         lev.bind('<<ComboboxSelected>>',refresh)
         pick.bind('<<ComboboxSelected>>',refresh)
         self.button(bar,'Kontocheck',check).pack(side='right')
@@ -209,6 +219,41 @@ class App(tk.Tk):
         refresh()
         return win
 
+    def period_tests(self):
+        if self.proc:return
+        from SnowLab import periods
+        win=tk.Toplevel(self,bg=BG)
+        win.title('Fade und Confirm9 · MT5-Zeiträume')
+        self.label(win,'Fade und Confirm9   /   Je 5.000 € Start   /   MT5 1:100   /   Echte Brokerticks',TEXT,14,True).pack(anchor='w',padx=18,pady=12)
+        self.label(win,'Getrennte Läufe mit neuem Konto. Angezeigt sind erster und letzter beobachteter Tag. Doppelklick öffnet das Archiv.',MUTE).pack(anchor='w',padx=18)
+        cols=['Profil','Zeitfenster','Erster Tick','Letzter Tick','Saldo €','Rendite %','Max. DD %','Trades','Gewinner','K9','Sperren']
+        tree=ttk.Treeview(win,columns=cols,show='headings',height=12)
+        for k,w in zip(cols,[92,135,102,102,112,96,92,68,82,60,74]):
+            tree.column(k,width=w,anchor='center')
+            tree.heading(k,text=k)
+        for model in periods.PROFILES:
+            for name,a,b,c,r,d,n,w,k,l in periods.results(model):
+                tree.insert('','end',iid=model+'/'+name,values=[model,name,a,b,num(c),num(r),num(d),n,w,k,l])
+        tree.pack(fill='both',expand=True,padx=16,pady=12)
+        self.label(win,'Die Sperre vom 22.05.2025 erklärt die identischen Trades in Vorperiode und verschobenem Lauf. Beide Halbjahre liegen in der Referenz.',GOLD).pack(anchor='w',padx=18)
+        self.label(win,'Sommer 2025 mit neuem Konto. K9 erst ab 2026 verfügbar. Zwei Tage nach der Referenz ohne K9-Trades reichen zur Prüfung nicht aus.',GOLD).pack(anchor='w',padx=18,pady=10)
+        def select(event):
+            name=tree.identify_row(event.y)
+            if not name or self.proc:return
+            win.destroy()
+            model,name=name.split('/')
+            self.pick.set(ticks.PROFILES[model])
+            self.cap.set('5000')
+            self.set_dates(*periods.WINDOWS.get(name,lab.FULL))
+            self.select_bot(True)
+            archive=periods.ROOT.parent/'archive'/model if name=='Referenz' else periods.ROOT/model/name
+            for i,(_,folder,_,_) in enumerate(self.records):
+                if folder==archive:
+                    self.show_record(i)
+                    break
+        tree.bind('<Double-1>',select)
+        return win
+
     def research(self):
         if self.proc:return
         win=tk.Toplevel(self,bg=BG)
@@ -216,6 +261,7 @@ class App(tk.Tk):
         win.geometry('1250x670')
         head=tk.Frame(win,bg=BG);head.pack(fill='x',padx=16,pady=14)
         self.label(head,'V203  /  5.000 €  /  01.09.2025 – 11.12.2026',TEXT,13,True).pack(side='left')
+        self.button(head,'Zeiträume',self.period_tests).pack(side='right',padx=5)
         self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
         self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
         self.label(win,'C++ mit M1-Daten   ·   MT5 mit echten Ticks und getrennten Hebelprofilen   ·   Archivierte Läufe   ·   Doppelklick öffnet das Profil',MUTE).pack(anchor='w',padx=18)
@@ -285,7 +331,7 @@ class App(tk.Tk):
         win.title('V203 · 12 C++-Gegenproben · 5.000 € · 01.09.2025 bis 11.12.2026' if sensitivity else self.pick.get()+'  ·  '+folder.name)
         win.geometry('1050x570')
         bar=tk.Frame(win,bg=BG);bar.pack(fill='x',padx=12,pady=10)
-        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','Monatsvergleich','Gewinnvergleich','Handelszeiten','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
+        names=['Vergleich'] if sensitivity else ['Module','Abweichungen','Wiedereinstiege','Monatsvergleich','Gewinnvergleich','Handelszeiten','KI-Signale','K9','Referenzdiagnose','Tradepaare','Wachstum','Ereignisse','Richtungsvergleich','Monate','Effekt_K7']
         selector=ttk.Combobox(bar,state='readonly',values=[n for n in names if (folder/(n+'.csv')).exists()],width=24)
         selector.current(0);selector.pack(side='left')
         self.label(bar,'  Filtern  ',MUTE).pack(side='left')
@@ -755,6 +801,10 @@ class App(tk.Tk):
                 ('Margin begrenzend','gold_margin_binding','Positive Größenlimits vor Lotrundung'),
                 ('Modulmaske','module_mask','8191 = alle Module aktiv'),
                 ('Filterprofil','gate_modules',self.pick.get()),
+                ('KI-Modus','k9_mode','1 Spielraum, 2 Modellmix, 3 Bestätigung, 4 nur Long erweitert'),
+                ('KI-Vergleiche','k9_compared','K9-Kandidaten mit Vor- und aktuellem Monatsmodell'),
+                ('KI zusätzlich','k9_added','Zusätzliche K9-Freigaben vor Positionsprüfung'),
+                ('KI entfallen','k9_removed','Verworfene K9-Freigaben vor Positionsprüfung'),
                 ('K11 Trendprüfung','fade_locks','Zusätzliche K11-Sicherung nach 90 Minuten bei fehlender Trendbestätigung'),
                 ('K7 zweite Stufe','step_locks','Auf 0,75 R nachgezogene Stopps nach Bestätigung von 1,5 R'),
                 ('Trendziel','extended_targets','Einmal verlängerte Kursziele mit engerem Stopp bei Gold'),
@@ -887,9 +937,10 @@ class App(tk.Tk):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description='Ultima mit einem gespeicherten MT5-Profil öffnen')
-    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100'],default='K9')
+    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume'],default='K9')
     profile=parser.parse_args().profil
-    app=App('Close10' if profile=='Konto100' else profile)
+    app=App({'Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
+    if profile=='Zeitraeume':app.after_idle(app.period_tests)
     if profile=='Konto100':
         app.cap.set('100')
         app.match()

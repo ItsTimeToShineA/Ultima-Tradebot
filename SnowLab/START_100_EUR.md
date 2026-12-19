@@ -4,7 +4,7 @@
 
 ## Ergebnisse und Monatsplan
 
-Mit `& ".\START_ULTIMA.bat" Konto100` öffnet sich die 100-EUR-Ansicht. Im Projektordner öffnet `& ".\START_ULTIMA.bat" Close10` den historischen Vergleich mit 5.000 EUR. Für die eigenen Szenarien oben **100 € · Konto** auswählen. Die Auswahl für Einzahlung und Hebel wechselt zwischen vier unabhängigen Tests. Alle beginnen am 1. September 2025 mit 100 EUR und enden am 11. Dezember 2026. Monatlich bedeutet 15 weitere simulierte Einzahlungen zu je 100 EUR am ersten verfügbaren Goldtick des jeweiligen Folgemonats. Der Dezember 2026 ist ein Teilmonat. Der Höchststand für die interne Verlustgrenze steigt bei jeder simulierten Einzahlung um deren Betrag.
+Mit `& ".\START_ULTIMA.bat" Konto100` öffnet sich die 100-EUR-Ansicht. Im Projektordner öffnet `& ".\START_ULTIMA.bat" Close10` den historischen Vergleich mit 5.000 EUR. Für die eigenen Szenarien oben **100 € · Konto** auswählen. Für Close10 wechselt die Auswahl für Einzahlung und Hebel zwischen vier Tests. Die zusätzlichen Profile Fade und Confirm9 zeigen jeweils den Monatsplan bei MT5 1:100. Alle beginnen am 1. September 2025 mit 100 EUR und enden am 11. Dezember 2026. Monatlich bedeutet 15 weitere simulierte Einzahlungen zu je 100 EUR am ersten verfügbaren Goldtick des jeweiligen Folgemonats. Der Dezember 2026 ist ein Teilmonat. Der Höchststand für die interne Verlustgrenze steigt bei jeder simulierten Einzahlung um deren Betrag.
 
 Der Kontostand schließt Einzahlungen ein. Handelsgewinn ist die Summe der gebuchten Gewinne, Verluste, Swaps, Gebühren und Kommissionen der Positionen. Die Gewinnquote bezieht sich auf geschlossene Positionen mit positivem Nettoergebnis. Der maximale Equity-Rückgang stammt aus MT5. Einzahlungen beeinflussen diese Kennzahl. Keine Hochrechnung auf künftige Monate.
 
@@ -17,7 +17,7 @@ Der Kontostand schließt Einzahlungen ein. Handelsgewinn ist die Summe der gebuc
 
 Der Direktstart lädt im Hauptfenster zusätzlich den archivierten Einmaltest mit 100 EUR bei MT5 1:100. Für diesen Zeitraum ist kein neuer Terminalstart nötig. Bei einem neuen Test wartet Ultima, solange MT5 geöffnet ist. **Warten abbrechen** verwirft den anstehenden Start. Keine laufenden Handelsprozesse für einen Backtest unterbrechen.
 
-Rund 42 % des Handelsgewinns im Monatsplan mit 4,96 % Gold-Margin stammen allein aus November 2026. Die separate K11-Variante Fade wurde mit 5.000 EUR untersucht. Alle vier Kleinkontoläufe und der Chart-Kandidat verwenden Close10.
+Rund 42 % des Handelsgewinns im Monatsplan mit 4,96 % Gold-Margin stammen allein aus November 2026. Im selben Monatsplan endeten Fade bei 25.375,33 EUR und Confirm9 bei 26.612,52 EUR. Der Chart-Kandidat verwendet weiterhin Close10. Die zusätzlichen Profile sind reine Testergebnisse.
 
 Die Tests verwenden historische OANDA-Ticks, MT5-Modell 4 und ExecutionMode 0 ohne zusätzliche Netzwerklatenz. Die Entwicklung lief auf denselben Daten. Der Strategietester kann andere Kosten, Mindestmengen und Ausführungen als ein reales Konto anwenden. Insbesondere gibt es keine Bestätigung, dass der Spreadaufschlag für kleine Konten in den Ticks enthalten ist. Die Risikopuffer im Expert sind keine zusätzlich verbuchten realen Gebühren. Die beiden Kontohebel sind reine Testeinstellungen. Maßgeblich für den Vergleich ist die tatsächlich gemessene Gold-Margin.
 
