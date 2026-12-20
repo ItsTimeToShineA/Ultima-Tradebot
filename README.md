@@ -2,9 +2,11 @@
 
 ## Strategien und Wochencheck
 
-Alle 62 Katalogeinträge starten mit **1.500 €**. Die 54 MT5-Profile zeigen den 14.–18. Dezember 2026. Die acht älteren Simulationen verwenden Dezember 2025 bis Oktober 2026 und sind getrennt zu beurteilen. Im **Sparplan** sind ab Februar 2025 monatlich 250 € voreingestellt. Der **Kostentest** zeigt die Folgen zusätzlicher Ausführungskosten. Das Risikoarchiv behält die ursprünglichen Beträge und Zeiträume.
+Unter **Einstiege** zeigt Ultima die Entscheidungen von Kompass und Impuls neben Dynamik. Ein Doppelklick auf ein Signal mit Dynamik-Ergebnis öffnet den Vergleichstrade. Direktstart aus dem Projektordner über `& ".\START_ULTIMA.bat" Einstiege`. [Filterregeln und Testergebnisse](SnowLab/Kompass/README.md)
 
-`& ".\START_ULTIMA.bat"` öffnet 62 archivierte Strategien und Varianten in Entwicklungsreihenfolge. Mit **Neueste** gelangst du ans Ende. **Wochencheck** zeigt die Vergleichstests von Dynamik und Balance, auch direkt über `& ".\START_ULTIMA.bat" Wochencheck`.
+Alle 64 Katalogeinträge starten mit **1.500 €**. Die 56 MT5-Profile zeigen den 14.–18. Dezember 2026. Die acht älteren Simulationen verwenden Dezember 2025 bis Oktober 2026 und sind getrennt zu beurteilen. Im **Sparplan** sind ab Februar 2025 monatlich 250 € voreingestellt. Der **Kostentest** zeigt die Folgen zusätzlicher Ausführungskosten. Das Risikoarchiv behält die ursprünglichen Beträge und Zeiträume.
+
+`& ".\START_ULTIMA.bat"` öffnet 64 archivierte Strategien und Varianten in Entwicklungsreihenfolge. Mit **Neueste** gelangst du ans Ende. **Wochencheck** zeigt die Vergleichstests von Dynamik und Balance, auch direkt über `& ".\START_ULTIMA.bat" Wochencheck`.
 
 [Strategiekatalog](SnowLab/Start1500/Katalog.csv) · [Vergleich außerhalb des Referenzzeitraums](SnowLab/Robustheit/README.md) · [Einzelne Wochen](SnowLab/Robustheit/Wochen.csv)
 

@@ -7,6 +7,9 @@ ROOT=desk.ROOT/'Start1500'
 WEEK=robust.WINDOWS['Woche']
 
 def path(key):
+    if key in ('Kompass','Impuls'):
+        from . import compass
+        return compass.target('StartWoche',100,1 if key=='Kompass' else 2)
     if key in ('202','203'):return lab.DATA/'saved'/(key+'-job0_1764547200_1793491200-1-1500')
     if key in robust.MODELS:return robust.folder(key,'StartWoche')
     return ROOT/key
