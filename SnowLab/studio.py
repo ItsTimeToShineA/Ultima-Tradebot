@@ -313,11 +313,11 @@ def plan(app):
     win.geometry('1120x710')
     text(band(win),'Einzahlungen & Zinseszins    /    MT5  1:100    ·    Simulation',INK,14)
     bar=band(win)
-    model=ttk.Combobox(bar,values=['Schutz','Dynamik','Aufbau','Selektiv','Adaptiv','Confirm9','Fade','Close10'],state='readonly',width=11)
-    model.current(1)
+    model=ttk.Combobox(bar,values=['Close10','Fade','Confirm9','Schutz','Adaptiv','Selektiv','Dynamik','Aufbau','Balance'],state='readonly',width=11)
+    model.set('Dynamik')
     model.pack(side='left',padx=8)
     fields=[]
-    for label,default in zip(('Start €','Monatlich €','Von','Bis'),('100','100',*lab.FULL)):
+    for label,default in zip(('Start €','Monatlich €','Von','Bis'),('1500','250',*shield.WINDOWS['Winter'])):
         text(bar,label,SUB)
         entry=ttk.Entry(bar,width=12)
         entry.insert(0,default)
@@ -397,17 +397,17 @@ def plan(app):
     launch=app.button(bar,'Journal',lambda:None)
     launch.pack(side='left')
     presets=band(win)
-    text(presets,'Dynamik    /    100 € Start    /    Referenzzeitraum',SUB,9)
-    def preset(rate):
+    text(presets,'1.500 € Start    /    Januar – August 2025',SUB,9)
+    def preset(rate,profile):
         if str(btn['state'])=='disabled':return
-        model.set('Dynamik')
-        for field,v in zip(fields,('100',str(rate),*lab.FULL)):
+        model.set(profile)
+        for field,v in zip(fields,('1500',str(rate),*shield.WINDOWS['Winter'])):
             field.delete(0,'end')
             field.insert(0,v)
         start()
-    for rate in (100,250):
-        app.button(presets,f'{rate} € monatlich',lambda rate=rate:preset(rate)).pack(side='left',padx=4)
-    args=desk.request('Dynamik',100,100,*lab.FULL)
+    for profile in ('Dynamik','Balance'):
+        app.button(presets,profile+' + 250 €',lambda profile=profile:preset(250,profile)).pack(side='left',padx=4)
+    args=desk.request('Dynamik',1500,250,*shield.WINDOWS['Winter'])
     p=desk.cached(args)
     if p:show(p,args)
     else:launch.config(state='disabled')

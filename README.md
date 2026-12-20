@@ -1,8 +1,16 @@
 # Ultima-Tradebot
 
-## Adaptive Risikoanalyse
+## Strategien und Wochencheck
 
-`& ".\START_ULTIMA.bat" Dynamik` öffnet die aktuelle Risikoansicht über dem Confirm9-Dashboard. Unter **Durchlauf** bleibt die Handelshistorie erhalten. **Fenster** vergleicht gleich lange Ausschnitte, **Quartale** startet pro Quartal mit frischem Konto und **Kapital** vergleicht 100 €, 500 € und 5.000 € ohne Einzahlungen.
+Alle 62 Katalogeinträge starten mit **1.500 €**. Die 54 MT5-Profile zeigen den 14.–18. Dezember 2026. Die acht älteren Simulationen verwenden Dezember 2025 bis Oktober 2026 und sind getrennt zu beurteilen. Im **Sparplan** sind ab Februar 2025 monatlich 250 € voreingestellt. Der **Kostentest** zeigt die Folgen zusätzlicher Ausführungskosten. Das Risikoarchiv behält die ursprünglichen Beträge und Zeiträume.
+
+`& ".\START_ULTIMA.bat"` öffnet 62 archivierte Strategien und Varianten in Entwicklungsreihenfolge. Mit **Neueste** gelangst du ans Ende. **Wochencheck** zeigt die Vergleichstests von Dynamik und Balance, auch direkt über `& ".\START_ULTIMA.bat" Wochencheck`.
+
+[Strategiekatalog](SnowLab/Start1500/Katalog.csv) · [Vergleich außerhalb des Referenzzeitraums](SnowLab/Robustheit/README.md) · [Einzelne Wochen](SnowLab/Robustheit/Wochen.csv)
+
+## Archiv der adaptiven Risikoanalyse
+
+`& ".\START_ULTIMA.bat" Dynamik` öffnet die frühere Risikoansicht über dem Confirm9-Dashboard. Unter **Durchlauf** bleibt die Handelshistorie erhalten. **Fenster** vergleicht gleich lange Ausschnitte, **Quartale** startet pro Quartal mit frischem Konto und **Kapital** vergleicht 100 €, 500 € und 5.000 € ohne Einzahlungen.
 
 Dynamik erreichte +6.578,76 % nur im bekannten Referenzlauf mit Neustart. Im durchgehenden Test ab Januar 2025 waren es +4.579,01 %. Die neun überlappenden Fenster erreichten jeweils weniger als 6.000 %. [Regeln, Ergebnisse und Grenzen](SnowLab/Adaptiv.md)
 
@@ -12,7 +20,7 @@ Im Projektordner öffnet `& ".\START_ULTIMA.bat" Schutz` die Verlustphasen und `
 
 ## Ultima mit SNOW5 V203
 
-**START_ULTIMA.bat** öffnet die korrigierte MT5-Variante aus dem Archiv. Die Oberfläche bietet 56 Ansichten mit R12, 47 V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
+**START_ULTIMA.bat** öffnet den Strategiekatalog. Das Hauptfenster bietet 56 Ansichten mit R12, 47 V203-Tickprofilen, C++ V202/V203 sowie den sechs bisherigen Simulationen. Beim Start läuft kein neuer Test.
 
 [V203-Tickvergleich zum lokalen Öffnen](SnowLab/Forschung.html) · [Bedienung, Installation und Prüfungen](SnowLab/README.md) · [Interaktiver Bericht zum lokalen Öffnen](SnowLab/SNOW5-Bericht.html) · [C++-Gegenproben](SnowData/Sensitivitaet/Vergleich.csv)
 

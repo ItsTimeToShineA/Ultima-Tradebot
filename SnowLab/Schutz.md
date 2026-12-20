@@ -4,7 +4,7 @@
 
 Die Markierungen stammen aus MT5-Ausführungen und können aufgrund des Spreads außerhalb einer M5-Kerze liegen. Das Journal zeigt ursprüngliche Stopps und Ziele. Die beiden einfachen gleitenden Durchschnitte verwenden 20 und 50 M5-Schlusskurse. Widerstand und Unterstützung entsprechen Hoch und Tief der 24 abgeschlossenen M5-Kerzen vor dem Einstieg. Diese Linien dienen der nachträglichen Analyse. Sie beschreiben keine zusätzliche Einstiegsregel. Der Chart kann spätere Kurse zeigen. Die Strategie steht am oberen Rand.
 
-Die M5-Kurse in `Kurse` stammen aus dem lokalen MT5-Export über `V203/Bars.mq5` für GOLD.pro und US100.pro. Die CSV-Spalten enthalten Brokerzeit in Sekunden, Open, High, Low und Close. Der Archivstand endet am 15.12.2026. Am 29.08.2025 fehlt bei der letzten Ausführung die passende Schlusskerze. Das Journal zeigt den Exit separat. Ohne Einstiegskerze bleibt die Kursansicht leer.
+Die M5-Kurse in `Kurse` stammen aus dem lokalen MT5-Export über `V203/Bars.mq5` für GOLD.pro und US100.pro. Die CSV-Spalten enthalten Brokerzeit in Sekunden, Open, High, Low und Close. Der Archivstand endet am 18.12.2026. Am 29.08.2025 fehlt bei der letzten Ausführung die passende Schlusskerze. Das Journal zeigt den Exit separat. Ohne Einstiegskerze bleibt die Kursansicht leer.
 
 Gewinn- und Verlustserien zählen geschlossene Positionen nach Nettoergebnis. Null unterbricht beide Serien. Das Journal verwendet die Reihenfolge der MT5-Abschlüsse. Der maximale Equity-Rückgang bezieht sich auf den ganzen Lauf einschließlich offener Positionen. Der Saldo-DD in der Monatsliste berücksichtigt nur geschlossene Trades.
 

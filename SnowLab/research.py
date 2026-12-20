@@ -68,6 +68,28 @@ def adaptive_table():
     return ''.join(rows)
 
 
+def cost_table():
+    from . import robust
+    rows=[]
+    for model,key,p,_ in robust.cases(primary=True):
+        n,net,_,one,two,five,limit,*_=robust.stress(p)
+        cells=[model,*robust.WINDOWS[key],n,*map(fmt,(net,one,two,five)),'–' if limit is None else fmt(limit)+' %']
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def weekly_table():
+    from . import robust
+    rows=[]
+    def percent(v):return fmt(v)+' %' if v is not None else '–'
+    for model,key,p,(r,dd,n,count,avg,mid,lo,hi,neg,hit) in robust.cases():
+        unit='1.500 €' if key.startswith('Start') else '5.000 USD' if key.startswith('Gold') else '100 €' if key=='Klein' else '5.000 €'
+        cells=[model,*robust.WINDOWS[key],unit,percent(r),percent(dd),n,count,
+               *map(percent,(avg,mid,lo,hi)),neg if count else '–',hit if count else '–']
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
 def shield_table():
     from . import desk,shield
     rows=[]
@@ -405,8 +427,28 @@ def build():
     th,td{{padding:9px;text-align:right;border-bottom:1px solid #354450;white-space:nowrap}}
     tr:hover,details{{background:#192733}}tr>*:first-child{{text-align:left}}details{{padding:12px;margin:6px 0}}
     summary{{cursor:pointer}}strong{{color:#f4cd7a}}p{{max-width:90ch}}</style>
-    <header>ULTIMA &nbsp; / &nbsp; SNOW5 V203 &nbsp; / &nbsp; 01.09.2025 – 11.12.2026</header>
+    <header>ULTIMA &nbsp; / &nbsp; SNOW5 V203 &nbsp; / &nbsp; Kontrollläufe und Referenz</header>
     <h1>V203 im MT5-Strategietester</h1>
+    <h2>1.500 € Start · 02.01. bis 29.08.2025</h2>
+    <p>Ohne weitere Einzahlungen erreichte Dynamik +4,56 % bei 14,86 % maximalem Equity-Rückgang, Balance +2,76 % bei 15,97 %.
+    Bei Dynamik waren 21 von 34 vollständigen Wochen negativ. Die beste Woche brachte +11,85 %.</p>
+    <p>Mit sieben weiteren Einzahlungen à 250 € lagen die Endsalden bei 3.252,62 € für Dynamik und 3.217,51 € für Balance.
+    Das entspricht +2,62 € und −32,49 € Handelsgewinn nach Abzug der gesamten 3.250 € Einzahlungen.</p>
+    <h2>Zusätzliche Ausführungskosten · 1.500 €</h2>
+    <p>R bezeichnet das geplante Risiko einer Position. Die Nachrechnung zieht je Trade einen zusätzlichen Anteil dieses Betrags ab.
+    Ausführungen und Lots bleiben unverändert. Die Schwelle zeigt, welcher Aufschlag die Gewinne aufzehrt.</p>
+    <div><table><tr><th>Profil</th><th>Von</th><th>Bis</th><th>Trades</th><th>Netto €</th><th>+1 % R</th>
+    <th>+2 % R</th><th>+5 % R</th><th>Schwelle</th></tr>{cost_table()}</table></div>
+    <h2>Wochenprüfung außerhalb der Referenz</h2>
+    <p>Balance verwendet das halbe Risikobudget von Dynamik, lässt K4 und K5 aus und erlaubt einen vorsichtigen Wiedereinstieg wie Aufbau.
+    Keine Variante erreichte 100 % in einer einzelnen getesteten Woche. Beide verloren in den älteren Goldtests und in der Dezemberwoche.</p>
+    <div><table><tr><th>Profil</th><th>Von</th><th>Bis</th><th>Start</th><th>Gesamt</th><th>Max. Equity-DD</th>
+    <th>Trades</th><th>Wochen</th><th>Ø Woche</th><th>Median</th><th>Tief</th><th>Hoch</th><th>Negativ</th><th>≥100 %</th></tr>
+    {weekly_table()}</table></div>
+    <p>Wochenwerte beruhen auf gebuchten Ergebnissen im Verhältnis zum Anfangssaldo jeder vollständigen Handelswoche.
+    Teilwochen zählen nur bei der Gesamtrendite. Die Fenster überlappen sich. Der dreitägige Dezemberlauf verwendet neue Ticks.
+    Die Goldläufe in USD schließen K0, K1, K2 und K12 aus. K9 führte in diesen Vergleichen keinen Trade aus.</p>
+    <h2>Archiv der Referenz vom 01.09.2025 bis 11.12.2026</h2>
     <p>Startkapital 5.000 EUR · OANDA · MT5 meldet 100 % echte Ticks.
     Die C++-Referenz auf Minutenbasis endet bei <strong>517.949,70 EUR (+10.258,99 %)</strong>
     mit 1.327 Trades und 16,12 % maximalem Drawdown.</p>

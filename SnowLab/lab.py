@@ -69,7 +69,7 @@ def validate(p,q):
         raise ValueError('Unvollständige Abrechnung oder abweichender Zeitraum')
     return a,t
 def history(model):
-    folders=list(HOME.glob('run-*'))
+    folders=[ROOT/'SnowLab/Start1500'/model,*HOME.glob('run-*')]
     if model in ('202','203'):folders.extend((DATA/'saved').glob(model+'-*'))
     if model in ticks.PROFILES:folders.append(ROOT/'SnowLab/archive'/model)
     if model in ('Fade','Confirm9'):folders.extend((ROOT/'SnowLab/Zeitraeume'/model).glob('*'))

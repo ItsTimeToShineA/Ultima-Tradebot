@@ -290,6 +290,7 @@ class Integration(unittest.TestCase):
         app=gui['App']('Close10')
         self.addCleanup(app.destroy)
         app.withdraw()
+        app.set_dates(*lab.FULL)
         app.cap.set('100')
         app.match()
         app.run()
@@ -377,6 +378,13 @@ class Integration(unittest.TestCase):
             try:
                 self.assertEqual(app.model(),profile)
                 from .research import fmt
+                from . import series
+                self.assertEqual(app.display,lab.key(profile,1500,*series.WEEK))
+                weekly=lab.read(series.path(profile)/'summary.csv')[0]
+                self.assertIn(fmt(lab.return_pct(weekly['profit'],1500))+' %',app.subtitle.cget('text'))
+                app.cap.set('5000')
+                app.set_dates(*lab.FULL)
+                app.match()
                 stats=lab.read(lab.ROOT/'SnowLab/archive'/profile/'summary.csv')[0]
                 value=fmt(lab.return_pct(stats['profit']))+' %'
                 self.assertIn(value,app.subtitle.cget('text'))
@@ -393,6 +401,9 @@ class Integration(unittest.TestCase):
         app=gui['App']('Combined')
         self.addCleanup(app.destroy)
         app.withdraw()
+        app.cap.set('5000')
+        app.set_dates(*lab.FULL)
+        app.match()
         rows=list(app.deals)
         win=app.calendar_popup(0)
         self.assertTrue(win.winfo_exists())

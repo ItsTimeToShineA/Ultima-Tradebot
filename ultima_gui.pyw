@@ -2,8 +2,8 @@
 import csv, datetime as dt, math, os, subprocess, sys, tempfile
 import time
 import calendar
-from SnowLab import lab, ticks, desk, studio
-MT={name:key for key,name in ticks.PROFILES.items()}
+from SnowLab import lab, ticks, desk, studio, catalog
+MT={ticks.PROFILES[key]:key for key in catalog.ORDER}
 CPP={"SNOW5 V202 · C++":"202","SNOW5 V203 · C++":"203"}
 import tkinter as tk
 from tkinter import ttk, messagebox
@@ -57,22 +57,23 @@ class App(tk.Tk):
         self.label(head,'   ✦   Research','#bdb8ff',11).pack(side='left')
         self.label(head,'  ●   SIMULATION  ',GOLD,9,True).pack(side='right')
         self.button(head,'Sparplan',lambda:studio.plan(self),True).pack(side='right',padx=5)
-        self.button(head,'Risikoanalyse',lambda:studio.overview(self)).pack(side='right')
-        self.button(head,'100 € · Konto',self.small_account).pack(side='right',padx=5)
+        self.button(head,'Risikoarchiv',lambda:studio.overview(self)).pack(side='right')
+        self.button(head,'Archiv 100 €',self.small_account).pack(side='right',padx=5)
         self.button(head,'Forschung',self.research).pack(side='right')
         self.button(head,'Vergleich',self.compare).pack(side='right',padx=8)
         controls=self.bar(PANEL,0)
         self.label(controls,'Start  €',MUTE).pack(side='left',padx=12)
-        self.cap=tk.StringVar(value='5000')
+        self.cap=tk.StringVar(value='1500')
         self.field=tk.Entry(controls,textvariable=self.cap,bg=BG,fg=TEXT,insertbackground=TEXT,relief='flat',font=('Segoe UI',12),width=10,justify='center')
         self.field.pack(side='left',ipady=5)
         self.field.bind('<Return>',lambda e:self.run() if self.proc is None else None)
         self.go=self.button(controls,'Laden / testen',self.run,True)
         self.go.pack(side='left',padx=12,pady=10)
-        self.pick=ttk.Combobox(controls,values=[*BOTS.values(),MOD,*CPP,*MT],state='readonly',width=34,font=('Segoe UI',10))
+        self.catalog=list(catalog.entries(BOTS,MOD,CPP))
+        self.pick=catalog.ArchivePicker(controls,self.catalog)
         self.pick.current(0)
         self.pick.pack(side='left',padx=5,ipady=4)
-        self.pick.bind('<<ComboboxSelected>>',self.select_bot)
+        self.pick.bind('<<ComboboxSelected>>',self.pick_archive)
         self.native=False
         self.modfolder=R/'archive'
         self.iscpp=False
@@ -82,6 +83,8 @@ class App(tk.Tk):
             self.stressbox=tk.Checkbutton(controls,text=title,variable=var,command=self.render,bg=PANEL,fg=TEXT,activebackground=PANEL,activeforeground=GREEN,selectcolor=BG,font=('Segoe UI',10),cursor='hand2')
             self.stressbox.pack(side='left',padx=6)
         self.guardbtn=tk.Checkbutton(controls,text='Profitfilter',variable=self.guard,command=self.render,bg=PANEL,fg=TEXT,activebackground=PANEL,activeforeground=GREEN,selectcolor=BG,font=('Segoe UI',10))
+        self.button(controls,'Strategien',lambda:catalog.library(self),True).pack(side='left',padx=5)
+        self.button(controls,'Wochencheck',lambda:catalog.weekly(self)).pack(side='left',padx=3)
         self.button(controls,'Dateien ↗',lambda:os.startfile(self.shown or ROOT)).pack(side='right',padx=10)
         cards=self.bar(BG,8)
         self.values=[]
@@ -126,16 +129,28 @@ class App(tk.Tk):
         self.tree.bind('<Double-1>', self.choose_row)
         self.tree.pack(fill='both',expand=True)
         for tag,color in [('loss',RED),('profit',GREEN)]:self.tree.tag_configure(tag,foreground=color)
-        dirs=[G/'local',*(G/'local').glob('gui-*')]
+        dirs=[catalog.series.path('Lab')]
         for folder in [] if not BOTS else sorted(dirs,key=lambda d:(d/'folds.csv').stat().st_mtime if (d/'folds.csv').exists() else 0,reverse=True)+[G/'reference']:
             try:
                 self.load(folder);break
             except (OSError,ValueError,KeyError,IndexError):continue
-        self.cap.set('5000')
+        self.cap.set('1500')
         self.pick.set(ticks.PROFILES[profile])
-        for (_,v),day in zip(self.dates,lab.FULL):v.set(day)
+        for (_,v),day in zip(self.dates,catalog.series.WEEK):v.set(day)
         self.select_bot()
-        self.after(350,self.lift)
+        self.lift_job=self.after(350,self.lift)
+    def pick_archive(self,event=None):
+        name=self.pick.get()
+        for item in self.catalog:
+            if item[0]==name:
+                self.cap.set('1500')
+                self.set_dates(*item[3])
+                self.stress.set(False)
+                self.guard.set(False)
+                self.select_bot(True)
+                if self.model()=='Lab':self.load(catalog.series.path('Lab'))
+                return
+
     def open_journal(self,index=-1):
         if self.model() not in ticks.PROFILES or self.preview or not self.shown:return
         try:
@@ -309,7 +324,7 @@ class App(tk.Tk):
         tree.tag_configure('ref',foreground=GOLD)
         tree.tag_configure('best',foreground=GREEN)
         records=[]
-        for m,name in [('203','SNOW5 V203 · C++'),*ticks.PROFILES.items()]:
+        for m,name in [('203','SNOW5 V203 · C++'),*[(k,ticks.PROFILES[k]) for k in catalog.ORDER]]:
             folder=lab.DATA/'saved'/'203-job0_1756684800_1797033600-1-5000' if m=='203' else ROOT/'SnowLab/archive'/m
             if not (folder/'summary.csv').is_file():continue
             summary=lab.read(folder/'summary.csv')[0]
@@ -961,6 +976,11 @@ class App(tk.Tk):
             self.status.config(text='MT5 wurde inzwischen geöffnet. Einen freien Tester abwarten oder den gespeicherten Test laden.',fg=GOLD)
             return
         messagebox.showerror('Backtest',tail+'\n'+str(self.dest))
+    def destroy(self):
+        for key in ('timer_id','lift_job','wait_job'):
+            job=self.__dict__.get(key)
+            if job:self.after_cancel(job)
+        super().destroy()
     def close(self):
         if self.proc=='queued':self.cancel_wait()
         if self.proc and not messagebox.askyesno('Laufender Test','Der Test läuft im Hintergrund weiter. Fenster schließen?'):return
@@ -969,15 +989,19 @@ class App(tk.Tk):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description='Ultima mit einem gespeicherten MT5-Profil öffnen')
-    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume','Schutz','Adaptiv','Selektiv','Dynamik','Quartale','Kapital','Sparplan'],default='K9')
+    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume','Schutz','Adaptiv','Selektiv','Dynamik','Quartale','Kapital','Sparplan','Strategien','Balance','Wochencheck'],default='Strategien')
     profile=parser.parse_args().profil
-    app=App({'Kapital':'Confirm9','Dynamik':'Confirm9','Quartale':'Confirm9','Adaptiv':'Confirm9','Selektiv':'Confirm9','Schutz':'Confirm9','Sparplan':'Confirm9','Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
+    app=App({'Strategien':'Confirm9','Wochencheck':'Confirm9','Balance':'Confirm9','Kapital':'Confirm9','Dynamik':'Confirm9','Quartale':'Confirm9','Adaptiv':'Confirm9','Selektiv':'Confirm9','Schutz':'Confirm9','Sparplan':'Confirm9','Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
+    if profile not in ticks.PROFILES:app.after_cancel(app.lift_job)
+    if profile=='Strategien':app.after_idle(lambda:catalog.library(app))
+    if profile in ('Balance','Wochencheck'):app.after_idle(lambda:catalog.weekly(app))
     if profile=='Kapital':app.after_idle(lambda:studio.capital_view(app))
     if profile=='Quartale':app.after_idle(lambda:studio.quarters(app))
     if profile in ('Schutz','Adaptiv','Selektiv','Dynamik'):app.after_idle(lambda:studio.overview(app))
     if profile=='Sparplan':app.after_idle(lambda:studio.plan(app))
     if profile=='Zeitraeume':app.after_idle(app.period_tests)
     if profile=='Konto100':
+        app.set_dates(*lab.FULL)
         app.cap.set('100')
         app.match()
         app.after_idle(app.small_account)

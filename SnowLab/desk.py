@@ -112,14 +112,23 @@ def rolling(model):
     return rows
 
 def request(model,cap,rate,start,end):
-    if model not in ('Schutz','Adaptiv','Selektiv','Dynamik','Aufbau','Confirm9','Fade','Close10'):raise ValueError('Profil')
-    q=lab.key('Confirm9' if model in ('Schutz','Adaptiv','Selektiv','Dynamik','Aufbau') else model,cap,start,end)
+    if model not in ('Schutz','Adaptiv','Selektiv','Dynamik','Aufbau','Balance','Confirm9','Fade','Close10'):raise ValueError('Profil')
+    q=lab.key('Confirm9' if model in ('Schutz','Adaptiv','Selektiv','Dynamik','Aufbau','Balance') else model,cap,start,end)
     r=Decimal(str(rate).replace(',','.'))
     if not r.is_finite() or r<0 or r!=r.quantize(Decimal('.01')):raise ValueError('Monatsrate prüfen')
     return model,q['capital'],f'{r:.2f}',start,end
 
 def cached(args):
     model,cap,rate,a,b=args
+    if rate=='0.00' and model in ('Balance','Dynamik'):
+        from . import robust
+        for key,dates in robust.WINDOWS.items():
+            if key.startswith('Gold') or dates!=(a,b) or cap!=('1500.00' if key.startswith('Start') else '100.00' if key=='Klein' else '5000.00'):continue
+            p=robust.folder(model,key)
+            if (p/'tag.txt').exists():return p
+    if cap=='1500.00' and rate=='250.00' and (a,b)==('2025-01-02','2025-08-29') and model in ('Dynamik','Balance'):
+        p=ROOT/'Start1500'/('Plan'+model)
+        if (p/'plan.txt').exists():return p
     if (a,b)==lab.FULL and cap==rate=='100.00':
         p=small.ROOT/'L100'/('Monatlich' if model=='Close10' else model)
         if (p/'Ergebnis.csv').exists() or (p/'plan.txt').exists():return p
@@ -140,7 +149,10 @@ def cached(args):
 
 def simulate(args):
     model,cap,rate,a,b=request(*args)
-    if model in ('Adaptiv','Selektiv','Dynamik','Aufbau'):
+    if model=='Balance':
+        from . import robust
+        cfg=robust.settings(model)
+    elif model in ('Adaptiv','Selektiv','Dynamik','Aufbau'):
         cfg=dict(ticks.settings('Confirm9'),brake=True,selective=model!='Adaptiv',depth=model in ('Dynamik','Aufbau'),rebuild=model=='Aufbau')
     else:cfg=shield.config() if model=='Schutz' else ticks.settings(model)
     if float(rate):
