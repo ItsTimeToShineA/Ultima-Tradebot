@@ -26,6 +26,7 @@ def journal(app,p,index=-1,unit='€'):
     bar=band(win)
     current=tk.IntVar(value=index%len(trades))
     title=text(bar,'',INK,12)
+    mode=text(bar,'',AMBER,10)
     def step(n):
         current.set((current.get()+n)%len(trades))
         draw()
@@ -51,6 +52,7 @@ def journal(app,p,index=-1,unit='€'):
         i=current.get()
         t=trades[i]
         title.config(text=f"{i+1} / {len(trades)}     {t['symbol']}   {t['side']}    ·    {desk.strategy(t['module'])}    ·    {fmt(t['net'])} {unit}",fg=UP if t['net']>0 else DOWN)
+        if stats.get('recovery_brake'):mode.config(text={'Reduziert':'Risiko 20 %','Aufbau':'Risiko 50 %'}.get(t['mode'],'Normalrisiko'))
         detail.config(text=f"Entry   {t['entry']}   @ {fmt(t['price'])}      →      Exit   {t['exit']}   @ {fmt(t['close'])}       ·       {t['lots']} Lot       ·       SL {fmt(t['sl']) if t['sl'] else '–'}    TP {fmt(t['tp']) if t['tp'] else '–'}")
         data,a,b,levels=desk.window(t,span)
         c.unbind('<Motion>')
@@ -111,51 +113,208 @@ def journal(app,p,index=-1,unit='€'):
     return win
 
 
-def overview(app):
+def capital_view(app):
+    from . import capital
     win=tk.Toplevel(app,bg=BG)
-    win.title('Ultima   /   Risikoprüfung')
-    win.geometry('1110x540')
-    text(band(win),'V203    /    Schutzvariante     ·     35 % Risikoanteil    ·    K4 und K5 aus    ·    K9 Bestätigung',INK,13)
-    text(band(win),'Je 5.000 Startkapital   ·   MT5 1:100   ·   100 % echte Ticks   ·   Doppelklick öffnet das Journal',SUB)
-    cols=['Profil','Von','Bis','Saldo','Rendite','Max. DD','Trades','Win-Serie','Loss-Serie','Sperren']
-    tree=ttk.Treeview(win,columns=cols,show='headings',height=8)
+    win.title('Ultima   /   Startkapital')
+    win.geometry('1120x665')
+    text(band(win),'Dynamik    /    Startkapital ohne Nachzahlungen    ·    7 Quartale    ·    MT5 1:100',INK,13)
+    def table(labels,height):
+        tree=ttk.Treeview(win,columns=labels,show='headings',height=height)
+        tree.pack(fill='x',padx=18,pady=5)
+        for k in labels:
+            tree.column(k,anchor='center',width=100)
+            tree.heading(k,text=k)
+        return tree
+    top=table(['Start €','Ø Netto €','Median €','Minimum €','Maximum €','Verlustquartale','Ohne Trades','Max. DD'],3)
+    detail=table(['Quartal','100 €','500 €','5.000 €','Selektiv 100 €','Aufbau 100 €'],7)
+    valid=[]
+    for amount in capital.AMOUNTS:
+        if not all((capital.path(amount,key)/'tag.txt').exists() for key in shield.QUARTERS):continue
+        row=capital.summary(amount)
+        top.insert('','end',values=[amount,*map(fmt,row[1:5]),*row[5:7],fmt(row[7])+' %'])
+        valid.append(amount)
+    for i,name in enumerate(shield.QUARTERS):
+        extra=[]
+        for profile in ('Selektiv','Aufbau'):
+            p=desk.ROOT/profile/'100'/name
+            extra.append(fmt(desk.load(p)[0]['profit']) if (p/'tag.txt').exists() else '–')
+        detail.insert('','end',iid=name,values=[name,*[fmt(capital.results(a)[i][1]) if a in valid else '–' for a in capital.AMOUNTS],*extra])
+    def pick(e):
+        key=detail.identify_row(e.y)
+        col=int(detail.identify_column(e.x).lstrip('#') or 0)
+        if key and 2<=col<=4 and capital.AMOUNTS[col-2] in valid:journal(app,capital.path(capital.AMOUNTS[col-2],key))
+        if key and col in (5,6):
+            p=desk.ROOT/('Selektiv' if col==5 else 'Aufbau')/'100'/key
+            if (p/'tag.txt').exists():journal(app,p)
+    detail.bind('<Double-1>',pick)
+    text(band(win),'Netto in Euro je Quartal. Doppelklick auf einen Betrag öffnet das Journal. Alle Konten starten pro Quartal neu.',SUB,10)
+    text(band(win),'Ein positiver Mittelwert ist keine Verlustgrenze. Testhebel und Mindestlot beeinflussen die Ergebnisse.',AMBER,10)
+    return win
+
+def quarters(app,model='Dynamik'):
+    from statistics import median
+    win=tk.Toplevel(app,bg=BG)
+    win.title('Ultima   /   Quartalsvergleich')
+    win.geometry('1110x590')
+    top=band(win)
+    tk.Label(top,image=app.avatar,bg=CARD,bd=0).pack(side='left')
+    text(top,model+'    /    Start jeweils mit 5.000 €     ·     1:100     ·     MT5',INK,14)
+    other='Selektiv' if model=='Dynamik' else 'Dynamik'
+    app.button(top,other,lambda:(win.destroy(),quarters(app,other))).pack(side='right',padx=6)
+    summary=text(band(win),'',UP,11)
+    cols=['Quartal','Erster Tick','Letzter Tick','Saldo €','Rendite','Max. DD','Trades','Reduziert','Sperren']
+    tree=ttk.Treeview(win,columns=cols,show='headings',height=7)
     tree.pack(fill='x',padx=18,pady=8)
     for k in cols:
         tree.heading(k,text=k)
-        tree.column(k,width=132 if k in ('Profil','Saldo') else 92,anchor='center')
+        tree.column(k,width=105,anchor='center')
+    returns=[]
+    for name in shield.QUARTERS:
+        p=desk.ROOT/model/name
+        if not (p/'tag.txt').exists():continue
+        a,t,_,_,b=desk.load(p)
+        r=float(lab.return_pct(a['profit']))
+        returns.append(r)
+        dates=[lab.stamp(a[k+'_observed_epoch'])[:10] for k in ('first','last')]
+        tree.insert('','end',iid=name,values=[name,*dates,fmt(b),fmt(r)+' %',fmt(a['equity_dd_pct'])+' %',
+                    len(t),int(a['braked_trades']),int(a['entry_locks'])],tags=('profit' if r>0 else 'loss',))
+    tree.tag_configure('profit',foreground=UP)
+    tree.tag_configure('loss',foreground=DOWN)
+    if returns:
+        summary.config(text=f'{sum(r>0 for r in returns)} von {len(returns)} positiv      ·      Median {fmt(median(returns))} %      ·      Minimum {fmt(min(returns))} %      ·      Maximum {fmt(max(returns))} %')
+    def select(event):
+        key=tree.identify_row(event.y)
+        if key:journal(app,desk.ROOT/model/key)
+    tree.bind('<Double-1>',select)
+    text(band(win),'Doppelklick öffnet das Journal. Jedes Quartal startet ohne offene Positionen und ohne übernommene Bremse.',SUB,10)
+    text(band(win),'Gleiche Regeln, getrennte Konten. Die Entwicklungsdaten sind bekannt. K9 ist ab 2026 aktiv.',AMBER,10)
+    return win
+
+def rolling_view(app,model='Dynamik'):
+    win=tk.Toplevel(app,bg=BG)
+    win.geometry('1030x580')
+    win.title('Ultima   /   Gleich lange Zeiträume')
+    header=band(win)
+    text(header,model+'    /    Gleiche Laufzeit wie die Referenz    ·    Fortlaufendes Konto',INK,13)
+    other='Selektiv' if model=='Dynamik' else 'Dynamik'
+    app.button(header,other,lambda:(win.destroy(),rolling_view(app,other))).pack(side='right',padx=6)
+    text(band(win),'Saldo und Risikostatus werden übernommen. Die Zeiträume überlappen sich. Das sind keine separaten Neustarts.',AMBER,10)
+    cols=['Start','Ende','Anfang €','Endsaldo €','Rendite','Saldo-DD','Abschlüsse']
+    tree=ttk.Treeview(win,columns=cols,show='headings',height=9)
+    tree.pack(fill='x',padx=18,pady=8)
+    for k in cols:
+        tree.heading(k,text=k)
+        tree.column(k,width=127,anchor='center')
+    returns=[]
+    for a,b,start,end,r,dd,n in desk.rolling(model):
+        tree.insert('','end',values=[a,b,fmt(start),fmt(end),fmt(r)+' %',fmt(dd)+' %',n])
+        returns.append(r)
+    text(band(win),f'{sum(x>=6000 for x in returns)} von {len(returns)} Fenstern ab 6.000 %   ·   Minimum {fmt(min(returns))} %   ·   Maximum {fmt(max(returns))} %',UP,11)
+    text(band(win),'Nur gebuchte Abschlüsse ohne offene Gewinne und Verluste. Die Quartalsansicht zeigt Tests mit frischem Konto.',SUB,9)
+    return win
+
+def overview(app):
+    win=tk.Toplevel(app,bg=BG)
+    win.title('Ultima   /   Adaptive Risikoanalyse')
+    win.geometry('1150x700')
+    win.minsize(1000,620)
+    hero=band(win)
+    tk.Label(hero,image=app.portrait,bg=CARD,bd=0).pack(side='left',padx=(0,16))
+    def line(s,color,size):
+        tk.Label(hero,text=s,bg=CARD,fg=color,font=('Segoe UI',size,'bold' if size>10 else 'normal')).pack(anchor='w',pady=2)
+    line('✦    U L T I M A     /     V203                                      MT5    ·    SIMULATION','#bebaff',10)
+    line('Adaptive Risikoanalyse',INK,18)
+    line('In der Bremsphase gelten 20 % des normalen Risikos. Dynamik und Selektiv pausieren dabei K4 und K5.',SUB,10)
+    line('5.000 Startkapital     /     1:100     /     100 % echte Ticks     /     Doppelklick öffnet das Journal',UP,9)
+    nav=band(win)
+    info=text(band(win),'',AMBER,9)
+    cols=['Profil','Saldo','Rendite','Max. DD','Trades','Reduziert','Win-Serie','Loss-Serie','Sperren']
+    tree=ttk.Treeview(win,columns=cols,show='headings',height=5)
+    tree.pack(fill='x',padx=18,pady=4)
+    for k in cols:
+        tree.heading(k,text=k)
+        tree.column(k,width=124 if k in ('Profil','Saldo') else 96,anchor='center')
     paths={}
-    for name in ('Winter','Sommer','Referenz','Kontrolle'):
-        cases=[('Schutz',shield.ROOT/name)]
-        if name=='Kontrolle':cases.insert(0,('Basis',shield.ROOT/'GoldBasis'))
-        else:
-            base=desk.ROOT/'archive/Confirm9' if name=='Referenz' else desk.ROOT/'Zeitraeume/Fade'/('Vorperiode' if name=='Winter' else 'Sommer2025')
-            cases.insert(0,('Confirm9' if name=='Referenz' else 'Fade',base))
+    chart=tk.Canvas(win,bg=CARD,highlightthickness=0,height=170)
+    chart.pack(fill='both',expand=True,padx=18,pady=4)
+    note=text(band(win),'',SUB,9)
+    palette=[SUB,BLUE,'#b7a3ff',AMBER,UP]
+    curves=[]
+    def plot(e=None):
+        chart.delete('all')
+        if not curves:return
+        w,h=chart.winfo_width()-100,chart.winfo_height()-56
+        if w<100 or h<30:return
+        low=min(v for _,pts in curves for _,v in pts)
+        high=max(v for _,pts in curves for _,v in pts)
+        for j in range(4):
+            y=34+j*h/3
+            chart.create_line(78,y,w+78,y,fill=LINE)
+            chart.create_text(70,y,text=fmt(high-(high-low)*j/3),fill=SUB,anchor='e')
+        for n,(label,pts) in enumerate(curves):
+            color=palette[n]
+            chart.create_text(80+n*160,15,text='━   '+label,anchor='w',fill=color)
+            coords=[z for t,v in pts for z in (78+t*w,34+(high-v)*h/max(.01,high-low))]
+            chart.create_line(*coords,width=2,fill=color)
+        chart.create_text(w+78,15,text='Saldo nach Abschlüssen',anchor='e',fill=SUB)
+    chart.bind('<Configure>',plot)
+    buttons={}
+    def change(name):
+        for k,button in buttons.items():button.config(bg=UP if k==name else LINE,fg=BG if k==name else INK)
+        paths.clear()
+        curves.clear()
+        tree.delete(*tree.get_children())
+        start,end=shield.LONG if name=='Durchlauf' else shield.WINDOWS[name]
+        usd=name=='Kontrolle'
+        unit='USD' if usd else '€'
+        first=lab.epoch(start)
+        span=lab.epoch(end)+86400-first
+        info.config(text=start+'   —   '+end+'     /     '+('Gold in USD ohne K0, K1, K2 und K12. Keine vollständige EUR-Prüfung.' if usd else
+                    'Ohne Neustart ab Januar 2025. Saldo und Schutzstatus bleiben beim Übergang in die Referenz erhalten.' if name=='Durchlauf' else
+                    'Entwicklungszeitraum. Die Regeln wurden anhand dieser Daten ausgewählt.' if name=='Referenz' else
+                    'K9 vor 2026 inaktiv. Die beiden Verlustphasen überschneiden sich.'))
+        base=shield.ROOT/'GoldBasis' if usd else desk.ROOT/'archive/Confirm9' if name=='Referenz' else desk.ROOT/'Zeitraeume/Fade'/('Vorperiode' if name=='Winter' else 'Sommer2025')
+        cases=[('Basis' if usd else 'Confirm9' if name=='Referenz' else 'Fade',base)]
+        cases.extend((label,desk.ROOT/label/name) for label in ('Schutz','Adaptiv','Selektiv','Dynamik'))
+        if name=='Durchlauf':cases=[(model,desk.ROOT/model/name) for model in ('Selektiv','Dynamik')]
         for label,p in cases:
-            unit='USD' if name=='Kontrolle' else '€'
+            if not (p/'tag.txt').exists():continue
             a,t,m,c,b=desk.load(p)
             v=lab.return_pct(a['profit'])
-            key=tree.insert('','end',values=[label if unit=='€' else label+' · Gold',*shield.WINDOWS[name],fmt(b)+' '+unit,fmt(v)+' %',fmt(a['equity_dd_pct'])+' %',len(t),*desk.streaks(x['net'] for x in t),int(a['entry_locks'])],tags=('up' if v>0 else 'down',))
+            key=tree.insert('','end',values=[label,fmt(b)+' '+unit,fmt(v)+' %',fmt(a['equity_dd_pct'])+' %',len(t),
+                int(a['braked_trades']) if a.get('recovery_brake') else '–',*desk.streaks(x['net'] for x in t),int(a['entry_locks'])],tags=(label,))
+            tree.tag_configure(label,foreground=palette[len(curves)])
             paths[key]=(p,unit)
-    tree.tag_configure('up',foreground=UP)
-    tree.tag_configure('down',foreground=DOWN)
+            cash=5000
+            points=[(0,cash)]
+            for trade in t:
+                cash+=trade['net']
+                points.append(((trade['u']-first)/span,cash))
+            curves.append((label,points+[(1,cash)]))
+        plot()
+        note.config(text='Reduziert zählt Einstiege bei aktiver Bremse. Max. DD bezieht sich auf die Equity. Identische Kurven liegen übereinander.')
     def open_case(e):
         key=tree.identify_row(e.y)
         if key in paths:journal(app,paths[key][0],unit=paths[key][1])
     tree.bind('<Double-1>',open_case)
-    for note in ['2025 war K9 noch inaktiv. Die beiden Starttermine wurden zur Entwicklung verwendet und überschneiden sich.',
-                 '2024 ist ein separater Goldtest in USD ohne K0, K1, K2 und K12. Für das vollständige EUR-Portfolio fehlen Fremdmarktticks.',
-                 'Die Schutzvariante reduziert die Verluste 2025, kostet aber Rendite im Referenzlauf. Keine Live-Freigabe.']:
-        text(band(win),note,SUB,9)
+    for k,title in [('Winter','Jan – Aug 2025'),('Sommer','Jun – Aug 2025'),('Referenz','Referenz 2025 / 26'),('Kontrolle','Gold 2024'),('Durchlauf','Durchlauf')]:
+        buttons[k]=app.button(nav,title,lambda k=k:change(k))
+        buttons[k].pack(side='left',padx=4,pady=4)
+    app.button(nav,'Kapital',lambda:capital_view(app)).pack(side='right',padx=4)
+    app.button(nav,'Fenster  ↗',lambda:rolling_view(app)).pack(side='right',padx=5)
+    app.button(nav,'Quartale  ↗',lambda:quarters(app),True).pack(side='right',padx=5)
+    change('Winter')
     return win
 
 def plan(app):
     win=tk.Toplevel(app,bg=BG)
     win.title('Ultima   /   Sparplan im MT5-Tester')
-    win.geometry('1120x670')
+    win.geometry('1120x710')
     text(band(win),'Einzahlungen & Zinseszins    /    MT5  1:100    ·    Simulation',INK,14)
     bar=band(win)
-    model=ttk.Combobox(bar,values=['Schutz','Confirm9','Fade','Close10'],state='readonly',width=11)
-    model.current(0)
+    model=ttk.Combobox(bar,values=['Schutz','Dynamik','Aufbau','Selektiv','Adaptiv','Confirm9','Fade','Close10'],state='readonly',width=11)
+    model.current(1)
     model.pack(side='left',padx=8)
     fields=[]
     for label,default in zip(('Start €','Monatlich €','Von','Bis'),('100','100',*lab.FULL)):
@@ -237,7 +396,18 @@ def plan(app):
     btn.pack(side='left',padx=10)
     launch=app.button(bar,'Journal',lambda:None)
     launch.pack(side='left')
-    args=desk.request('Schutz',100,100,*lab.FULL)
+    presets=band(win)
+    text(presets,'Dynamik    /    100 € Start    /    Referenzzeitraum',SUB,9)
+    def preset(rate):
+        if str(btn['state'])=='disabled':return
+        model.set('Dynamik')
+        for field,v in zip(fields,('100',str(rate),*lab.FULL)):
+            field.delete(0,'end')
+            field.insert(0,v)
+        start()
+    for rate in (100,250):
+        app.button(presets,f'{rate} € monatlich',lambda rate=rate:preset(rate)).pack(side='left',padx=4)
+    args=desk.request('Dynamik',100,100,*lab.FULL)
     p=desk.cached(args)
     if p:show(p,args)
     else:launch.config(state='disabled')

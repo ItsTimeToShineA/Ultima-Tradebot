@@ -1,5 +1,11 @@
 # Ultima-Tradebot
 
+## Adaptive Risikoanalyse
+
+`& ".\START_ULTIMA.bat" Dynamik` öffnet die aktuelle Risikoansicht über dem Confirm9-Dashboard. Unter **Durchlauf** bleibt die Handelshistorie erhalten. **Fenster** vergleicht gleich lange Ausschnitte, **Quartale** startet pro Quartal mit frischem Konto und **Kapital** vergleicht 100 €, 500 € und 5.000 € ohne Einzahlungen.
+
+Dynamik erreichte +6.578,76 % nur im bekannten Referenzlauf mit Neustart. Im durchgehenden Test ab Januar 2025 waren es +4.579,01 %. Die neun überlappenden Fenster erreichten jeweils weniger als 6.000 %. [Regeln, Ergebnisse und Grenzen](SnowLab/Adaptiv.md)
+
 ## Trade-Journal, Sparplan und Risikoprüfung
 
 Im Projektordner öffnet `& ".\START_ULTIMA.bat" Schutz` die Verlustphasen und `& ".\START_ULTIMA.bat" Sparplan` die Monatsplanung. Ein Doppelklick auf einen V203-MT5-Trade öffnet den Chart. [Anleitung und Grenzen der Tests](SnowLab/Schutz.md)

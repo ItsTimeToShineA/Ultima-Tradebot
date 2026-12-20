@@ -1,6 +1,6 @@
 # Ultima · Risikoprüfung und Trade-Journal
 
-Über **Risiko 2025** lassen sich Vergleich und Schutzvariante mit einem Doppelklick je Zeile im Journal öffnen. **Trade-Chart** zeigt den letzten Abschluss im geladenen V203-MT5-Archiv. Unter **Trades** öffnet ein Doppelklick eine einzelne Position. Mit den Pfeiltasten wechselt man die Position, mit dem Mausrad den sichtbaren Zeitraum.
+Über **Risikoanalyse** lassen sich Vergleich und Schutzvariante mit einem Doppelklick je Zeile im Journal öffnen. **Trade-Chart** zeigt den letzten Abschluss im geladenen V203-MT5-Archiv. Unter **Trades** öffnet ein Doppelklick eine einzelne Position. Mit den Pfeiltasten wechselt man die Position, mit dem Mausrad den sichtbaren Zeitraum.
 
 Die Markierungen stammen aus MT5-Ausführungen und können aufgrund des Spreads außerhalb einer M5-Kerze liegen. Das Journal zeigt ursprüngliche Stopps und Ziele. Die beiden einfachen gleitenden Durchschnitte verwenden 20 und 50 M5-Schlusskurse. Widerstand und Unterstützung entsprechen Hoch und Tief der 24 abgeschlossenen M5-Kerzen vor dem Einstieg. Diese Linien dienen der nachträglichen Analyse. Sie beschreiben keine zusätzliche Einstiegsregel. Der Chart kann spätere Kurse zeigen. Die Strategie steht am oberen Rand.
 
@@ -25,6 +25,6 @@ Mit geschlossenem MT5 startet `python -m SnowLab.shield Winter Sommer Referenz K
 
 ## Sparplan
 
-**Sparplan** unterstützt Schutz, Confirm9, Fade und Close10. Startgeld, monatliche Rate und Daten im Format JJJJ-MM-TT können geändert werden. **Laden / testen** lädt passende lokale Ergebnisse oder startet mit geschlossenem MT5 einen neuen Einzeltest. Eine Rate von 0 deaktiviert Einzahlungen. Neue Kontosimulationen verwenden 1:100 und Brokerdaten ab 02.01.2025. Der erste Monat enthält nur den Startbetrag. Ab dem Folgemonat wird am ersten verfügbaren Testtag virtuell eingezahlt. Positionsgrößen basieren auf dem aktualisierten Konto und unterliegen den Lot- und Marginregeln. Der Zinseszinseffekt entsteht durch die Wiederanlage. Es gibt keinen festen Zinssatz.
+**Sparplan** unterstützt Dynamik, Selektiv, Adaptiv, Schutz, Confirm9, Fade und Close10. Startgeld, monatliche Rate und Daten im Format JJJJ-MM-TT können geändert werden. **Laden / testen** lädt passende lokale Ergebnisse oder startet mit geschlossenem MT5 einen neuen Einzeltest. Eine Rate von 0 deaktiviert Einzahlungen. Neue Kontosimulationen verwenden 1:100 und Brokerdaten ab 02.01.2025. Der erste Monat enthält nur den Startbetrag. Ab dem Folgemonat wird am ersten verfügbaren Testtag virtuell eingezahlt. Positionsgrößen basieren auf dem aktualisierten Konto und unterliegen den Lot- und Marginregeln. Der Zinseszinseffekt entsteht durch die Wiederanlage. Es gibt keinen festen Zinssatz.
 
 Im [100-€-Test](Kleinkonto/L100/Schutz/) wurden 1.600 € eingezahlt. Der Endsaldo von 3.294,35 € enthält 1.694,35 € Handelsgewinn. Die 1.150 Positionen hatten maximal 11 Gewinner und 10 Verlierer in Folge. Maximaler Equity-DD 5,87 %. Einzahlungen sind von Handelsgewinnen getrennt. Es wurden keine echten Buchungen oder Orders veranlasst.

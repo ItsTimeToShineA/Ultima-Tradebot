@@ -10,9 +10,12 @@ def read(p):
 def terminal_open():
     return b'terminal64.exe' in subprocess.check_output(['tasklist','/FI','IMAGENAME eq terminal64.exe'],creationflags=subprocess.CREATE_NO_WINDOW).lower()
 
-def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=False,scale=.25,mask=8191,leverage=20,modules=0,k9mode=0,*,gold_usd=False,monthly=None,bars=False):
+def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=False,scale=.25,mask=8191,leverage=20,modules=0,k9mode=0,*,gold_usd=False,monthly=None,bars=False,brake=False,selective=False,depth=False,rebuild=False):
     if profile not in ('Basis','Retry','R1','Priority','Aligned','WickPattern'):raise ValueError('Profil')
-    if (gold_usd or monthly is not None or bars) and profile!='WickPattern':raise ValueError('WickPattern erforderlich')
+    if rebuild and not depth:raise ValueError('Dynamik fehlt')
+    if depth and not selective:raise ValueError('Selektive Bremse fehlt')
+    if selective and not brake:raise ValueError('Risikoautomatik fehlt')
+    if (brake or gold_usd or monthly is not None or bars) and profile!='WickPattern':raise ValueError('WickPattern erforderlich')
     if gold_usd and (mask & 4103 or monthly is not None or bars):raise ValueError('Nur Gold ohne Fremdsignale')
     if monthly is not None and (not math.isfinite(monthly) or monthly<=0 or round(monthly,2)!=monthly or not modules&268435456):
         raise ValueError('Ungültige Einzahlung')
@@ -44,7 +47,7 @@ def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=Fa
     editor=mt/'metaeditor64.exe'
     src=folder/(ea+'.mq5')
     if gold_usd or monthly is not None or bars:
-        code=read(src)
+        code=read(src).replace("\r\n","\n")
         def change(old,new):
             nonlocal code
             if code.count(old)!=1:raise ValueError('Tester-Vorlage geändert: '+old)
@@ -58,6 +61,7 @@ def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=Fa
         if monthly is not None:
             change('input int K9Mode','input double MonthlyEUR=100;\ninput int K9Mode')
             change('TesterDeposit(100.0)','TesterDeposit(MonthlyEUR)')
+            change('paidCapital+=100.0;closedHigh+=100.0','paidCapital+=MonthlyEUR;closedHigh+=MonthlyEUR')
             change('peak+=100.0','peak+=MonthlyEUR')
             change('"100 EUR"','DoubleToString(MonthlyEUR,2)+" EUR"')
         if bars:
@@ -73,6 +77,10 @@ def run(profile,cap,out,start=dt.date(2025,12,1),end=dt.date(2026,10,31),gate=Fa
     opts.update(RiskScale=str(scale),EnabledModuleMask=str(mask))
     if bars:opts={}
     if monthly is not None:opts['MonthlyEUR']=f'{monthly:.2f}'
+    if rebuild:opts['RebuildMode']='true'
+    if depth:opts['DepthOnly']='true'
+    if selective:opts['SelectiveBrake']='true'
+    if brake:opts['RecoveryBrake']='true'
     if k9mode:opts['K9Mode']=str(k9mode)
     if modules:opts['GateModules']=str(modules)
     opts['AuditTag']=tag

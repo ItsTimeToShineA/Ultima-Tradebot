@@ -27,7 +27,15 @@ def audit(p,kind):
 @lru_cache(maxsize=12)
 def load(p):
     stats={r['metric']:float(r['value']) for r in audit(p,'summary') if r['module']=='-1'}
-    fills={r['details']:r for r in audit(p,'events') if r['stage']=='FILL'}
+    fills={}
+    rebuild=set()
+    mode='Normal'
+    for event in audit(p,'events'):
+        if event['stage']=='BRAKE_ON':mode='Reduziert'
+        if event['stage']=='BRAKE_OFF':mode='Normal'
+        if event['stage']=='REBUILD_FILL':rebuild.add(event['details'])
+        if event['stage']=='FILL':
+            fills[event['details']]=dict(event,mode='Aufbau' if event['details'] in rebuild else mode)
     pending={}
     trades=[]
     months={}
@@ -49,7 +57,7 @@ def load(p):
         else:
             a,fee=pending.pop(key)
             fill=fills.get(key,{})
-            trades.append(dict(id=key,entry=lab.stamp(a['time']),exit=stamp,t=int(a['time']),u=int(d['time']),
+            trades.append(dict(id=key,mode=fill.get('mode','–'),entry=lab.stamp(a['time']),exit=stamp,t=int(a['time']),u=int(d['time']),
                 price=float(a['price']),close=float(d['price']),symbol=a['symbol'],side='Long' if a['side']=='0' else 'Short',
                 sl=float(fill.get('sl',0)),tp=float(fill.get('tp',0)),module=a['module'],net=float(amount+fee),lots=a['volume']))
     if pending or len(trades)!=stats['total_trades'] or abs(float(balance-paid)-stats['profit'])>.02:
@@ -82,9 +90,30 @@ def window(trade,span=42):
         j+=1
     return data,i-start,j-start,levels
 
+def rolling(model):
+    """Same calendar duration as the reference, closed balance with prior state."""
+    trades=load(ROOT/model/'Durchlauf')[1]
+    days=dt.date.fromisoformat(lab.FULL[1])-dt.date.fromisoformat(lab.FULL[0])
+    rows=[]
+    for month in range(1,10):
+        start=dt.date(2025,month,2 if month==1 else 1)
+        end=start+days
+        first=lab.epoch(start.isoformat())
+        stop=lab.epoch(end.isoformat())+86400
+        before=5000+sum(x['net'] for x in trades if x['u']<first)
+        inside=[x['net'] for x in trades if first<=x['u']<stop]
+        cash=peak=before
+        dd=0
+        for net in inside:
+            cash+=net
+            peak=max(peak,cash)
+            dd=max(dd,100*(1-cash/peak))
+        rows.append((start.isoformat(),end.isoformat(),before,cash,lab.return_pct(cash-before,before),dd,len(inside)))
+    return rows
+
 def request(model,cap,rate,start,end):
-    if model not in ('Schutz','Confirm9','Fade','Close10'):raise ValueError('Profil')
-    q=lab.key('Confirm9' if model=='Schutz' else model,cap,start,end)
+    if model not in ('Schutz','Adaptiv','Selektiv','Dynamik','Aufbau','Confirm9','Fade','Close10'):raise ValueError('Profil')
+    q=lab.key('Confirm9' if model in ('Schutz','Adaptiv','Selektiv','Dynamik','Aufbau') else model,cap,start,end)
     r=Decimal(str(rate).replace(',','.'))
     if not r.is_finite() or r<0 or r!=r.quantize(Decimal('.01')):raise ValueError('Monatsrate prüfen')
     return model,q['capital'],f'{r:.2f}',start,end
@@ -94,17 +123,26 @@ def cached(args):
     if (a,b)==lab.FULL and cap==rate=='100.00':
         p=small.ROOT/'L100'/('Monatlich' if model=='Close10' else model)
         if (p/'Ergebnis.csv').exists() or (p/'plan.txt').exists():return p
+    if (a,b)==lab.FULL and model=='Dynamik' and cap=='100.00' and rate=='250.00':
+        p=small.ROOT/'L100/Dynamik250'
+        if (p/'plan.txt').exists():return p
+    if rate=='0.00' and model in ('Dynamik','Selektiv','Aufbau') and cap in ('100.00','500.00'):
+        for name,dates in shield.QUARTERS.items():
+            p=ROOT/model/cap.split('.')[0]/name
+            if (a,b)==dates and (p/'tag.txt').exists():return p
     if cap=='5000.00' and rate=='0.00':
-        if model=='Schutz':
-            for key,dates in shield.WINDOWS.items():
-                if dates==(a,b):return shield.ROOT/key
+        if model in ('Schutz','Adaptiv','Selektiv','Dynamik','Aufbau'):
+            for key,dates in dict(shield.WINDOWS|shield.QUARTERS,Durchlauf=shield.LONG).items():
+                if dates==(a,b) and (ROOT/model/key/'tag.txt').exists():return ROOT/model/key
         elif (a,b)==lab.FULL:return ROOT/'archive'/model
     for p in lab.HOME.glob('plan-*'):
         if (p/'plan.txt').exists() and (p/'plan.txt').read_text().splitlines()==list(args):return p
 
 def simulate(args):
     model,cap,rate,a,b=request(*args)
-    cfg=shield.config() if model=='Schutz' else ticks.settings(model)
+    if model in ('Adaptiv','Selektiv','Dynamik','Aufbau'):
+        cfg=dict(ticks.settings('Confirm9'),brake=True,selective=model!='Adaptiv',depth=model in ('Dynamik','Aufbau'),rebuild=model=='Aufbau')
+    else:cfg=shield.config() if model=='Schutz' else ticks.settings(model)
     if float(rate):
         cfg['modules']|=small.PLAN
         cfg['monthly']=float(rate)
@@ -119,6 +157,10 @@ def simulate(args):
         not 0<=(first-dt.date.fromisoformat(a)).days<=4 or not 0<=(dt.date.fromisoformat(b)-last).days<=4 or
         paid!=Decimal(cap)+n*Decimal(rate) or stats['monthly_payments']!=(n if float(rate) else 0) or
         stats['risk_scale']!=cfg['scale'] or stats['module_mask']!=cfg['mask'] or stats['gate_modules']!=cfg['modules'] or
+        stats.get('recovery_brake',0)!=int(cfg.get('brake',False)) or
+        stats.get('rebuild_mode',0)!=int(cfg.get('rebuild',False)) or
+        stats.get('depth_only',0)!=int(cfg.get('depth',False)) or
+        stats.get('selective_brake',0)!=int(cfg.get('selective',False)) or
         stats['k9_mode']!=cfg.get('k9mode',0)):
         raise ValueError('Tickdaten, Zeitraum oder Einzahlungen unvollständig')
     (folder/'plan.txt').write_text('\n'.join(args))

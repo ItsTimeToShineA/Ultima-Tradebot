@@ -174,6 +174,46 @@ bool Exposure(double &risk,double &nom,int &count)
    }
    return MathIsValidNumber(risk)&&MathIsValidNumber(nom);
 }
+input bool RebuildMode=false;
+datetime brakeSince=0;
+long rebuildTrades=0;
+input bool DepthOnly=false;
+input bool SelectiveBrake=false;
+input bool RecoveryBrake=false; // tester only
+double paidCapital=0,closedHigh=0;
+datetime highTime=0;
+bool braking=false;
+long brakeStarts=0,brakedTrades=0;
+bool RebuildReady()
+{
+   return tester && RebuildMode && braking && TimeCurrent()-brakeSince>=7*86400
+          && AccountInfoDouble(ACCOUNT_EQUITY)>.90*paidCapital;
+}
+void UpdateBrake(double equity)
+{
+   double cash=AccountInfoDouble(ACCOUNT_BALANCE);
+   if(highTime==0)
+   {
+      highTime=TimeCurrent();
+      paidCapital=closedHigh=cash;
+   }
+   if(cash>closedHigh){closedHigh=cash;highTime=TimeCurrent();}
+   bool prolonged=TimeCurrent()-highTime>=28*86400 && cash<=.94*closedHigh;
+   if(SelectiveBrake)prolonged=TimeCurrent()-highTime>=21*86400 && cash<=.90*closedHigh;
+   if(DepthOnly)prolonged=false;
+   bool deep=equity<=.86*peak;
+   bool loss=cash<=(SelectiveBrake ? .94 : .97)*paidCapital;
+   if(!braking && (loss || prolonged || deep))
+   {
+      braking=true;brakeStarts++;brakeSince=TimeCurrent();
+      AuditEvent(TimeCurrent(),-1,0,"BRAKE_ON",loss?"capital":(deep?"equity":"duration"));
+   }
+   else if(braking && cash>=paidCapital && cash>=.96*closedHigh && equity>=.90*peak)
+   {
+      braking=false;
+      AuditEvent(TimeCurrent(),-1,0,"BRAKE_OFF","recovery");
+   }
+}
 void CheckDD()
 {
    double eq=AccountInfoDouble(ACCOUNT_EQUITY);
@@ -182,6 +222,7 @@ void CheckDD()
    {
       peak=eq; // Tester-only: no disk write for every tick high; peak remains in memory.
    }
+   if(RecoveryBrake && tester)UpdateBrake(eq);
    if(peak>0 && eq<=.8*peak)Latch("20% equity drawdown");
 }
 bool Success(uint ret){return ret==TRADE_RETCODE_DONE||ret==TRADE_RETCODE_DONE_PARTIAL;}
@@ -226,7 +267,7 @@ double RiskFrac(int k,int d,datetime t,double friction)
       if(med>0&&(g15.atr[0]/med>1.75||g15.atr[0]/med<.50))b*=.5;
       if(ContextGrade(d)<0)b*=.5;
    }
-   return b*RiskScale;
+   return b*RiskScale*(braking ? .20 : 1.0);
 }
 bool ExistingConflict(string sym,int module,int d)
 {
@@ -249,6 +290,7 @@ void Enter(SnowSignal &s,datetime t)
    int k=s.k,d=s.d;
    if(d==0||!ModuleOn(k))return;
    AuditEvent(t,k,d,"SIGNAL","native",0,s.stop,0,0,0,0);
+   if(SelectiveBrake && braking && (k==4 || k==5)){Skip(t,k,d,"BRAKE");return;}
    // Phase 77 configuration 14: reject an extended K7 long, including
    // retries. Recompute from closed MT5 bars, never from reference files.
    if((GateModules&256)!=0&&k==7&&d>0)
@@ -366,7 +408,10 @@ void Enter(SnowSignal &s,datetime t)
    if(unitNom<=0||unitNom==DBL_MAX||!OrderCalcMargin(type,sym,1,worst,unitMargin)||unitMargin<=0)
    {Skip(t,k,d,"MARGIN_OR_FX");return;}
    double riskCost=reference?(modelSpread+2*slip+.07)/modelDistance:friction;
+   bool rebuild=RebuildReady();
+   if(rebuild && count>0){Skip(t,k,d,"REBUILD_POSITION");return;}
    double frac=RiskFrac(k,d,t,riskCost);
+   if(rebuild)frac*=2.5; // 20% to 50% of normal budget, before caps and lot flooring
    // Phase 77 policy 8, scenario 21. K0 has a separate slot.
    // For any other open module, allow only K10 or a low-cost K7
    // while retaining every portfolio, stop and margin check.
@@ -445,6 +490,11 @@ void Enter(SnowSignal &s,datetime t)
          campaign[k].side=d;
          campaign[k].budget=unit*v;
       }
+   }
+   if(braking)brakedTrades++;
+   if(rebuild){
+      rebuildTrades++;
+      AuditEvent(t,k,d,"REBUILD_FILL",IntegerToString(PositionGetInteger(POSITION_IDENTIFIER)));
    }
    AuditEvent(t,k,d,"FILL",IntegerToString(PositionGetInteger(POSITION_IDENTIFIER)),actualEP,actualSL,actualTP,PositionGetDouble(POSITION_VOLUME),friction,unit*v);
    if(actualSL<=0||actualTP<=0||actualR<=0)
@@ -893,6 +943,13 @@ double OnTester()
       Metric("spread_recovered",-1,spreadRecovered);
       Metric("window_timeout",-1,windowTimeout);
       Metric("open_risk_checks",-1,openRiskChecks);
+      Metric("rebuild_mode",-1,RebuildMode?1:0);
+      Metric("rebuild_trades",-1,rebuildTrades);
+      Metric("depth_only",-1,DepthOnly?1:0);
+      Metric("selective_brake",-1,SelectiveBrake?1:0);
+      Metric("recovery_brake",-1,RecoveryBrake?1:0);
+      Metric("brake_starts",-1,brakeStarts);
+      Metric("braked_trades",-1,brakedTrades);
       Metric("monthly_payments",-1,topUps);
       Metric("final_balance",-1,AccountInfoDouble(ACCOUNT_BALANCE));
       Metric("k9_mode",-1,K9Mode);
@@ -1054,6 +1111,7 @@ void OnTick()
          if(month!=fundedMonth+1||!TesterDeposit(100.0))
          {Latch("Tester deposit failed or missing month");TesterStop();return;}
          fundedMonth=month;topUps++;peak+=100.0;
+         if(RecoveryBrake){paidCapital+=100.0;closedHigh+=100.0;}
          AuditEvent(TimeCurrent(),-1,0,"TEST_DEPOSIT","100 EUR");
       }
    }

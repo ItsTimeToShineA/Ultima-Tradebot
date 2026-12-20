@@ -11,6 +11,63 @@ def fmt(value):
     return f'{value:,.2f}'.translate(str.maketrans(',.', '.,'))
 
 
+def quarter_table(model):
+    from . import desk,shield
+    rows=[]
+    for name in shield.QUARTERS:
+        a,t,_,_,balance=desk.load(desk.ROOT/model/name)
+        cells=[name,*[lab.stamp(a[k+'_observed_epoch'])[:10] for k in ('first','last')],fmt(balance),
+               fmt(lab.return_pct(a['profit']))+' %',fmt(a['equity_dd_pct'])+' %',
+               len(t),int(a['braked_trades']),int(a['entry_locks'])]
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def rolling_table():
+    from . import desk
+    rows=[]
+    for model in ('Dynamik','Selektiv'):
+        for a,b,start,end,r,dd,n in desk.rolling(model):
+            cells=[model,a,b,fmt(start),fmt(end),fmt(r)+' %',fmt(dd)+' %',n]
+            rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def capital_table():
+    from . import capital
+    rows=[]
+    for amount in capital.AMOUNTS:
+        row=capital.summary(amount)
+        cells=[amount,*map(fmt,row[1:5]),*row[5:7],fmt(row[7])+' %']
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def funded_table():
+    from . import desk
+    rows=[]
+    for model,rate in [('Selektiv',100),('Dynamik',100),('Dynamik',250)]:
+        p=desk.cached(desk.request(model,100,rate,*lab.FULL))
+        a,t,_,paid,b=desk.load(p)
+        cells=[model,rate,fmt(paid),fmt(b-paid),fmt(b),len(t),fmt(a['equity_dd_pct'])+' %']
+        rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
+def adaptive_table():
+    from . import desk,shield
+    rows=[]
+    for name,dates in dict(shield.WINDOWS,Durchlauf=shield.LONG).items():
+        for model in ('Adaptiv','Selektiv','Dynamik'):
+            if name=='Durchlauf' and model=='Adaptiv':continue
+            a,t,_,_,balance=desk.load(desk.ROOT/model/name)
+            cells=[model,' – '.join(dates),fmt(balance)+(' USD' if name=='Kontrolle' else ' €'),
+                   fmt(lab.return_pct(a['profit']))+' %',fmt(a['equity_dd_pct'])+' %',
+                   len(t),int(a['brake_starts']),int(a['braked_trades']),int(a['entry_locks'])]
+            rows.append('<tr>'+''.join(f'<td>{x}</td>' for x in cells)+'</tr>')
+    return ''.join(rows)
+
+
 def shield_table():
     from . import desk,shield
     rows=[]
@@ -356,6 +413,39 @@ def build():
     <p><strong>{winner} erreicht {fmt(5000+gain)} EUR (+{fmt(lab.return_pct(gain))} %)</strong> bei {fmt(dd)} % maximalem Equity-Rückgang.
     Zum Endsaldo der C++-Referenz fehlen {fmt(512949.70-gain)} EUR.
     Einschließlich US100 stimmen {matched} Einstiege überein. {absent} gibt es nur in C++, {additional} nur in MT5.</p>
+    <h2>Adaptive Risikoerkennung · Confirm9</h2>
+    <p>Adaptiv, Selektiv und Dynamik begrenzen das Risikobudget neuer Positionen in Verlustphasen auf 20 % des normalen Werts.
+    Selektiv und Dynamik pausieren zusätzlich K4 und K5, solange die Bremse aktiv ist. Dynamik hat keine zeitabhängige Schwelle. Reduziert zählt ausgeführte Einstiege in diesen Phasen.
+    Der Durchlauf startet im Januar 2025 und läuft ohne Neustart bis zum Referenzende.</p>
+    <div><table><tr><th>Profil</th><th>Zeitraum</th><th>Saldo</th><th>Rendite</th><th>Max. Equity-DD</th>
+    <th>Trades</th><th>Bremsphasen</th><th>Reduziert</th><th>20-%-Sperren</th></tr>{adaptive_table()}</table></div>
+    <p>Die Regeln wurden anhand bekannter Verläufe entwickelt. Auch der isolierte Goldvergleich 2024 in USD war schon bekannt.
+    Eine Bestätigung mit unabhängigen Daten steht aus. Die K9-Modelle beginnen erst 2026.</p>
+    <h2>Wechselnde Starttermine</h2>
+    <p>Sieben getrennte MT5-Läufe mit 5.000 € Start, ohne Einzahlungen. Die Quartale überlappen sich nicht.
+    Die Renditen dürfen nicht addiert werden. Jedes Konto startet mit leerer Handelshistorie.</p>
+    <div><table><tr><th>Quartal</th><th>Erster Tick</th><th>Letzter Tick</th><th>Saldo €</th><th>Rendite</th><th>Max. Equity-DD</th>
+    <th>Trades</th><th>Reduziert</th><th>20-%-Sperren</th></tr><tr><th colspan="9">Dynamik</th></tr>{quarter_table('Dynamik')}
+    <tr><th colspan="9">Selektiv</th></tr>{quarter_table('Selektiv')}</table></div>
+    <h2>Gleiche Laufzeit, verschiedene Startmonate</h2>
+    <p>Neun überlappende Ausschnitte je Durchlauf mit derselben Kalenderdauer wie der Referenztest.
+    Der Risikostatus bleibt erhalten. Saldo und Saldo-DD berücksichtigen nur gebuchte Abschlüsse.</p>
+    <div><table><tr><th>Profil</th><th>Von</th><th>Bis</th><th>Anfang €</th><th>Ende €</th>
+    <th>Rendite</th><th>Saldo-DD</th><th>Abschlüsse</th></tr>{rolling_table()}</table></div>
+    <h2>Startkapital · Dynamik ohne Nachzahlungen</h2>
+    <p>Der Mittelwert zählt jedes der sieben Quartale gleich. Jede Simulation startet mit einem neuen Konto.
+    Auch ein positiver Durchschnitt schützt nicht vor Verlusten. Der Hebel im MT5-Test beträgt 1:100.</p>
+    <div><table><tr><th>Start €</th><th>Ø Netto €</th><th>Median €</th><th>Minimum €</th><th>Maximum €</th>
+    <th>Verlustquartale</th><th>Ohne Trades</th><th>Max. Equity-DD</th></tr>{capital_table()}</table></div>
+    <h2>Aufbau · Wiedereinstieg für das 100-€-Testkonto</h2>
+    <p>Nach sieben Tagen Bremsphase kann Aufbau bei mehr als 90 % der Einzahlungen als Equity und ohne offene Position
+    bis zu 50 % des regulären Risikobudgets nutzen. Dynamik blieb in dieser Situation bei 20 % und erreichte das Mindestlot nicht.</p>
+    <p>Im zweiten Quartal 2025 reduzierte Aufbau den Verlust von 6,89 € auf 5,19 €, im dritten von 6,07 € auf 2,60 €.
+    Der maximale Equity-Rückgang erhöhte sich von 7,78 % auf 8,65 % und von 6,78 % auf 7,63 %. Die übrigen fünf Quartale blieben gleich.
+    Die Regel wurde nach Kenntnis der Verluste entwickelt.</p>
+    <h2>Monatliche Einzahlung ab dem Folgemonat</h2>
+    <p>100 € Start, 15 weitere Einzahlungen im Referenzzeitraum. Monatlich angepasste Kapitalbasis im MT5-Tester.</p>
+    <div><table><tr><th>Profil</th><th>Rate €</th><th>Eingezahlt €</th><th>Handel netto €</th><th>Endsaldo €</th><th>Trades</th><th>Max. Equity-DD</th></tr>{funded_table()}</table></div>
     <h2>Schutzvariante · zwei Verlustphasen und eine Goldkontrolle</h2>
     <p>Confirm9 mit 35 % des Ausgangsrisikos ohne K4 und K5. K9 ist erst ab 2026 aktiv.
     Die Zeitfenster von 2025 wurden zur Auswahl verwendet. Die beiden Starttermine überschneiden sich.</p>
