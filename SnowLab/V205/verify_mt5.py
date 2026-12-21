@@ -17,7 +17,7 @@ def contextual_choice(n,a,b,cn,ca,cb):
 def action(mode,suggestion,retry):
     if mode==1 or retry:
         return 0
-    if mode in (2,4,6) and suggestion==1:
+    if mode in (2,4,6,8) and suggestion==1:
         return 2
     return suggestion
 
@@ -25,12 +25,12 @@ def fail(message):
     raise ValueError("V205-Audit: "+message)
 
 def verify_events(events,pairs,mode,summary=None):
-    if mode not in (0,1,2,3,4,5,6,7):
+    if mode not in (0,1,2,3,4,5,6,7,8,9):
         fail("unbekannter Modus")
     pending=defaultdict(lambda:[0,0.,0.])
     history=defaultdict(lambda:[0,0.,0.])
-    pending_recent=defaultdict(lambda:deque(maxlen=60))
-    recent=defaultdict(lambda:deque(maxlen=60))
+    pending_recent=defaultdict(lambda:deque(maxlen=120 if mode>=8 else 60))
+    recent=defaultdict(lambda:deque(maxlen=120 if mode>=8 else 60))
     last_time=None
     learned=Counter()
     pair_values=defaultdict(list)

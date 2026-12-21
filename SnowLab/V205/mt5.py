@@ -1,5 +1,5 @@
 """Generate and run separate V205 Strategy Tester candidates, never live."""
-from datetime import date
+from datetime import date,timedelta
 import hashlib
 import html
 import json
@@ -12,9 +12,10 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=ROOT/"SnowLab"/"V203"
 HERE=Path(__file__).resolve().parent
-PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3,"MarktPause":4,"MarktRichtung":5,"AktuellPause":6,"AktuellRichtung":7}
-WINDOWS={"01":("2025-01-01","2025-12-31"),"12":("2025-12-01","2026-11-30")}
-DEFAULT=("Dynamik","Beobachten","Pause","Richtung","AktuellRichtung")
+PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3,"MarktPause":4,"MarktRichtung":5,"AktuellPause":6,"AktuellRichtung":7,"120Pause":8,"120Richtung":9}
+WINDOWS={f"{m:02}":(date(2025,m,1).isoformat(),(date(2026,m,1)-timedelta(days=1)).isoformat()) for m in range(1,13)}
+WINDOWS["L"]=("2025-01-01","2026-11-30")
+DEFAULT=("Dynamik","Beobachten","Pause","Richtung","AktuellRichtung","120Pause")
 EA="SNOW5_V203_WickPattern.mq5"
 HEADER="SNOW5_Validation.mqh"
 
@@ -24,7 +25,7 @@ def replace_once(code,old,new):
     return code.replace(old,new,1)
 
 def patch(ea,validation,mode):
-    if mode not in (1,2,3,4,5,6,7):
+    if mode not in (1,2,3,4,5,6,7,8,9):
         raise ValueError("Invalid experiment")
     if 'if(!tester)return INIT_FAILED;' not in ea:
         raise ValueError("Tester-only guard missing")
@@ -165,6 +166,13 @@ def verified_run(profile,window,output):
                     trades=len(trades),win_rate=100*sum(t["net"]>0 for t in trades)/len(trades),
                     profit_factor=s["profit_factor"],learning=learning,
                     monthly={m:float(v[2]) for m,v in months.items()},archive=str(dst))
+        if window=="L":
+            # Balance-based 2026 segment for the continuous tester run.
+            # Positions open at the year boundary are carried by MT5.
+            initial_2026=float(paid)+sum(v for m,v in result["monthly"].items() if m<"2026-01")
+            net_2026=sum(v for m,v in result["monthly"].items() if m>="2026-01")
+            result["segment_2026"]=dict(balance_at_start=round(initial_2026,2),net_eur=round(net_2026,2),
+                                        booked_return_pct=round(100*net_2026/initial_2026,4) if initial_2026>0 else None)
         (p/"verified.json").write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
         p.rename(dst)
         print("VERIFIED",window,profile,result["return_pct"],result["equity_dd_pct"],flush=True)
@@ -177,13 +185,22 @@ def write_report(output,results):
     lines=['<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima V205 · MT5</title>',
            '<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1180px;padding:0 20px}h1{color:#48dfba}table{border-collapse:collapse;width:100%;background:#101f31}th,td{text-align:right;padding:10px;border-bottom:1px solid #223750}th{color:#a2b3c9}</style>',
            '<h1>V205 · Portfoliovergleich im MT5-Tester</h1>',
-           '<p>Geprüfte historische Testergebnisse mit 1.500 EUR und 1:20. Die Fenster überlappen im Dezember 2025. Keine Live-Freigabe. Umkehrungen sind Entscheidungen und keine Anzahl ausgeführter Gegentrades.</p>',
+           '<p>Geprüfte historische Testergebnisse mit 1.500 EUR und 1:20. Die rollierenden Jahresfenster überlappen. Keine Live-Freigabe. Umkehrungen sind Entscheidungen und keine Anzahl ausgeführter Gegentrades.</p>',
            '<table><tr>'+''.join('<th>'+html.escape(x)+'</th>' for x in headers)+'</tr>']
     for r in results:
         l=r["learning"]
         cells=[r["window"],r["profile"],r["net_eur"],r["return_pct"],round(r["equity_dd_pct"],2),r["trades"],round(r["win_rate"],2),round(r["profit_factor"],3),l.get("learned",0),l.get("pause",0),l.get("flip",0),l.get("context_known",0),l.get("context_used",0),l.get("recent_used",0)]
         lines.append('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in cells)+'</tr>')
     lines.append("</table>")
+    long=[r for r in results if "segment_2026" in r]
+    if long:
+        lines.extend(["<h2>2026 mit weitergeführtem Lernstand und Konto</h2>",
+                      "<p>Saldo zum Jahreswechsel und gebuchte Gewinne ab Januar 2026. Über den Jahreswechsel offene Positionen verbleiben im Konto. Dieser Teilwert verwendet den Saldo, keine marktbewertete Equity.</p>",
+                      "<table><tr><th>Profil</th><th>Saldo Jahreswechsel EUR</th><th>Netto 2026 EUR</th><th>Saldo-Rendite 2026 %</th></tr>"])
+        for r in long:
+            x=r["segment_2026"]
+            lines.append("<tr>"+"".join("<td>"+html.escape(str(v))+"</td>" for v in (r["profile"],x["balance_at_start"],x["net_eur"],x["booked_return_pct"]))+"</tr>")
+        lines.append("</table>")
     by_profile={r["profile"]:r for r in results}
     if {"Dynamik","Beobachten"}<=set(by_profile):
         a,b=by_profile["Dynamik"],by_profile["Beobachten"]

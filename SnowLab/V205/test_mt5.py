@@ -50,7 +50,7 @@ def fixture(rows,mode):
                 m15,h1,eff=vals or (-1.,-1.,-1.)
                 extra=f" ctx={ctx} cn={cn} ca={ca:.16f} cb={cb:.16f} used={int(used)} m15={m15:.16f} h1={h1:.16f} eff={eff:.16f}"
             elif mode>=6:
-                xs=past[-60:]
+                xs=past[-(120 if mode>=8 else 60):]
                 rn,ra,rb=len(xs),sum(z[0] for z in xs),sum(z[1] for z in xs)
                 suggestion=choice(rn,ra,rb)
                 extra=f" rn={rn} ra={ra:.16f} rb={rb:.16f}"
@@ -127,7 +127,7 @@ class MT5Tests(unittest.TestCase):
 
     def test_context_and_recent_audit(self):
         rows=load_pairs()
-        for mode in (4,5,6,7):
+        for mode in (4,5,6,7,8,9):
             events,pairs=fixture(rows,mode)
             r=verify_events(events,pairs,mode)
             self.assertEqual(r["learned"],len(rows))
@@ -139,11 +139,12 @@ class MT5Tests(unittest.TestCase):
             else:
                 self.assertGreater(r["recent_used"],0)
                 bad=[dict(e) for e in events]
-                e=next(e for e in bad if e["stage"]=="V205_DECISION" and " rn=60" in e["details"])
-                e["details"]=e["details"].replace(" rn=60"," rn=61")
+                limit=120 if mode>=8 else 60
+                e=next(e for e in bad if e["stage"]=="V205_DECISION" and f" rn={limit}" in e["details"])
+                e["details"]=e["details"].replace(f" rn={limit}",f" rn={limit+1}")
             with self.assertRaises(ValueError):
                 verify_events(bad,pairs,mode)
-            if mode in (4,6):
+            if mode in (4,6,8):
                 self.assertEqual(r.get("flip",0),0)
 
     def test_recent_window_drops_oldest_and_delays_batch(self):

@@ -1,0 +1,64 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima · Lernvergleich</title>
+<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1280px;padding:0 20px}h1,h2{color:#48dfba}table{border-collapse:collapse;width:100%;margin:16px 0 30px;background:#101f31}th,td{text-align:right;padding:8px;border-bottom:1px solid #223750}th:first-child,td:first-child{text-align:left}th{color:#a2b3c9}p{line-height:1.55}.note{color:#f6c56a}</style>
+<h1>ULTIMA · Lernvergleich über zwölf rollierende Jahre</h1>
+<p class="note">Überlappende zwölfmonatige Fenster mit frischem Lernstand. Ergebnisse sind Paar-Simulationen, keine Kontorenditen. Expertenbewertung nutzt zusätzlich 0,02 R je ausgewähltem Pfad. Wiederholte Daten sind keine unabhängigen Tests.</p>
+<p>Jedes Fenster startet im angegebenen Monat 2025 mit leerem Lernstand und dauert zwölf Monate. Im Januarfenster endet die Auswertung im Dezember 2025, im Dezemberfenster im November 2026. Nur vollständig abgeschlossene Paare werden zum Lernen und zur Bewertung genutzt. Die Simulation berücksichtigt keine Portfolio-Konflikte, Lotgrößen oder Margin.</p>
+<h2>Robustheit nach zusätzlichen 0,02 R Ausführungskosten</h2>
+<table>
+<tr><th>Profil</th><th>Positive Fenster</th><th>Besser als Original</th><th>Minimum R</th><th>Median R</th><th>Maximum R</th><th>Höchster Pfad-DD R</th><th>Trades min–max</th></tr>
+<tr><td>Original</td><td>5/12</td><td>0</td><td>-113.6924</td><td>-53.2549</td><td>115.0221</td><td>109.9271</td><td>1380–2211</td></tr>
+<tr><td>Pause</td><td>12/12</td><td>12</td><td>9.2045</td><td>42.6159</td><td>164.6151</td><td>66.783</td><td>563–1150</td></tr>
+<tr><td>AktuellPause</td><td>10/12</td><td>12</td><td>-16.9025</td><td>35.1583</td><td>161.0499</td><td>66.783</td><td>716–1278</td></tr>
+<tr><td>AktuellRichtung</td><td>10/12</td><td>12</td><td>-22.7892</td><td>82.7747</td><td>213.1857</td><td>65.4994</td><td>1124–1850</td></tr>
+<tr><td>Richtung</td><td>7/12</td><td>10</td><td>-21.2882</td><td>24.3633</td><td>151.6598</td><td>70.9899</td><td>1089–1613</td></tr>
+<tr><td>120Pause</td><td>12/12</td><td>12</td><td>2.4496</td><td>49.7707</td><td>159.0818</td><td>66.783</td><td>717–1234</td></tr>
+<tr><td>120Richtung</td><td>9/12</td><td>12</td><td>-32.5063</td><td>66.0952</td><td>186.9348</td><td>72.51</td><td>1210–1744</td></tr>
+<tr><td>MetaGlobal</td><td>8/12</td><td>12</td><td>-41.2517</td><td>40.1439</td><td>161.5075</td><td>71.6289</td><td>998–1830</td></tr>
+<tr><td>MetaModul</td><td>9/12</td><td>12</td><td>-11.8479</td><td>66.193</td><td>177.5096</td><td>76.2438</td><td>1107–1783</td></tr>
+</table>
+<h2>Kostensensitivität</h2>
+<table>
+<tr><th>Profil</th><th>0,02 R: positiv / Median</th><th>0,05 R: positiv / Median</th><th>0,10 R: positiv / Median</th></tr>
+<tr><td>Original</td><td>5/12 · -53.2549</td><td>3/12 · -105.47</td><td>0/12 · -186.7468</td></tr>
+<tr><td>Pause</td><td>12/12 · 42.6159</td><td>9/12 · 19.6509</td><td>3/12 · -18.6241</td></tr>
+<tr><td>AktuellPause</td><td>10/12 · 35.1583</td><td>6/12 · 9.2082</td><td>2/12 · -34.0418</td></tr>
+<tr><td>AktuellRichtung</td><td>10/12 · 82.7747</td><td>8/12 · 38.5243</td><td>2/12 · -35.1535</td></tr>
+<tr><td>Richtung</td><td>7/12 · 24.3633</td><td>4/12 · -15.6267</td><td>1/12 · -86.0238</td></tr>
+<tr><td>120Pause</td><td>12/12 · 49.7707</td><td>6/12 · 21.525</td><td>5/12 · -22.1251</td></tr>
+<tr><td>120Richtung</td><td>9/12 · 66.0952</td><td>6/12 · 19.5767</td><td>3/12 · -56.5984</td></tr>
+<tr><td>MetaGlobal</td><td>8/12 · 40.1439</td><td>6/12 · -0.4761</td><td>2/12 · -68.1762</td></tr>
+<tr><td>MetaModul</td><td>9/12 · 66.193</td><td>7/12 · 19.978</td><td>4/12 · -54.3661</td></tr>
+</table>
+<h2>Einzelne Fenster · Stress-R</h2>
+<table>
+<tr><th>Start</th><th>Original</th><th>Pause</th><th>AktuellPause</th><th>AktuellRichtung</th><th>Richtung</th><th>120Pause</th><th>120Richtung</th><th>MetaGlobal</th><th>MetaModul</th></tr>
+<tr><td>2025-01</td><td>-83.8936</td><td>18.9766</td><td>9.3229</td><td>0.2273</td><td>-15.5395</td><td>16.2567</td><td>-13.0904</td><td>-25.3384</td><td>-3.0218</td></tr>
+<tr><td>2025-02</td><td>-78.95</td><td>23.8308</td><td>2.7886</td><td>-11.9861</td><td>-21.2882</td><td>18.9337</td><td>-30.109</td><td>-10.3984</td><td>-2.6364</td></tr>
+<tr><td>2025-03</td><td>-90.9875</td><td>18.2173</td><td>-16.9025</td><td>-22.7892</td><td>-0.8171</td><td>8.646</td><td>-32.5063</td><td>-41.2517</td><td>-11.8479</td></tr>
+<tr><td>2025-04</td><td>-103.3891</td><td>30.9708</td><td>0.2358</td><td>36.0996</td><td>13.5137</td><td>15.6013</td><td>6.5179</td><td>24.0955</td><td>30.2734</td></tr>
+<tr><td>2025-05</td><td>-113.6924</td><td>9.2045</td><td>-14.8455</td><td>44.9839</td><td>-0.8951</td><td>2.4496</td><td>18.4987</td><td>-0.0407</td><td>8.8351</td></tr>
+<tr><td>2025-06</td><td>-72.8297</td><td>9.5738</td><td>8.2762</td><td>47.017</td><td>-17.963</td><td>23.0453</td><td>20.1259</td><td>1.4537</td><td>43.2317</td></tr>
+<tr><td>2025-07</td><td>-33.68</td><td>54.261</td><td>60.9936</td><td>118.5324</td><td>42.5536</td><td>76.4962</td><td>112.0662</td><td>66.6766</td><td>130.7693</td></tr>
+<tr><td>2025-08</td><td>42.486</td><td>73.0378</td><td>85.329</td><td>119.5748</td><td>36.0496</td><td>97.0679</td><td>117.4139</td><td>93.0541</td><td>138.786</td></tr>
+<tr><td>2025-09</td><td>85.2603</td><td>144.1871</td><td>134.3868</td><td>166.6703</td><td>119.7343</td><td>157.2428</td><td>183.0676</td><td>143.5013</td><td>163.486</td></tr>
+<tr><td>2025-10</td><td>39.755</td><td>78.3946</td><td>91.6554</td><td>127.0291</td><td>35.2129</td><td>97.0063</td><td>112.0646</td><td>56.1922</td><td>89.1544</td></tr>
+<tr><td>2025-11</td><td>75.0533</td><td>126.3018</td><td>98.3113</td><td>133.7148</td><td>101.9269</td><td>106.5753</td><td>136.3761</td><td>116.7069</td><td>113.6561</td></tr>
+<tr><td>2025-12</td><td>115.0221</td><td>164.6151</td><td>161.0499</td><td>213.1857</td><td>151.6598</td><td>159.0818</td><td>186.9348</td><td>161.5075</td><td>177.5096</td></tr>
+</table>
+<h2>Jan.–Nov. 2026 mit weitergeführtem Lernstand</h2>
+<p>1380 abgeschlossene Paarergebnisse aus 2025, danach 2055 Kandidaten aus 2026. Überlappender Dezember wird nicht doppelt gezählt. Der Lernstand entwickelt sich auch während 2026 ausschließlich aus abgeschlossenen Beobachtungen weiter. Die Kontokonfigurationen der zugrunde liegenden Archive liefen getrennt.</p>
+<table>
+<tr><th>Profil</th><th>R Summe</th><th>Stress R</th><th>DD R</th><th>Trades</th></tr>
+<tr><td>Original</td><td>154.3523</td><td>113.2523</td><td>57.7542</td><td>2055</td></tr>
+<tr><td>Pause</td><td>214.3944</td><td>201.6344</td><td>11.9839</td><td>638</td></tr>
+<tr><td>AktuellPause</td><td>200.0098</td><td>179.5298</td><td>27.9009</td><td>1024</td></tr>
+<tr><td>AktuellRichtung</td><td>272.6749</td><td>240.0149</td><td>39.9271</td><td>1633</td></tr>
+<tr><td>Richtung</td><td>227.4781</td><td>202.0781</td><td>27.2888</td><td>1270</td></tr>
+<tr><td>120Pause</td><td>187.8678</td><td>169.6278</td><td>22.0858</td><td>912</td></tr>
+<tr><td>120Richtung</td><td>240.5716</td><td>210.9516</td><td>34.0828</td><td>1481</td></tr>
+<tr><td>MetaGlobal</td><td>264.874</td><td>235.214</td><td>27.3284</td><td>1483</td></tr>
+<tr><td>MetaModul</td><td>239.6879</td><td>209.0879</td><td>39.9929</td><td>1530</td></tr>
+</table>
+<h2>Wie die automatische Auswahl funktioniert</h2>
+<p>Sieben feste Experten empfehlen Originalrichtung, Gegenrichtung oder Pause anhand aller, der letzten 60 oder der letzten 120 bekannten Paarergebnisse pro Modul und Richtung. MetaGlobal nutzt die letzten 120 abgeschlossenen Empfehlungen marktweit. MetaModul nutzt die letzten 60 im jeweiligen Modul und in der jeweiligen Richtung, sofern mindestens 30 vorliegen; andernfalls nutzt es MetaGlobal. Jede Expertenentscheidung wird vor Kenntnis des Ergebnisses gespeichert. Erst wenn beide Pfade beendet sind, erhält jeder Experte seine eigene simulierte Belohnung nach 0,02 R Zusatzkosten.</p>
+<p>Die Auswahl ist eine Offline-Forschungsvariante. Die rollierenden Datenfenster teilen große Teile derselben historischen Daten. Positive Werte sind keine Garantie für einen neuen Zeitraum.</p></html>

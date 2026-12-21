@@ -35,7 +35,7 @@ Die ursprüngliche Richtung und den lernenden Paarfilter mit identischen Kosten 
 
 Das neue Tester-Lernmodul nutzt die vorhandene tickbasierte Paar-Simulation direkt im Expert Advisor. Jeder zulässige ursprüngliche Goldkandidat startet weiterhin die simulierten Original- und Gegenrichtungspfade. Sobald beide Pfade beendet sind, wird ihr R-Ergebnis gespeichert. Erst ab der nächsten beobachteten Sekunde darf es einen späteren Einstieg beeinflussen. Der Lernstand startet für jeden MT5-Lauf leer. Nächste Entscheidungen werden nach Modul und ursprünglicher Richtung aus den Mittelwerten der letzten vollständig bekannten Paarergebnisse abgeleitet (alle bisherigen Beobachtungen, mindestens 30). Gleichstände bevorzugen die Originalrichtung.
 
-Acht Profile bleiben separat:
+Zehn Profile bleiben separat:
 
 | Profil | Verhalten |
 |---|---|
@@ -46,22 +46,24 @@ Acht Profile bleiben separat:
 | MarktPause | Pause unter Berücksichtigung der aktuellen M15/H1-Marktposition |
 | MarktRichtung | Original, Gegenrichtung oder Pause unter Berücksichtigung der Marktposition |
 | AktuellPause | Pause anhand der letzten 60 abgeschlossenen Paarergebnisse |
-| AktuellRichtung | Original, Gegenrichtung oder Pause anhand der letzten 60 abgeschlossenen Paarergebnisse |  
+| AktuellRichtung | Original, Gegenrichtung oder Pause anhand der letzten 60 abgeschlossenen Paarergebnisse |
+| 120Pause | Pause anhand der letzten 120 abgeschlossenen Paarergebnisse |
+| 120Richtung | Original, Gegenrichtung oder Pause anhand der letzten 120 abgeschlossenen Paarergebnisse |
 
 Die Marktmodelle bilden acht Kontexte aus M15- und H1-Spannenposition (unter/über der Mitte) und M15-Bewegungseffizienz (unter/ab 0,35). Nur vollständig abgeschlossene M5-Gruppen werden herangezogen. Das Kontextmodell benötigt mindestens 15 abgeschlossene Beobachtungen in demselben Kontext und 30 auf Modulebene. Die Kontextsummen werden mit 30 Beobachtungen des übergeordneten Modul-Richtungs-Mittelwerts geglättet. Wenn die Historie oder abgeschlossene Kerzen fehlen, bleibt die Entscheidung beim allgemeinen Modell.
 
-Die Aktuell-Varianten begrenzen ihr Gedächtnis auf die jüngsten 60 vollständig bekannten Paarergebnisse **je Modul und ursprünglicher Richtung**. Damit können sich ältere Ergebnisse aus dem Lernstand entfernen. Die ersten 29 Beobachtungen bleiben eine Lernphase. Ergebnisse einer laufenden Sekunde werden auch bei der Ringstruktur erst in einer späteren Sekunde verfügbar. Die Prüfgrenzen wurden für diesen Vergleich festgelegt; weitere Fenster bleiben zur Überprüfung erforderlich.
+Die Aktuell- und 120-Varianten begrenzen ihr Gedächtnis auf die jüngsten 60 bzw. 120 vollständig bekannten Paarergebnisse **je Modul und ursprünglicher Richtung**. Damit können sich ältere Ergebnisse aus dem Lernstand entfernen. Die ersten 29 Beobachtungen bleiben eine Lernphase. Ergebnisse einer laufenden Sekunde werden auch bei der Ringstruktur erst in einer späteren Sekunde verfügbar. Die Prüfgrenzen wurden für diesen Vergleich festgelegt; weitere Fenster bleiben zur Überprüfung erforderlich.
 
 Der Richtungswechsel verwendet den Abstand und das Zielverhältnis des ursprünglichen Paares als Ausgangspunkt. Die Broker-Rundung, Spread- und Kostenprüfungen, die Richtungsregeln, Konflikte, Positionsgrößen und Margin-Limits können die neue Order ablehnen oder verändern. Es gibt keine automatische zweite Richtungsumkehr. Bei begrenzten Wiedereinstiegen nach einem Verluststopp bleibt die ursprüngliche Richtung bestehen. US100/K12 bleibt unverändert. Damit kann eine lernende Richtungsentscheidung nicht unmittelbar mit der theoretischen Paar-Rendite gleichgesetzt werden.
 
-**Bedienung:** In Ultima im V205 Lernlabor das Fenster wählen und **MT5-Vergleich starten** klicken. Standardmäßig laufen Dynamik, Beobachten, Pause, Richtung und AktuellRichtung. Die Option **Alle 8 Profile** ergänzt die übrigen Varianten. Unter **Paarvergleich** ist die historische Vorprüfung abrufbar. Alternativ im Projektordner unter Windows bei geschlossenem MT5:
+**Bedienung:** In Ultima im V205 Lernlabor das Fenster wählen und **MT5-Vergleich starten** klicken. Standardmäßig laufen Dynamik, Beobachten, Pause, Richtung, AktuellRichtung und 120Pause. Die Option **Alle 10 Profile** ergänzt die übrigen Varianten. Unter **Paarvergleich** ist die historische Vorprüfung abrufbar. Alternativ im Projektordner unter Windows bei geschlossenem MT5:
 
 ```powershell
 py -3.13 -m SnowLab.V205.mt5 --window 01
 py -3.13 -m SnowLab.V205.mt5 --window 12
 ```
 
-Fenster 01 ist Januar–Dezember 2025, Fenster 12 Dezember 2025–November 2026. Sie überlappen um einen Monat. Jedes Profil startet mit 1.500 EUR, 1:20, ohne Einzahlungen und mit echten Ticks im bisherigen OANDA-MT5-Setup. Beobachten dient als Kontrolle, um festzustellen, ob das reine Protokollieren Dynamik verändert. Die Testergebnisse werden mit Quellenfingerabdruck archiviert. Bei unveränderten Quellen werden bereits verifizierte Ergebnisse wiederverwendet. Auswertbare neue Tests erscheinen unter `Backtests/V205/MT5/<Fenster>`. Ein Misslingen der Kontrolle wird im Bericht ausgewiesen. Einzelne fertiggestellte Tests bleiben gespeichert.
+Die Fenster 01–12 reichen rollierend von Januar–Dezember 2025 bis Dezember 2025–November 2026. Fenster L prüft Januar 2025 bis November 2026 ohne Neustart des Lernstands zum Jahreswechsel. Sein Bericht weist zusätzlich die gebuchte Rendite 2026 bezogen auf den Anfangssaldo 2026 aus (kein Equity-Ergebnis). Jedes Profil startet mit 1.500 EUR, 1:20, ohne Einzahlungen und mit echten Ticks im bisherigen OANDA-MT5-Setup. Beobachten dient als Kontrolle, um festzustellen, ob das reine Protokollieren Dynamik verändert. Die Testergebnisse werden mit Quellenfingerabdruck archiviert. Bei unveränderten Quellen werden bereits verifizierte Ergebnisse wiederverwendet. Auswertbare neue Tests erscheinen unter `Backtests/V205/MT5/<Fenster>`. Ein Misslingen der Kontrolle wird im Bericht ausgewiesen. Einzelne fertiggestellte Tests bleiben gespeichert.
 
 Die Python-Auditprüfung rekonstruiert aus den Zeitstempeln der Lernereignisse jede Entscheidung und gleicht alle gültigen Lernpaare mit dem Paarjournal ab. Kein Ergebnis aus derselben Sekunde darf in den Lernstand gelangen. Der EA wird in einer temporären Kopie verändert; die ursprünglichen V203-Dateien und die eingefrorene 2027-Prüfung bleiben unverändert. Der vorhandene EA verweigert Betrieb außerhalb des Strategietesters, einschließlich Chart- und Echtgeldbetrieb.
 
@@ -83,9 +85,9 @@ Bei neu gestartetem Lernstand und vollständigen Paaren (ohne zensierte Pfade) e
 
 Die einfache Pause übertraf die MarktPause in beiden Fenstern. Auch MarktRichtung blieb unter Richtung. Der Kontext war bei 1.168 bzw. 1.800 Paaren verfügbar und wurde nach Erreichen der Stichprobengrenze bei 537 bzw. 924 Paaren genutzt. AktuellRichtung verbesserte die Paar-Summe gegenüber Richtung in beiden Fenstern, während die einfache Pause im ersten Fenster weiterhin vorn lag. Die priorisierte Testreihe verwendet daher zusätzlich AktuellRichtung. Diese Vorauswahl beruht auf bekannten Entwicklungsdaten und beweist keine Übertragbarkeit. Dies ist eine neue, separate Vorprüfung und keine neue MT5-Ausführung. Die Paar-R-Ergebnisse benutzen die bereits im EA berechneten simulierten Pfade mit Kostenmodell. Der spezielle Schutz für Wiedereinstiege lässt sich aus dem Paarjournal allein nicht rekonstruieren. Eine neue Simulation mit Broker-Lots, belegten Slots, Risikobudget und Positionsmanagement steht aus.
 
-Bislang wurden alle acht Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
+Bislang wurden alle zehn Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
 
-`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die fünf priorisierten isolierten Quellkopien ohne MT5. Für alle acht `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung` ergänzen.
+`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 SnowLab.V205.test_meta -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die sechs priorisierten isolierten Quellkopien ohne MT5. Für alle zehn `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung 120Pause 120Richtung` ergänzen.
 
 ### Kosten- und Rückgangsvergleich der Paar-Vorprüfung
 
@@ -99,3 +101,20 @@ Der Paarbericht enthält zusätzlich Profit Factor, additive Rückgänge nach Pf
 | AktuellRichtung | +0,2273 | +213,1857 | 51,1948 | 39,9271 |
 
 Der Richtungswechsel mit jüngeren Erfahrungen hat im zweiten Fenster das höchste Ergebnis nach dem modellierten Kostenstress, im ersten Fenster bleibt ihm nur ein kleiner positiver Betrag. Der einfachere Pausenfilter fällt im ersten Fenster deutlich robuster aus. Beide bleiben getrennte Tester-Kandidaten. Der Bericht weist alle sieben Paar-Varianten und ihre Monatswerte aus.
+
+### Rollierende Robustheit und Strategiewahl
+
+[Zwölf-Fenster-Bericht](meta_report.html) · [Maschinenlesbare Ergebnisse](meta_results.json) · `python -m SnowLab.V205.meta`
+
+Die Offline-Prüfung umfasst 21.403 vollständige simulierte Signalpaare in zwölf überlappenden Jahresfenstern, **keine unabhängigen Stichproben**. Sie vergleicht feste Lernvarianten mit einer automatischen Auswahl aus sieben Experten. Die Auswahl wird ausschließlich anhand zuvor abgeschlossener Paarpfade bewertet. MetaGlobal nutzt 120 jüngste abgeschlossene Empfehlungen, MetaModul nutzt bis zu 60 je Modul/Richtung mit globalem Rückfall. Die Auswahlmodelle bleiben Offline-Forschung.
+
+| Profil | Positive Fenster bei +0,02 R Kosten | Schlechtestes Fenster | Median |
+|---|---:|---:|---:|
+| Original | 5/12 | −113,69 R | −53,25 R |
+| Pause | 12/12 | +9,20 R | +42,62 R |
+| 120Pause | 12/12 | +2,45 R | +49,77 R |
+| AktuellRichtung | 10/12 | −22,79 R | +82,77 R |
+| MetaGlobal | 8/12 | −41,25 R | +40,14 R |
+| MetaModul | 9/12 | −11,85 R | +66,19 R |
+
+Bei zusätzlichen 0,05 R bzw. 0,10 R Kosten sind für Pause nur noch 9 bzw. 3 Fenster positiv, für 120Pause 6 bzw. 5. Der Bericht enthält auch eine getrennte chronologische Fortführung über den Jahreswechsel (2025 aus Fenster 01, 2026 aus Fenster 12, ohne doppelte Signale im Überlappungsmonat). Sie ist ebenfalls Entwicklungsforschung und keine neue unabhängige Validierung. Die einfache Pause bleibt ein priorisierter MT5-Testkandidat, weil sie bei 0,02 R das beste schlechteste Fenster erreicht. Die automatische Expertenauswahl wird derzeit nicht in den EA portiert. Keine Live-Freigabe und keine neue Portfolio-Rendite.

@@ -13,7 +13,7 @@ def open_view(app):
     snapshot=root/"SnowLab"/"V205"/"report.html"
     win=tk.Toplevel(app,bg="#09121f")
     win.title("ULTIMA · V205 Lernlabor")
-    win.geometry("850x390")
+    win.geometry("940x420")
     head=tk.Frame(win,bg="#09121f")
     head.pack(fill="x",padx=20,pady=16)
     app.label(head,"V205 · Selbstlernende Forschung","#48dfba",17,True).pack(anchor="w")
@@ -36,9 +36,20 @@ def open_view(app):
             webbrowser.open(p.resolve().as_uri())
         else:
             status.config(text="Paarvergleich noch nicht vorhanden.")
-    selection=tk.StringVar(value="2025 (Jan–Dez)")
+    def meta_report():
+        p=output/"meta_report.html"
+        if not p.exists():
+            p=snapshot.with_name("meta_report.html")
+        if p.exists():
+            webbrowser.open(p.resolve().as_uri())
+        else:
+            status.config(text="Jahresvergleich noch nicht vorhanden.")
+    from .mt5 import WINDOWS
+    window_names=tuple(f"{k} · {a[:7]} bis {b[:7]}" for k,(a,b) in WINDOWS.items())
+    selection=tk.StringVar(value=window_names[0])
     all_profiles=tk.BooleanVar(value=False)
-    mt5_report=lambda:output/"MT5"/("01" if selection.get().startswith("2025 (") else "12")/"comparison.html"
+    selected_window=lambda:selection.get().split(" · ")[0]
+    mt5_report=lambda:output/"MT5"/selected_window()/"comparison.html"
     def portfolio_report():
         path=mt5_report()
         if path.exists():
@@ -55,7 +66,7 @@ def open_view(app):
         if portfolio and sys.platform!="win32":
             status.config(text="Für MT5-Tests wird Windows benötigt.")
             return
-        window="01" if selection.get().startswith("2025 (") else "12"
+        window=selected_window()
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
         if portfolio and all_profiles.get():
             from .mt5 import PROFILES
@@ -94,16 +105,17 @@ def open_view(app):
     app.button(row,"Signalbericht öffnen",show).pack(side="left",padx=(0,8))
     button=app.button(row,"Neu lernen und auswerten",start,True)
     button.pack(side="left",padx=(0,8))
-    app.button(row,"Paarvergleich",pair_report).pack(side="left")
+    app.button(row,"Paarvergleich",pair_report).pack(side="left",padx=(0,8))
+    app.button(row,"12 Jahresfenster",meta_report).pack(side="left")
     mt5row=tk.Frame(win,bg="#09121f")
     mt5row.pack(fill="x",padx=20,pady=(4,6))
     picker=ttk.Combobox(mt5row,textvariable=selection,state="readonly",
-                        values=("2025 (Jan–Dez)","2025/26 (Dez–Nov)"),width=22)
+                        values=window_names,width=27)
     picker.pack(side="left",padx=(0,8))
     mt5button=app.button(mt5row,"MT5-Vergleich starten",lambda:start(True),True)
     mt5button.pack(side="left",padx=(0,8))
     app.button(mt5row,"MT5-Bericht öffnen",portfolio_report).pack(side="left")
-    check=tk.Checkbutton(win,text="Alle 8 Profile (Standard: 5 priorisierte Profile)",variable=all_profiles,
+    check=tk.Checkbutton(win,text="Alle 10 Profile (Standard: 6 priorisierte Profile)",variable=all_profiles,
                          bg="#09121f",fg="#eff4fc",selectcolor="#101f31",activebackground="#09121f",activeforeground="#eff4fc")
     check.pack(anchor="w",padx=20,pady=(4,0))
     app.label(win,"1.500 EUR · Hebel 1:20 · echte Ticks · Terminal vor Test schließen","#a2b3c9",10).pack(anchor="w",padx=20,pady=8)

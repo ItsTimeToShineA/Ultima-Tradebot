@@ -2,9 +2,9 @@
 const int V205_MIN_HISTORY=30;
 const int V205_CONTEXT_MIN=15;
 const double V205_PRIOR=30.0;
-const int V205_RECENT=60;
+const int V205_RECENT=(V205_MODE>=8?120:60);
 int v205RN[12][2],v205RPos[12][2],v205PRN[12][2],v205PRPos[12][2];
-double v205RA[12][2][60],v205RB[12][2][60],v205PRA[12][2][60],v205PRB[12][2][60];
+double v205RA[12][2][120],v205RB[12][2][120],v205PRA[12][2][120],v205PRB[12][2][120];
 long v205RecentUsed=0;
 long v205N[12][2],v205PendingN[12][2];
 double v205A[12][2],v205B[12][2],v205PendingA[12][2],v205PendingB[12][2];
@@ -84,7 +84,7 @@ void V205Flush(datetime now)
             }
          if(V205_MODE>=6)
          {
-            // Publish at most the last 60 observations staged in this second,
+            // Publish at most one memory window of observations staged in this second,
             // in their original completion order.
             int first=(v205PRPos[k][j]-v205PRN[k][j]+V205_RECENT)%V205_RECENT;
             for(int z=0;z<v205PRN[k][j];z++)
@@ -163,7 +163,7 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
    }
    int action=suggestion;
    if(V205_MODE==1 || retry)action=0;
-   else if((V205_MODE==2||V205_MODE==4||V205_MODE==6)&&action==1)action=2;
+   else if((V205_MODE==2||V205_MODE==4||V205_MODE==6||V205_MODE==8)&&action==1)action=2;
    if(retry)v205Retry++;
    if(action==0)v205Original++;
    else if(action==1)v205Flip++;
