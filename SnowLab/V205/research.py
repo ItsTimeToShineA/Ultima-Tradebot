@@ -156,12 +156,15 @@ def run(root, dest):
                 cutoff="2026-01-01", market_coverage=sum(x.market is not None for x in rows), profiles=list(PROFILES), min_history=MIN_HISTORY, prior=PRIOR)
     from . import pair_benchmark
     pairs=pair_benchmark.run(root)
-    from . import meta,guard
+    from . import meta,guard,diagnostics
     additional=[]
     if all((root/"Marktphasen"/"Dynamik"/k/"tag.txt").exists() for k in meta.WINDOWS):
         meta_data=meta.run(root)
         guard_data=guard.run(root)
-        additional=[("guard_results.json",json.dumps(guard_data,separators=(",",":"),ensure_ascii=False,allow_nan=False)),
+        diagnostic_data=diagnostics.run(root)
+        additional=[("diagnostics_results.json",json.dumps(diagnostic_data,separators=(",",":"),ensure_ascii=False,allow_nan=False)),
+                    ("diagnostics_report.html",diagnostics.report(diagnostic_data)),
+                    ("guard_results.json",json.dumps(guard_data,separators=(",",":"),ensure_ascii=False,allow_nan=False)),
                     ("guard_report.html",guard.report(guard_data)),
                     ("meta_results.json",json.dumps(meta_data,indent=2,ensure_ascii=False,allow_nan=False)),
                     ("meta_report.html",meta.report(meta_data))]

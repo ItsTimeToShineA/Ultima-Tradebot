@@ -1,0 +1,92 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima · Lernfehler</title>
+<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1280px;padding:0 20px}h1,h2{color:#48dfba}table{border-collapse:collapse;width:100%;margin:16px 0 30px;background:#101f31}th,td{text-align:right;padding:8px;border-bottom:1px solid #223750}th:first-child,td:first-child{text-align:left}th{color:#a2b3c9}p{line-height:1.55}.note{color:#f6c56a}</style>
+<h1>ULTIMA · Lernfehler und Startphase</h1>
+<p class="note">Bekannte Entwicklungsdaten, keine unabhängigen Testperioden oder Kontorenditen.</p>
+<p>Fortgeführte Beobachtung: 1380 Paare aus 2025 und 2055 aus Januar–November 2026, ohne doppelte Kalenderzeiträume. 0 jahresübergreifende offene Paare des ersten Archivs wurden ausgeschlossen. Es handelt sich nicht um dasselbe durchgehende Portfolio. Zusatzkosten: 0,05 R je ausgeführtem Originalpfad.</p>
+<p>NetPause führt in der Startphase grundsätzlich den Originalpfad aus. ShadowStart30 und ShadowStart60 sammeln pro Modul und Originalrichtung zunächst 30 bzw. 60 vollständig bekannte Paarergebnisse ausschließlich im Schattenmodus. Danach gilt derselbe Kostenfilter. Auch ausgelassene und blockierte Pfade bleiben Beobachtungen. ModulNetPause lernt je Modul richtungsübergreifend. HierarchieNetPause nutzt den gemeinsamen Modulstand, solange für die konkrete Richtung weniger als 30 Ergebnisse bekannt sind, und wechselt anschließend auf den Richtungsstand. Beide nutzen eine feste Mindestanzahl von 30 und den identischen Kostenpuffer. Die Modelle werden nicht anhand von 2026-Ergebnissen neu konfiguriert.</p>
+<h2>Keine Slotgrenze · getrennter Jahresvergleich</h2>
+<table>
+<tr><th>Profil</th><th>2025 R</th><th>2026 R</th><th>2026 Pfad-DD R</th><th>2026 Trades</th><th>2026 Warm-up</th><th>2026 Pausen</th><th>2026 blockiert</th><th>12 Fenster positiv</th></tr>
+<tr><td>Original</td><td>-125.2936</td><td>51.6023</td><td>88.3743</td><td>2055</td><td>0</td><td>0</td><td>0</td><td>3</td></tr>
+<tr><td>NetPause</td><td>0.9203</td><td>170.9039</td><td>14.9806</td><td>536</td><td>0</td><td>1519</td><td>0</td><td>11</td></tr>
+<tr><td>ShadowStart30</td><td>29.7013</td><td>100.9945</td><td>13.9406</td><td>343</td><td>193</td><td>1519</td><td>0</td><td>10</td></tr>
+<tr><td>ShadowStart60</td><td>51.5575</td><td>48.094</td><td>17.1962</td><td>204</td><td>403</td><td>1448</td><td>0</td><td>10</td></tr>
+<tr><td>ModulNetPause</td><td>34.0124</td><td>154.4947</td><td>21.5693</td><td>414</td><td>0</td><td>1641</td><td>0</td><td>11</td></tr>
+<tr><td>HierarchieNetPause</td><td>24.0662</td><td>163.2647</td><td>16.5438</td><td>530</td><td>0</td><td>1525</td><td>0</td><td>12</td></tr>
+</table>
+<h2>Maximal 1 offene Pfade · getrennter Jahresvergleich</h2>
+<table>
+<tr><th>Profil</th><th>2025 R</th><th>2026 R</th><th>2026 Pfad-DD R</th><th>2026 Trades</th><th>2026 Warm-up</th><th>2026 Pausen</th><th>2026 blockiert</th><th>12 Fenster positiv</th></tr>
+<tr><td>Original</td><td>-49.2443</td><td>80.3602</td><td>29.0411</td><td>806</td><td>0</td><td>0</td><td>1249</td><td>5</td></tr>
+<tr><td>NetPause</td><td>25.7248</td><td>80.1823</td><td>14.0248</td><td>298</td><td>0</td><td>1519</td><td>238</td><td>12</td></tr>
+<tr><td>ShadowStart30</td><td>32.7836</td><td>37.227</td><td>12.4282</td><td>211</td><td>193</td><td>1519</td><td>132</td><td>10</td></tr>
+<tr><td>ShadowStart60</td><td>42.1053</td><td>8.8738</td><td>21.3836</td><td>152</td><td>403</td><td>1448</td><td>52</td><td>7</td></tr>
+<tr><td>ModulNetPause</td><td>50.705</td><td>67.7957</td><td>15.8354</td><td>210</td><td>0</td><td>1641</td><td>204</td><td>12</td></tr>
+<tr><td>HierarchieNetPause</td><td>44.1557</td><td>73.449</td><td>14.682</td><td>293</td><td>0</td><td>1525</td><td>237</td><td>12</td></tr>
+</table>
+<h2>Maximal 3 offene Pfade · getrennter Jahresvergleich</h2>
+<table>
+<tr><th>Profil</th><th>2025 R</th><th>2026 R</th><th>2026 Pfad-DD R</th><th>2026 Trades</th><th>2026 Warm-up</th><th>2026 Pausen</th><th>2026 blockiert</th><th>12 Fenster positiv</th></tr>
+<tr><td>Original</td><td>-81.6158</td><td>49.2651</td><td>71.6441</td><td>1673</td><td>0</td><td>0</td><td>382</td><td>3</td></tr>
+<tr><td>NetPause</td><td>15.5459</td><td>121.5333</td><td>12.5876</td><td>476</td><td>0</td><td>1519</td><td>60</td><td>12</td></tr>
+<tr><td>ShadowStart30</td><td>37.4934</td><td>61.3142</td><td>13.3311</td><td>312</td><td>193</td><td>1519</td><td>31</td><td>10</td></tr>
+<tr><td>ShadowStart60</td><td>58.9442</td><td>21.731</td><td>17.1962</td><td>197</td><td>403</td><td>1448</td><td>7</td><td>10</td></tr>
+<tr><td>ModulNetPause</td><td>38.0276</td><td>108.4946</td><td>21.5693</td><td>356</td><td>0</td><td>1641</td><td>58</td><td>12</td></tr>
+<tr><td>HierarchieNetPause</td><td>28.0814</td><td>113.8941</td><td>14.1508</td><td>470</td><td>0</td><td>1525</td><td>60</td><td>12</td></tr>
+</table>
+<h2>Monatliche Entry-Kohorten · 1 Pfad</h2>
+<p>Der gesamte spätere Pfadertrag wird dem Einstiegsmonat zugeordnet. Dies ist keine monatliche Kontorendite, und DD wird separat nach Ausstiegszeit berechnet.</p>
+<table>
+<tr><th>Einstiegsmonat</th><th>Original</th><th>NetPause</th><th>ShadowStart30</th><th>ShadowStart60</th><th>ModulNetPause</th><th>HierarchieNetPause</th></tr>
+<tr><td>2025-01</td><td>3.4034</td><td>3.4034</td><td>0.0</td><td>0.0</td><td>3.4034</td><td>3.4034</td></tr>
+<tr><td>2025-02</td><td>-5.2718</td><td>-4.1738</td><td>0.0</td><td>0.0</td><td>-1.8176</td><td>-1.8176</td></tr>
+<tr><td>2025-03</td><td>1.536</td><td>1.0962</td><td>1.691</td><td>0.0</td><td>2.5657</td><td>2.5657</td></tr>
+<tr><td>2025-04</td><td>-1.334</td><td>10.4351</td><td>4.2094</td><td>0.0</td><td>11.4953</td><td>11.4953</td></tr>
+<tr><td>2025-05</td><td>-28.664</td><td>-14.0477</td><td>-5.5977</td><td>0.0</td><td>-4.4151</td><td>-6.0539</td></tr>
+<tr><td>2025-06</td><td>-8.9388</td><td>-0.9358</td><td>-2.0973</td><td>0.0</td><td>-2.6609</td><td>-2.6609</td></tr>
+<tr><td>2025-07</td><td>-12.308</td><td>1.3266</td><td>2.7206</td><td>0.0</td><td>3.3666</td><td>3.3666</td></tr>
+<tr><td>2025-08</td><td>-6.4431</td><td>3.606</td><td>5.4809</td><td>7.6181</td><td>4.9531</td><td>4.9531</td></tr>
+<tr><td>2025-09</td><td>18.1833</td><td>18.2363</td><td>15.8925</td><td>18.4836</td><td>13.5974</td><td>14.8397</td></tr>
+<tr><td>2025-10</td><td>7.9994</td><td>7.5824</td><td>8.5343</td><td>10.3564</td><td>10.3406</td><td>8.7258</td></tr>
+<tr><td>2025-11</td><td>-13.5759</td><td>-8.5478</td><td>-3.0715</td><td>-0.4301</td><td>-0.2603</td><td>-3.4841</td></tr>
+<tr><td>2025-12</td><td>-3.8308</td><td>7.7438</td><td>5.0214</td><td>6.0773</td><td>10.1367</td><td>8.8225</td></tr>
+<tr><td>2026-01</td><td>6.2815</td><td>9.8247</td><td>7.9512</td><td>5.1867</td><td>10.8826</td><td>9.8247</td></tr>
+<tr><td>2026-02</td><td>-19.8789</td><td>-1.6916</td><td>-8.967</td><td>-5.7539</td><td>-4.0831</td><td>-5.1398</td></tr>
+<tr><td>2026-03</td><td>17.3584</td><td>20.8679</td><td>5.0377</td><td>0.0</td><td>13.2023</td><td>18.2401</td></tr>
+<tr><td>2026-04</td><td>-5.4439</td><td>0.7905</td><td>5.1248</td><td>0.0</td><td>-2.3789</td><td>0.7905</td></tr>
+<tr><td>2026-05</td><td>-0.6203</td><td>13.216</td><td>0.8907</td><td>0.0</td><td>11.1996</td><td>13.216</td></tr>
+<tr><td>2026-06</td><td>-8.6867</td><td>4.942</td><td>-1.6384</td><td>-5.0428</td><td>10.0901</td><td>4.942</td></tr>
+<tr><td>2026-07</td><td>15.2104</td><td>5.5461</td><td>7.6924</td><td>5.5655</td><td>-1.6149</td><td>5.5461</td></tr>
+<tr><td>2026-08</td><td>10.1966</td><td>6.9403</td><td>3.8606</td><td>-0.7041</td><td>11.3996</td><td>6.9403</td></tr>
+<tr><td>2026-09</td><td>13.0467</td><td>-8.3581</td><td>-5.0681</td><td>-6.0405</td><td>-8.5284</td><td>-9.0153</td></tr>
+<tr><td>2026-10</td><td>30.7965</td><td>5.1762</td><td>3.7592</td><td>2.595</td><td>5.937</td><td>5.1762</td></tr>
+<tr><td>2026-11</td><td>22.1</td><td>22.9282</td><td>18.5837</td><td>13.0679</td><td>21.6897</td><td>22.9282</td></tr>
+</table>
+<h2>Modul-/Richtungsauswertung 2026 · NetPause, 1 Pfad</h2>
+<p>„Pause R“ und „Blockiert R“ zeigen die hypothetischen Netto-R der in dieser Kategorie ausgelassenen Originalpfade. Negative Werte bedeuten ausgelassene Verluste. „Vermieden“ summiert sämtliche negative ausgelassene Pfade, „Verpasst“ positive. Die Kapazitätsbelegung unterscheidet sich nach Strategie; diese Zahlen sind keine isolierte Kausalwirkung des Lernfilters.</p>
+<table>
+<tr><th>Modul/Seite</th><th>Kandidaten</th><th>Ausgeführt</th><th>Lernpause</th><th>Blockiert</th><th>R ausgeführt</th><th>Pause R</th><th>Blockiert R</th><th>Verluste vermieden R</th><th>Gewinne verpasst R</th></tr>
+<tr><td>K0 Sniper Short</td><td>92</td><td>34</td><td>0</td><td>58</td><td>23.7548</td><td>0.0</td><td>37.9855</td><td>38.0025</td><td>75.988</td></tr>
+<tr><td>K0 Sniper Long</td><td>27</td><td>17</td><td>0</td><td>10</td><td>1.4854</td><td>0.0</td><td>18.8862</td><td>4.2323</td><td>23.1185</td></tr>
+<tr><td>K1 Impulse Short</td><td>11</td><td>5</td><td>0</td><td>6</td><td>-2.278</td><td>0.0</td><td>0.1074</td><td>1.1886</td><td>1.296</td></tr>
+<tr><td>K1 Impulse Long</td><td>5</td><td>4</td><td>0</td><td>1</td><td>5.2855</td><td>0.0</td><td>0.2222</td><td>0.0</td><td>0.2222</td></tr>
+<tr><td>K10 H1 failed sweep Short</td><td>150</td><td>43</td><td>94</td><td>13</td><td>-1.8428</td><td>18.9533</td><td>-6.3701</td><td>51.929</td><td>64.5122</td></tr>
+<tr><td>K10 H1 failed sweep Long</td><td>158</td><td>0</td><td>158</td><td>0</td><td>0.0</td><td>-22.6066</td><td>0.0</td><td>99.1033</td><td>76.4967</td></tr>
+<tr><td>K11 Double fake Short</td><td>86</td><td>66</td><td>2</td><td>18</td><td>4.0626</td><td>5.7395</td><td>10.1296</td><td>8.5038</td><td>24.3729</td></tr>
+<tr><td>K11 Double fake Long</td><td>66</td><td>0</td><td>66</td><td>0</td><td>0.0</td><td>1.3377</td><td>0.0</td><td>35.9539</td><td>37.2916</td></tr>
+<tr><td>K2 ORB Short</td><td>43</td><td>11</td><td>1</td><td>31</td><td>0.2348</td><td>2.78</td><td>14.6983</td><td>10.531</td><td>28.0093</td></tr>
+<tr><td>K2 ORB Long</td><td>9</td><td>5</td><td>0</td><td>4</td><td>2.7138</td><td>0.0</td><td>-0.7527</td><td>2.1035</td><td>1.3508</td></tr>
+<tr><td>K3 Predator Short</td><td>53</td><td>16</td><td>34</td><td>3</td><td>8.4829</td><td>7.665</td><td>-3.1532</td><td>24.4386</td><td>28.9505</td></tr>
+<tr><td>K3 Predator Long</td><td>39</td><td>1</td><td>36</td><td>2</td><td>-1.0579</td><td>1.1726</td><td>-1.063</td><td>23.8784</td><td>23.988</td></tr>
+<tr><td>K4 S2 Short</td><td>127</td><td>3</td><td>120</td><td>4</td><td>2.4986</td><td>-17.2372</td><td>-4.2173</td><td>100.8232</td><td>79.3688</td></tr>
+<tr><td>K5 Long reversal Long</td><td>81</td><td>4</td><td>69</td><td>8</td><td>0.6287</td><td>7.0617</td><td>-3.587</td><td>55.7395</td><td>59.2142</td></tr>
+<tr><td>K6 Shock retest Short</td><td>5</td><td>2</td><td>0</td><td>3</td><td>3.1388</td><td>0.0</td><td>4.8318</td><td>0.0</td><td>4.8318</td></tr>
+<tr><td>K6 Shock retest Long</td><td>12</td><td>9</td><td>0</td><td>3</td><td>-2.701</td><td>0.0</td><td>-1.4656</td><td>2.1117</td><td>0.6461</td></tr>
+<tr><td>K7 Daily wick Short</td><td>442</td><td>0</td><td>442</td><td>0</td><td>0.0</td><td>-48.8798</td><td>0.0</td><td>275.8378</td><td>226.958</td></tr>
+<tr><td>K7 Daily wick Long</td><td>497</td><td>0</td><td>497</td><td>0</td><td>0.0</td><td>-75.2879</td><td>0.0</td><td>310.0609</td><td>234.773</td></tr>
+<tr><td>K8 Impulse reclaim Short</td><td>19</td><td>13</td><td>0</td><td>6</td><td>-1.5321</td><td>0.0</td><td>1.1042</td><td>2.3246</td><td>3.4288</td></tr>
+<tr><td>K8 Impulse reclaim Long</td><td>13</td><td>9</td><td>0</td><td>4</td><td>7.8937</td><td>0.0</td><td>1.562</td><td>2.1135</td><td>3.6755</td></tr>
+<tr><td>K9 ML Short</td><td>61</td><td>21</td><td>0</td><td>40</td><td>11.2606</td><td>0.0</td><td>15.8474</td><td>13.9764</td><td>29.8238</td></tr>
+<tr><td>K9 ML Long</td><td>59</td><td>35</td><td>0</td><td>24</td><td>18.1539</td><td>0.0</td><td>5.9557</td><td>8.9303</td><td>14.886</td></tr>
+</table>
+<p>Positiver Pfadertrag ist kein Nachweis profitablen Echtgeldhandels. Die ursprünglichen MT5-Risiko-, Konflikt-, Wiederentry- und Lotregeln fehlen. HierarchieNetPause ist für den nativen Tester vorbereitet, aber noch nicht kompiliert oder nativ getestet. Die übrigen neuen Varianten bleiben Offline-Forschung.</p></html>

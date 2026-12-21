@@ -163,6 +163,18 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
    }
    // NetPause: gross original-path mean must cover 0.05 R additional cost.
    if(V205_MODE==10||V205_MODE==12)suggestion=(n<V205_MIN_HISTORY||a>=0.05*n?0:2);
+   // Hierarchy: use both sides of the same module until this side has 30 observations.
+   long mn=0;
+   double ma=0;
+   bool pooled=false;
+   if(V205_MODE==13||V205_MODE==14)
+   {
+      mn=v205N[k][0]+v205N[k][1];ma=v205A[k][0]+v205A[k][1];
+      pooled=(n<V205_MIN_HISTORY);
+      long hn=(pooled?mn:n);
+      double ha=(pooled?ma:a);
+      suggestion=(hn<V205_MIN_HISTORY||ha>=0.05*hn?0:2);
+   }
    int action=suggestion;
    if(V205_MODE==1 || V205_MODE==11 || retry)action=0;
    else if((V205_MODE==2||V205_MODE==4||V205_MODE==6||V205_MODE==8)&&action==1)action=2;
@@ -177,7 +189,8 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
                 +" ca="+DoubleToString(ca,16)+" cb="+DoubleToString(cb,16)
                 +" used="+IntegerToString((int)used)+" m15="+DoubleToString(m15,16)
                 +" h1="+DoubleToString(h1,16)+" eff="+DoubleToString(eff,16)
-                +" rn="+IntegerToString(rn)+" ra="+DoubleToString(ra,16)+" rb="+DoubleToString(rb,16);
+                +" rn="+IntegerToString(rn)+" ra="+DoubleToString(ra,16)+" rb="+DoubleToString(rb,16)
+                +" mn="+IntegerToString(mn)+" ma="+DoubleToString(ma,16)+" pooled="+IntegerToString((int)pooled);
    AuditEvent(t,k,d,"V205_DECISION",note);
    return action;
 }

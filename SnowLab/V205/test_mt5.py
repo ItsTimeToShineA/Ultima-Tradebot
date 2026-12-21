@@ -56,6 +56,13 @@ def fixture(rows,mode):
                 extra=f" rn={rn} ra={ra:.16f} rb={rb:.16f}"
             if mode in (10,12):
                 suggestion=0 if n<30 or a>=.05*n else 2
+            if mode in (13,14):
+                other=[(a,b) for end,a,b in hist[(k,"-1" if d=="1" else "1")] if end<t]
+                mn=n+len(other);ma=a+sum(z[0] for z in other)
+                pooled=n<30
+                hn,ha=(mn,ma) if pooled else (n,a)
+                suggestion=0 if hn<30 or ha>=.05*hn else 2
+                extra+=f" mn={mn} ma={ma:.16f} pooled={int(pooled)}"
             act=action(mode,suggestion,0)
             events.append(event(ident,t,k,d,"V205_DECISION",f"n={n} a={a:.16f} b={b:.16f} suggest={suggestion} action={act} retry=0"+extra))
     return events,pairs
@@ -78,8 +85,8 @@ class MT5Tests(unittest.TestCase):
                     self.assertIn("if(!v205Flipped)",ea)
                     self.assertIn("V205Stage(pairTrials[i].signal",val)
                     self.assertIn("now<=v205PendingTime",val)
-                    self.assertEqual("V205GoldCount()" in ea,mode in (11,12))
-                    if mode in (11,12):
+                    self.assertEqual("V205GoldCount()" in ea,mode in (11,12,14))
+                    if mode in (11,12,14):
                         self.assertIn("if(v205PostGold<0||v205PostGold>1)verified=false;",ea)
                 else:
                     self.assertNotIn("V205_MODE",ea)
@@ -182,7 +189,7 @@ class MT5Tests(unittest.TestCase):
         self.assertEqual(result["original"],expected["original"])
         self.assertEqual(result["flip"],expected["opposite"])
         self.assertEqual(result["pause"],expected["pause"])
-        for mode in (1,2,10,11,12):
+        for mode in (1,2,10,11,12,13,14):
             events,pairs=fixture(rows,mode)
             r=verify_events(events,pairs,mode)
             self.assertEqual(r.get("flip",0),0)

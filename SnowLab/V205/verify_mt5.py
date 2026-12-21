@@ -25,7 +25,7 @@ def fail(message):
     raise ValueError("V205-Audit: "+message)
 
 def verify_events(events,pairs,mode,summary=None):
-    if mode not in (0,1,2,3,4,5,6,7,8,9,10,11,12):
+    if mode not in (0,1,2,3,4,5,6,7,8,9,10,11,12,13,14):
         fail("unbekannter Modus")
     pending=defaultdict(lambda:[0,0.,0.])
     history=defaultdict(lambda:[0,0.,0.])
@@ -125,6 +125,17 @@ def verify_events(events,pairs,mode,summary=None):
                 counts["recent_used"]+=rn>=30
             if mode in (10,12):
                 suggest=0 if n<30 or a>=.05*n else 2
+            if mode in (13,14):
+                on,oa,_=history[(k,"-1" if d=="1" else "1")]
+                mn,ma=n+on,ha+oa
+                logged_ma=float(data["ma"])
+                pooled=n<30
+                if (int(data["mn"])!=mn or not isclose(logged_ma,ma,abs_tol=1e-8,rel_tol=1e-10)
+                    or int(data["pooled"])!=int(pooled)):
+                    fail("abweichender hierarchischer Lernstand")
+                hn,hs=(mn,logged_ma) if pooled else (n,a)
+                suggest=0 if hn<30 or hs>=.05*hn else 2
+                counts["pooled"]+=int(pooled)
             if int(data["suggest"])!=suggest:
                 fail("falscher Vorschlag bei "+e["minute"])
             act=action(mode,suggest,retry)
@@ -153,7 +164,7 @@ def verify_events(events,pairs,mode,summary=None):
         if not counts["learned"] or not sum(counts[k] for k in ("original","pause","flip")):
             fail("keine Lernentscheidungen")
         if summary is not None:
-            if summary.get("v205_gold_cap",0)!=int(mode in (11,12)):
+            if summary.get("v205_gold_cap",0)!=int(mode in (11,12,14)):
                 fail("abweichende Gold-Positionsgrenze")
             if summary.get("v205_mode")!=mode or summary.get("v205_errors")!=0:
                 fail("Modus oder Fehlerzähler")
@@ -210,6 +221,6 @@ def verify_archive(path,mode):
         return read(path/f"SNOW5_R1_{tag}_{kind}.csv")
     summary={r["metric"]:float(r["value"]) for r in data("summary") if r["module"]=="-1"}
     result=verify_events(data("events"),data("pairs"),mode,summary)
-    if mode in (11,12):
+    if mode in (11,12,14):
         result["gold_peak"]=verify_gold_cap(data("deals"))
     return result
