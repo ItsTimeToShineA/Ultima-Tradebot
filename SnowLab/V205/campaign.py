@@ -35,6 +35,8 @@ def report(data):
            '<p>Januar–Dezember 2025 und Januar–November 2026 beginnen getrennt mit 1.500 EUR, leerem Lernstand und Hebel 1:20. Der optionale Langlauf überschneidet beide Perioden und führt den Lernstand weiter. Keine unabhängigen Entwicklungsdaten, keine Live-Freigabe. Frühere verifizierte Archive werden nur bei identischem Fingerabdruck erneut geprüft und verwendet.</p>']
     if data.get("error"):
         parts.append('<p class="note">'+html.escape(data["error"])+'</p>')
+    if data.get("review") and data["status"]=="complete":
+        parts.append('<p><a style="color:#48dfba" href="review.html">Kosten, Monatswerte und Modulbeiträge im Detail</a></p>')
     for window in data["windows"]:
         a,b=WINDOWS[window]
         parts.extend([f'<h2>{a} bis {b}</h2>',f'<p>Kontrolllauf: {html.escape(data["controls"].get(window,"Ausstehend"))}</p>','<table>',
@@ -57,7 +59,7 @@ def save(output,data):
     atomic_write(target/"comparison.json",json.dumps(data,indent=2,ensure_ascii=False,allow_nan=False))
     atomic_write(target/"comparison.html",report(data))
 
-def run(output,windows=CAMPAIGN_WINDOWS,profiles=CAMPAIGN_PROFILES,runner=verified_run):
+def run(output,windows=CAMPAIGN_WINDOWS,profiles=CAMPAIGN_PROFILES,runner=verified_run, *, reviewer=None):
     windows=tuple(windows);profiles=tuple(profiles)
     if not windows or len(set(windows))!=len(windows) or any(w not in WINDOWS for w in windows):
         raise ValueError("Invalid campaign windows")
@@ -85,6 +87,9 @@ def run(output,windows=CAMPAIGN_WINDOWS,profiles=CAMPAIGN_PROFILES,runner=verifi
                             return data
                 save(output,data)
         data["status"]="complete"
+        if reviewer is not None:
+            reviewer(output,data)
+            data["review"]=True
         save(output,data)
         return data
     except Exception as exc:
@@ -100,7 +105,8 @@ def main():
     args=p.parse_args()
     if os.name!="nt":
         p.error("MT5/MetaEditor für Windows erforderlich.")
-    result=run(args.output,windows=(*CAMPAIGN_WINDOWS,"L") if args.continuous else CAMPAIGN_WINDOWS)
+    from .native_review import publish
+    result=run(args.output,reviewer=publish,windows=(*CAMPAIGN_WINDOWS,"L") if args.continuous else CAMPAIGN_WINDOWS)
     if result["status"]!="complete":
         raise SystemExit(2)
 

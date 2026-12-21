@@ -1,4 +1,5 @@
 """Research dashboard entry for the Ultima desktop application."""
+import json
 import subprocess
 import sys
 import tkinter as tk
@@ -94,6 +95,16 @@ def open_view(app):
             webbrowser.open(p.resolve().as_uri())
         else:
             status.config(text="Serientest noch nicht gestartet.")
+    def review_report():
+        folder=output/"MT5"/"campaign"
+        try:
+            state=json.loads((folder/"comparison.json").read_text(encoding="utf-8"))
+            if state["status"]=="complete" and state.get("review") and (folder/"review.html").is_file():
+                webbrowser.open((folder/"review.html").resolve().as_uri())
+                return
+        except (OSError,ValueError,KeyError):
+            pass
+        status.config(text="Die Kostenanalyse steht nach dem vollständigen Serientest bereit.")
     def start(portfolio=False,campaign=False):
         if getattr(app,"v205_proc",None) is not None and app.v205_proc.poll() is None:
             status.config(text="Eine Auswertung läuft bereits.")
@@ -165,8 +176,9 @@ def open_view(app):
     campaignbutton=app.button(seriesrow,"Serientest 2025 + 2026",lambda:start(True,True),True)
     campaignbutton.pack(side="left",padx=(0,8))
     app.button(seriesrow,"Serienbericht",campaign_report).pack(side="left",padx=(0,8))
+    app.button(seriesrow,"Kosten & Module",review_report).pack(side="left",padx=(0,8))
     app.button(seriesrow,"Stresstests",resilience_report).pack(side="left")
-    check=tk.Checkbutton(win,text="Alle 17 Profile (Standard: 8 priorisierte Profile)",variable=all_profiles,
+    check=tk.Checkbutton(win,text="MT5-Einzelvergleich mit allen 17 Profilen (Serientest immer mit 8 Profilen)",variable=all_profiles,
                          bg="#09121f",fg="#eff4fc",selectcolor="#101f31",activebackground="#09121f",activeforeground="#eff4fc")
     check.pack(anchor="w",padx=20,pady=(4,0))
     app.label(win,"1.500 EUR · Hebel 1:20 · echte Ticks · Terminal vor Test schließen","#a2b3c9",10).pack(anchor="w",padx=20,pady=8)

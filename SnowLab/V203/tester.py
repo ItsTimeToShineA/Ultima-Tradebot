@@ -121,7 +121,7 @@ ShutdownTerminal=1
     shutil.copy2(cfg,out/'test.ini')
     print('Starte MT5 mit Modell 4. Kennung',tag,flush=True)
     print('Bitte bis zum automatischen Ende warten. Nach manuellem Stopp MT5 schließen.',flush=True)
-    subprocess.run(f'"{mt}\\terminal64.exe" /config:"{cfg}"' ,check=False)
+    subprocess.run(f'"{mt}\\terminal64.exe" /config:"{cfg}"',startupinfo=si,check=False)
     for loc in (paths[0],mt):
         for report in loc.glob(tag+'*'):
             if report.suffix.lower() in ('.htm','.html','.png','.gif'):shutil.copy2(report,out/report.name)

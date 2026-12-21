@@ -28,7 +28,7 @@ def rows(folder,name):
 class App(tk.Tk):
     def __init__(self, profile='K9'):
         super().__init__()
-        self.title('Ultima Tradebot   |   SNOW5 R12 · V202 · V203')
+        self.title('Ultima Tradebot   |   SNOW5 R12 · V202 · V203 · V205')
         self.geometry(f'{min(1350,self.winfo_screenwidth()-40)}x{min(855,self.winfo_screenheight()-90)}+16+10')
         self.minsize(1060,640)
         self.configure(bg=BG)
