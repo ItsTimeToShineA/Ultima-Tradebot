@@ -1,0 +1,54 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima · Stressprüfung</title>
+<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1280px;padding:0 20px}h1,h2{color:#48dfba}table{border-collapse:collapse;width:100%;margin:16px 0 30px;background:#101f31}th,td{text-align:right;padding:8px;border-bottom:1px solid #223750}th:first-child,td:first-child{text-align:left}th{color:#a2b3c9}p{line-height:1.55}.note{color:#f6c56a}</style>
+<h1>ULTIMA · Operative Stresstests</h1>
+<p class="note">Sensitivität bekannter Entwicklungsdaten. Wiederverwendete, überlappende Fenster; keine unabhängigen Tests, keine Kontorenditen.</p>
+<p>13 feste Störungen plus Referenz: Umkehr der Reihenfolge zeitgleicher Einträge und Abschlüsse; 60 bzw. 300 Sekunden Verzögerung der hypothetischen Abschlüsse (keine neue Kursbewegung); 0,10 R Mehrkosten auf jedem Pfad; 10 Prozent zufälliger Signalausfall; 0,15 R Kostenstoß auf zufällig ausgewählten etwa 20 Prozent der Brokertage; Kombination aus Ausfall, Kostenstoß und 60 Sekunden Verzögerung. Zufallsszenarien verwenden drei feste Startwerte. Ausfälle betreffen sowohl Lern- als auch Handelsdaten. Mehrkosten verändern das spätere Lernlabel und werden je Pfad einmal abgezogen. Der ursprüngliche 0,05-R-Zusatzkostenpuffer wird weiterhin separat verrechnet. Die Störungen sind hypothetisch und keine real gemessenen Ausfallraten.</p>
+<h2>Alle Störungen zusammen</h2>
+<table>
+<tr><th>Profil</th><th>Positive Fälle</th><th>Schlechtestes Fenster R</th><th>Höchster Pfad-DD R</th><th>Kombiniert: Minimum R</th><th>2026: Minimum R</th></tr>
+<tr><td>Original1</td><td>45/156</td><td>-129.7658</td><td>135.9955</td><td>-87.4766</td><td>-0.2398</td></tr>
+<tr><td>NetPause1</td><td>149/156</td><td>-16.9039</td><td>57.7876</td><td>-9.5409</td><td>55.4545</td></tr>
+<tr><td>Hierarchie1</td><td>152/156</td><td>-5.8173</td><td>48.211</td><td>-1.9439</td><td>44.2371</td></tr>
+<tr><td>Hierarchie2</td><td>149/156</td><td>-35.5068</td><td>67.8262</td><td>-10.5767</td><td>51.9856</td></tr>
+<tr><td>Hierarchie3</td><td>151/156</td><td>-41.7446</td><td>68.1932</td><td>2.6926</td><td>54.5063</td></tr>
+<tr><td>Selektiv2</td><td>155/156</td><td>-8.256</td><td>43.0867</td><td>10.8399</td><td>57.0871</td></tr>
+<tr><td>Selektiv3</td><td>155/156</td><td>-0.68</td><td>43.8765</td><td>19.8558</td><td>59.8287</td></tr>
+</table>
+<h2>Szenarien · schlechtestes von 12 Fenstern in R</h2>
+<table>
+<tr><th>Szenario</th><th>Original1</th><th>NetPause1</th><th>Hierarchie1</th><th>Hierarchie2</th><th>Hierarchie3</th><th>Selektiv2</th><th>Selektiv3</th></tr>
+<tr><td>Originaldaten</td><td>-61.7658</td><td>19.2051</td><td>25.5482</td><td>12.6905</td><td>19.7855</td><td>27.7289</td><td>34.6246</td></tr>
+<tr><td>Gleiche Sekunde umgekehrt</td><td>-61.7954</td><td>18.269</td><td>27.7309</td><td>12.6905</td><td>19.7988</td><td>29.9068</td><td>36.7888</td></tr>
+<tr><td>60 Sekunden Verzögerung</td><td>-60.7129</td><td>19.2051</td><td>27.7194</td><td>14.3022</td><td>21.3972</td><td>30.9686</td><td>34.6246</td></tr>
+<tr><td>300 Sekunden Verzögerung</td><td>-50.9808</td><td>16.7116</td><td>22.8775</td><td>14.3022</td><td>21.3972</td><td>26.1271</td><td>29.7831</td></tr>
+<tr><td>Zusatzkosten 0,10 R</td><td>-129.7658</td><td>-16.9039</td><td>-5.3317</td><td>-35.5068</td><td>-41.7446</td><td>3.6519</td><td>-0.68</td></tr>
+<tr><td>10% Signalausfall S1</td><td>-61.0972</td><td>5.3301</td><td>-5.8173</td><td>-15.3293</td><td>-5.9341</td><td>-8.256</td><td>2.8841</td></tr>
+<tr><td>10% Signalausfall S2</td><td>-53.7235</td><td>17.5954</td><td>20.0093</td><td>20.6916</td><td>14.1463</td><td>28.0033</td><td>37.0192</td></tr>
+<tr><td>10% Signalausfall S3</td><td>-67.2859</td><td>15.3383</td><td>11.3576</td><td>1.2514</td><td>11.605</td><td>16.1329</td><td>22.0635</td></tr>
+<tr><td>Kostenstoß S1</td><td>-85.0158</td><td>10.2468</td><td>23.6713</td><td>5.2477</td><td>10.6672</td><td>33.425</td><td>40.9893</td></tr>
+<tr><td>Kostenstoß S2</td><td>-82.1658</td><td>9.9051</td><td>21.5184</td><td>4.6365</td><td>10.2315</td><td>31.1221</td><td>39.67</td></tr>
+<tr><td>Kostenstoß S3</td><td>-79.4658</td><td>11.413</td><td>20.3108</td><td>3.0872</td><td>9.2822</td><td>29.9145</td><td>35.4559</td></tr>
+<tr><td>Kombiniert S1</td><td>-82.2443</td><td>-9.5409</td><td>13.4385</td><td>-1.7231</td><td>6.9751</td><td>14.1773</td><td>25.3069</td></tr>
+<tr><td>Kombiniert S2</td><td>-73.952</td><td>-3.2729</td><td>-1.9439</td><td>-10.5767</td><td>2.6926</td><td>10.8399</td><td>19.8558</td></tr>
+<tr><td>Kombiniert S3</td><td>-87.4766</td><td>3.3757</td><td>21.7726</td><td>12.944</td><td>11.2553</td><td>24.8967</td><td>30.2309</td></tr>
+</table>
+<h2>Fortgeführte Beobachtung 2026 · Pfadertrag nach Kosten</h2>
+<p>1380 bekannte Paare im ersten Zeitabschnitt 2025, 2055 im zweiten 2026 vor simulierten Ausfällen. Zeitabschnitte stammen aus getrennten Archivläufen. Der Lernstand wird im Replay chronologisch fortgeführt.</p>
+<table>
+<tr><th>Szenario</th><th>Original1</th><th>NetPause1</th><th>Hierarchie1</th><th>Hierarchie2</th><th>Hierarchie3</th><th>Selektiv2</th><th>Selektiv3</th></tr>
+<tr><td>Originaldaten</td><td>80.3602</td><td>80.1823</td><td>73.449</td><td>117.8544</td><td>113.8941</td><td>90.7983</td><td>100.4153</td></tr>
+<tr><td>Gleiche Sekunde umgekehrt</td><td>78.5784</td><td>79.1156</td><td>72.3823</td><td>117.8544</td><td>113.8941</td><td>94.6072</td><td>103.1839</td></tr>
+<tr><td>60 Sekunden Verzögerung</td><td>81.0161</td><td>81.538</td><td>74.8047</td><td>114.3382</td><td>116.0028</td><td>93.2223</td><td>101.4656</td></tr>
+<tr><td>300 Sekunden Verzögerung</td><td>73.2204</td><td>76.6046</td><td>72.0008</td><td>111.011</td><td>112.0455</td><td>85.7654</td><td>97.8306</td></tr>
+<tr><td>Zusatzkosten 0,10 R</td><td>-0.2398</td><td>55.4545</td><td>44.2371</td><td>51.9856</td><td>54.5063</td><td>57.0871</td><td>59.8287</td></tr>
+<tr><td>10% Signalausfall S1</td><td>58.9284</td><td>64.8116</td><td>68.1235</td><td>99.8649</td><td>108.4788</td><td>83.726</td><td>95.7407</td></tr>
+<tr><td>10% Signalausfall S2</td><td>38.9791</td><td>64.7422</td><td>70.1281</td><td>88.6418</td><td>97.5278</td><td>85.3115</td><td>88.7871</td></tr>
+<tr><td>10% Signalausfall S3</td><td>66.4681</td><td>68.083</td><td>71.1495</td><td>106.7438</td><td>103.9597</td><td>88.4461</td><td>94.7891</td></tr>
+<tr><td>Kostenstoß S1</td><td>53.6602</td><td>79.6685</td><td>74.4377</td><td>111.0632</td><td>108.627</td><td>81.7298</td><td>91.6484</td></tr>
+<tr><td>Kostenstoß S2</td><td>56.0602</td><td>78.0397</td><td>72.8089</td><td>108.7882</td><td>110.0492</td><td>80.8511</td><td>90.9196</td></tr>
+<tr><td>Kostenstoß S3</td><td>58.3102</td><td>80.8682</td><td>75.6374</td><td>106.4524</td><td>109.9537</td><td>84.1295</td><td>94.6481</td></tr>
+<tr><td>Kombiniert S1</td><td>30.0692</td><td>60.3406</td><td>67.3379</td><td>84.8782</td><td>92.6372</td><td>77.547</td><td>90.9477</td></tr>
+<tr><td>Kombiniert S2</td><td>19.7026</td><td>63.7008</td><td>71.2342</td><td>86.3623</td><td>91.2346</td><td>81.9652</td><td>79.3507</td></tr>
+<tr><td>Kombiniert S3</td><td>45.9442</td><td>61.6952</td><td>62.8229</td><td>88.5881</td><td>95.8624</td><td>76.4434</td><td>82.4745</td></tr>
+</table>
+<p>Pfad-DD ist ein additiver Rückgang geschlossener R-Ergebnisse, kein Equity-Drawdown. Fehlende Tickpfade, Margin, Positionsgrößen und tatsächliche Konfliktregeln bleiben unmodelliert. Die Testprofile erhalten keine Live-Freigabe.</p></html>

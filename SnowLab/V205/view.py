@@ -13,7 +13,7 @@ def open_view(app):
     snapshot=root/"SnowLab"/"V205"/"report.html"
     win=tk.Toplevel(app,bg="#09121f")
     win.title("ULTIMA · V205 Lernlabor")
-    win.geometry("1100x500")
+    win.geometry("1100x540")
     head=tk.Frame(win,bg="#09121f")
     head.pack(fill="x",padx=20,pady=16)
     app.label(head,"V205 · Selbstlernende Forschung","#48dfba",17,True).pack(anchor="w")
@@ -68,6 +68,14 @@ def open_view(app):
             webbrowser.open(p.resolve().as_uri())
         else:
             status.config(text="Kapazitätsbericht noch nicht vorhanden.")
+    def resilience_report():
+        p=output/"resilience_report.html"
+        if not p.exists():
+            p=snapshot.with_name("resilience_report.html")
+        if p.exists():
+            webbrowser.open(p.resolve().as_uri())
+        else:
+            status.config(text="Stressbericht noch nicht vorhanden.")
     from .mt5 import WINDOWS
     window_names=tuple(f"{k} · {a[:7]} bis {b[:7]}" for k,(a,b) in WINDOWS.items())
     selection=tk.StringVar(value=window_names[0])
@@ -80,7 +88,13 @@ def open_view(app):
             webbrowser.open(path.resolve().as_uri())
         else:
             status.config(text="Für dieses Fenster liegt noch kein MT5-Bericht vor.")
-    def start(portfolio=False):
+    def campaign_report():
+        p=output/"MT5"/"campaign"/"comparison.html"
+        if p.exists():
+            webbrowser.open(p.resolve().as_uri())
+        else:
+            status.config(text="Serientest noch nicht gestartet.")
+    def start(portfolio=False,campaign=False):
         if getattr(app,"v205_proc",None) is not None and app.v205_proc.poll() is None:
             status.config(text="Eine Auswertung läuft bereits.")
             return
@@ -92,10 +106,12 @@ def open_view(app):
             return
         window=selected_window()
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
-        if portfolio and all_profiles.get():
+        if campaign:
+            args=[sys.executable,"-m","SnowLab.V205.campaign"]
+        if portfolio and not campaign and all_profiles.get():
             from .mt5 import PROFILES
             args.extend(["--profiles",*PROFILES])
-        logname="mt5-run.log" if portfolio else "run.log"
+        logname="campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
         try:
             output.mkdir(parents=True,exist_ok=True)
             with (output/logname).open("w",encoding="utf-8") as log:
@@ -105,24 +121,26 @@ def open_view(app):
             status.config(text=str(exc))
             return
         app.v205_portfolio=portfolio
-        for b in (button,mt5button):
+        for b in (button,mt5button,campaignbutton):
             b.config(state="disabled")
         picker.config(state="disabled")
         check.config(state="disabled")
         status.config(text="MT5-Portfoliotests laufen nacheinander …" if portfolio else "Lernen und historische Auswertung laufen …")
-        win.after(300,lambda:poll(portfolio,logname))
-    def poll(portfolio,logname):
+        win.after(300,lambda:poll(portfolio,logname,campaign))
+    def poll(portfolio,logname,campaign):
         rc=app.v205_proc.poll()
         if rc is None:
-            win.after(600,lambda:poll(portfolio,logname))
+            win.after(600,lambda:poll(portfolio,logname,campaign))
             return
         app.v205_portfolio=False
-        for b in (button,mt5button):
+        for b in (button,mt5button,campaignbutton):
             b.config(state="normal")
         picker.config(state="readonly")
         check.config(state="normal")
         status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
-        if rc==0:
+        if campaign:
+            campaign_report()
+        elif rc==0:
             portfolio_report() if portfolio else show()
     row=tk.Frame(win,bg="#09121f")
     row.pack(fill="x",padx=20,pady=(0,12))
@@ -142,6 +160,12 @@ def open_view(app):
     mt5button.pack(side="left",padx=(0,8))
     app.button(mt5row,"MT5-Bericht öffnen",portfolio_report).pack(side="left",padx=(0,8))
     app.button(mt5row,"Selektive Positionen",capacity_report).pack(side="left")
+    seriesrow=tk.Frame(win,bg="#09121f")
+    seriesrow.pack(fill="x",padx=20,pady=(4,6))
+    campaignbutton=app.button(seriesrow,"Serientest 2025 + 2026",lambda:start(True,True),True)
+    campaignbutton.pack(side="left",padx=(0,8))
+    app.button(seriesrow,"Serienbericht",campaign_report).pack(side="left",padx=(0,8))
+    app.button(seriesrow,"Stresstests",resilience_report).pack(side="left")
     check=tk.Checkbutton(win,text="Alle 17 Profile (Standard: 8 priorisierte Profile)",variable=all_profiles,
                          bg="#09121f",fg="#eff4fc",selectcolor="#101f31",activebackground="#09121f",activeforeground="#eff4fc")
     check.pack(anchor="w",padx=20,pady=(4,0))

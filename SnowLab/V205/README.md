@@ -94,7 +94,7 @@ Die einfache Pause übertraf die MarktPause in beiden Fenstern. Auch MarktRichtu
 
 Bislang wurden alle siebzehn Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
 
-`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 SnowLab.V205.test_meta SnowLab.V205.test_guard SnowLab.V205.test_diagnostics SnowLab.V205.test_capacity -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die acht priorisierten isolierten Quellkopien ohne MT5. Für alle siebzehn `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung 120Pause 120Richtung NetPause Beobachten1Gold NetPause1Gold HierarchieNetPause HierarchieNetPause1Gold Selektiv3Gold Hierarchie2Gold` ergänzen.
+`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 SnowLab.V205.test_meta SnowLab.V205.test_guard SnowLab.V205.test_diagnostics SnowLab.V205.test_capacity SnowLab.V205.test_campaign SnowLab.V205.test_resilience -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die acht priorisierten isolierten Quellkopien ohne MT5. Für alle siebzehn `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung 120Pause 120Richtung NetPause Beobachten1Gold NetPause1Gold HierarchieNetPause HierarchieNetPause1Gold Selektiv3Gold Hierarchie2Gold` ergänzen.
 
 ### Kosten- und Rückgangsvergleich der Paar-Vorprüfung
 
@@ -173,3 +173,31 @@ Die zusätzliche Offline-Prüfung untersucht zehn Varianten mit unveränderten O
 Selektiv3 erreicht bei 0,10 R Zusatzkosten zwölf positive überlappende Fenster. Die 80 zusätzlich ausgeführten Pfade in der fortgeführten 2026-Kohorte erzielen +15,556 R bei 0,05 R, jedoch sind diese Ergebnisse keine isolierte kausale Differenz zur Einzelposition. Die einfache Reaktivierung pausierter Richtungen anhand der letzten 60 Paare (Mittelwert mindestens 0,15 R) führte 2026 bei Reaktiv1 zu −2,9476 R auf den wiederzugelassenen Pfaden. Die Reaktivierungsvarianten bleiben deshalb Offline-Forschung.
 
 Selektiv3Gold und Hierarchie2Gold sind als zusätzliche native Tester-Kandidaten vorbereitet. Selektiv3Gold prüft die tatsächliche Goldbelegung vor Lernentscheidung und erneut vor Orderausführung. Bei einer zusätzlichen Goldposition gilt die Qualitätsprüfung auch für Wiedereinstiege. Die normale Richtungsfreigabe bei Wiedereinstiegen bleibt wie zuvor geschützt. Hierarchie2Gold begrenzt die tatsächlichen Goldpositionen auf zwei, auch nach dem Fill. Beide behalten das bestehende Gesamtlimit von drei Positionen einschließlich NASDAQ und sämtliche ursprünglichen Cash-Risiko-, Margin-, Konflikt- und Kostenkontrollen bei. Der unabhängige Audit prüft die kausal verfügbaren 60 jüngsten Beobachtungen sowie Modul- und Richtungswerte, die Slotfreigabe und rekonstruiert die Goldbelegung bei gebuchten Fills. Bei Selektiv3Gold darf die tatsächliche Belegung die zuvor protokollierte Freigabebelegung nicht überschreiten. Die neue acht Profile umfassende Standardreihe priorisiert den direkten Vergleich der Slotvarianten. Keine Änderung der Risikoparameter. Alle Ergebnisse sind Entwicklungsforschung; die native Kompilierung und echte MT5-Portfoliotests stehen aus.
+
+### Operative Stresstests
+
+[Stressbericht](resilience_report.html) · [Maschinenlesbare Daten](resilience_results.json) · `python -m SnowLab.V205.resilience`
+
+Zusätzlich zur Referenz werden 13 festgelegte Störungen auf allen zwölf bekannten, überlappenden Jahresfenstern angewandt: umgekehrte Reihenfolge bei gleichen Sekunden, 60 und 300 Sekunden Verzögerung von Pfadabschlüssen, 0,10 R dauerhafte Mehrkosten (zusätzlich zum bestehenden Abzug 0,05 R), zufällig ausgelassene 10 % der Signale, zufällige Brokertage mit 0,15 R Kostenstoß sowie kombinierte Ausfälle, Kostenstöße und Verzögerung. Die drei Zufallsvarianten jeder Gruppe sind reproduzierbar. Gestörte Ergebnisse werden erst zu den tatsächlichen simulierten Bekanntheitszeiten gelernt; es werden keine zukünftigen Gewinner oder Verlierer zur Wahl der Ausfälle verwendet. Die Szenarien verändern keine tatsächlichen Kursverläufe und sind keine empirischen Schätzungen von Brokerkosten oder Ausfallraten.
+
+| Profil | Positive Stressfälle (156) | Schlechtestes Fenster R | Höchster geschlossener Pfad-DD R | Kombinierte Störung: Minimum R |
+|---|---:|---:|---:|---:|
+| Original1 | 45 | −129,7658 | 135,9955 | −87,4766 |
+| NetPause1 | 149 | −16,9039 | 57,7876 | −9,5409 |
+| Hierarchie1 | 152 | −5,8173 | 48,2110 | −1,9439 |
+| Hierarchie2 | 149 | −35,5068 | 67,8262 | −10,5767 |
+| Selektiv2 | 155 | −8,2560 | 43,0867 | +10,8399 |
+| Selektiv3 | 155 | −0,6800 | 43,8765 | +19,8558 |
+
+Selektiv3 liefert auch im schlechtesten fortgeführten 2026-Störszenario +59,8287 R. Ein negatives Fenster entsteht bei dauerhaft um 0,10 R erhöhten Pfadkosten. Selektiv2 und Selektiv3 haben gleich viele positive Fälle, die schlechteren Einzelresultate und der höchste Pfad-DD unterscheiden sich. Der Vorteil von Selektiv3 gegenüber Hierarchie2 ist unter diesen Stressannahmen breiter verteilt. Die 156 Fälle sind keine unabhängigen Marktbeobachtungen und nicht als Erfolgswahrscheinlichkeit zu interpretieren. Die Ergebnisspannen dienen der Priorisierung im echten Strategietester.
+
+### Automatisierter nativer Serientest (Windows)
+
+Im V205 Lernlabor **Serientest 2025 + 2026** wählen. Die acht priorisierten Profile werden jeweils im Fenster 01 (Jan.–Dez. 2025) und N (Jan.–Nov. 2026) mit separatem Startkonto von 1.500 EUR und frischem Lernstand getestet. Standardmäßig sind das 16 Läufe. Der optionale Langlauf L beginnt 2025 und endet Nov. 2026 und überschneidet die beiden separaten Testzeiträume bewusst. Er dient der Prüfung eines fortgeführten Lernstandes. CLI-Alternativen bei geschlossenem Windows-MT5:
+
+```powershell
+py -3.13 -m SnowLab.V205.campaign
+py -3.13 -m SnowLab.V205.campaign --continuous
+```
+
+Der Serientest beginnt pro Fenster mit Dynamik und Beobachten. Der Kontrolllauf prüft nicht nur Nettoertrag, Tradeanzahl, Profit Factor und Equity-Drawdown, sondern auch monatlich gebuchte Cashflows und einen Hash der tatsächlichen Deal-/Positionsinhalte ohne positionsspezifische IDs. Weichen die Kontrollläufe ab, wird die Serie mit einem Fehlerstatus abgebrochen, bevor weitere Kandidaten getestet werden. Bereits verifizierte Archive bleiben erhalten. Ein Neustart überprüft vorhandene Archive bei identischem Quell- und Konfigurationsfingerabdruck vollständig erneut, einschließlich MT5-HTML, echter Tickqualität, Konto- und Risikoeinstellungen, Deal-/Lernaudits sowie der aus Rohdaten neu berechneten Kennzahlen. Alte Berichtsdateien allein gelten nicht als Testerfolg. Fortschritt und Fehlerstatus werden nach jedem abgeschlossenen Lauf atomar im Serienbericht `Backtests/V205/MT5/campaign/comparison.html` und in der JSON-Datei dokumentiert. Die einzelnen Roharchive werden getrennt gespeichert. Kein Echtgeldhandel, keine automatische Live-Freigabe. Die Software- und Mocktests wurden in Linux ausgeführt, nicht die tatsächlichen Windows-MT5-Läufe.

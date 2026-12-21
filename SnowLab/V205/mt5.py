@@ -14,6 +14,7 @@ SOURCE=ROOT/"SnowLab"/"V203"
 HERE=Path(__file__).resolve().parent
 PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3,"MarktPause":4,"MarktRichtung":5,"AktuellPause":6,"AktuellRichtung":7,"120Pause":8,"120Richtung":9,"NetPause":10,"Beobachten1Gold":11,"NetPause1Gold":12,"HierarchieNetPause":13,"HierarchieNetPause1Gold":14,"Selektiv3Gold":15,"Hierarchie2Gold":16}
 WINDOWS={f"{m:02}":(date(2025,m,1).isoformat(),(date(2026,m,1)-timedelta(days=1)).isoformat()) for m in range(1,13)}
+WINDOWS["N"]=("2026-01-01","2026-11-30")
 WINDOWS["L"]=("2025-01-01","2026-11-30")
 DEFAULT=("Dynamik","Beobachten","Pause","NetPause1Gold","Beobachten1Gold","HierarchieNetPause1Gold","Hierarchie2Gold","Selektiv3Gold")
 EA="SNOW5_V203_WickPattern.mq5"
@@ -160,29 +161,70 @@ def fingerprint(src,profile,window,cfg):
         h.update((SOURCE.parent/name).read_bytes())
     return h.hexdigest()
 
+def trade_signature(trades):
+    # Compare actual transaction content, not account-assigned position IDs.
+    fields=("t","u","module","symbol","side","price","close","sl","tp","lots","net")
+    rows=[[t[k] for k in fields] for t in trades]
+    return hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+
+def controls_match(x,y):
+    return (all(abs(x[k]-y[k])<=1e-8 for k in ("net_eur","equity_dd_pct","trades","profit_factor"))
+            and x["monthly"]==y["monthly"] and x["trade_signature"]==y["trade_signature"])
+
+def result_from_archive(profile,window,digest,dst,stats,trades,months,paid,cash,learning,return_pct):
+    """Derive report metrics from verified raw evidence, never from old JSON."""
+    if (paid!=1500 or not trades or stats["leverage"]!=20 or stats["quote_gaps"] or
+        stats["postfill_unknown_or_breach"] or stats["monthly_payments"]):
+        raise ValueError("Daten-, Risiko- oder Einzahlungsprüfung fehlgeschlagen: "+str(dst))
+    start,end=WINDOWS[window]
+    result=dict(profile=profile,window=window,fingerprint=digest,start=start,end=end,
+                capital=1500,leverage=20,net_eur=round(float(cash-paid),2),
+                return_pct=float(return_pct(cash-paid,paid)),equity_dd_pct=stats["equity_dd_pct"],
+                trades=len(trades),win_rate=100*sum(t["net"]>0 for t in trades)/len(trades),
+                profit_factor=stats["profit_factor"],learning=learning,trade_signature=trade_signature(trades),
+                monthly={m:float(v[2]) for m,v in months.items()},archive=str(dst))
+    if window=="L":
+        # Balance-based 2026 segment for the continuous tester run.
+        initial_2026=float(paid)+sum(v for m,v in result["monthly"].items() if m<"2026-01")
+        net_2026=sum(v for m,v in result["monthly"].items() if m>="2026-01")
+        result["segment_2026"]=dict(balance_at_start=round(initial_2026,2),net_eur=round(net_2026,2),
+                                    booked_return_pct=round(100*net_2026/initial_2026,4) if initial_2026>0 else None)
+    return result
+
+def verify_saved(saved,actual):
+    # Archive may have moved to another root; all financial metrics, identity,
+    # learning counters and monthly flows must agree exactly with raw evidence.
+    a={k:v for k,v in actual.items() if k!="archive"}
+    b={k:v for k,v in saved.items() if k!="archive"}
+    if a!=b:
+        raise ValueError("Gespeicherte Auswertung stimmt nicht mit dem Audit überein")
+    return actual
+
 def verified_run(profile,window,output):
     from SnowLab import lab, ticks, desk, robust
     from .verify_mt5 import verify_archive
     start,end=WINDOWS[window]
     cfg=dict(robust.settings("Dynamik"),leverage=20)
-    # Reuse only results for the same source, config and verified audit.
     with tempfile.TemporaryDirectory() as work:
         source=build(Path(work)/"source",profile)
         digest=fingerprint(source,profile,window,cfg)
         dst=output/window/profile/digest[:16]
         manifest=dst/"verified.json"
+        def derive(p):
+            # Recheck original MT5 report, period, settings, tick quality,
+            # cash flows and learning audit, even for an already cached run.
+            stats=ticks.analyse.analyse(p,dict(start=start,end=end,capital="1500"),**cfg)
+            desk.load.cache_clear()
+            _,trades,months,paid,cash=desk.load(p)
+            learning=verify_archive(p,PROFILES[profile])
+            return result_from_archive(profile,window,digest,dst,stats,trades,months,paid,cash,learning,lab.return_pct)
         if manifest.exists():
             saved=json.loads(manifest.read_text(encoding="utf-8"))
             if saved["fingerprint"]!=digest:
                 raise ValueError("Abweichender Quellstand")
-            learning=verify_archive(dst,PROFILES[profile])
-            stats,trades,months,paid,cash=desk.load(dst)
-            if (paid!=1500 or stats["leverage"]!=20 or stats["quote_gaps"] or
-                stats["postfill_unknown_or_breach"] or stats["monthly_payments"] or
-                len(trades)!=saved["trades"] or abs(float(cash-paid)-saved["net_eur"])>.01 or
-                abs(stats["equity_dd_pct"]-saved["equity_dd_pct"])>1e-8 or learning!=saved["learning"]):
-                raise ValueError("Gespeicherte Auswertung stimmt nicht mit dem Audit überein")
-            return saved
+            actual=verify_saved(saved,derive(dst))
+            print("REVERIFIED",window,profile,actual["return_pct"],actual["equity_dd_pct"],flush=True)
+            return actual
         dst.parent.mkdir(parents=True,exist_ok=True)
         if dst.exists():
             raise ValueError("Unvollständiges Archiv: "+str(dst))
@@ -191,30 +233,12 @@ def verified_run(profile,window,output):
         tester=runpy.run_path(str(source/"tester.py"))["run"]
         print("START",window,profile,p,flush=True)
         tester("WickPattern",1500,p,date.fromisoformat(start),date.fromisoformat(end),**cfg)
-        s=ticks.analyse.analyse(p,dict(start=start,end=end,capital="1500"),**cfg)
-        if s["quote_gaps"] or s["postfill_unknown_or_breach"] or s["monthly_payments"]:
-            raise ValueError("Daten-, Risiko- oder Einzahlungsprüfung fehlgeschlagen: "+str(p))
-        stats,trades,months,paid,cash=desk.load(p)
-        if paid!=1500 or not trades:
-            raise ValueError("Kein auswertbarer Portfoliotest")
-        learning=verify_archive(p,PROFILES[profile])
-        result=dict(profile=profile,window=window,fingerprint=digest,start=start,end=end,
-                    capital=1500,leverage=20,net_eur=round(float(cash-paid),2),
-                    return_pct=float(lab.return_pct(cash-paid,paid)),equity_dd_pct=s["equity_dd_pct"],
-                    trades=len(trades),win_rate=100*sum(t["net"]>0 for t in trades)/len(trades),
-                    profit_factor=s["profit_factor"],learning=learning,
-                    monthly={m:float(v[2]) for m,v in months.items()},archive=str(dst))
-        if window=="L":
-            # Balance-based 2026 segment for the continuous tester run.
-            # Positions open at the year boundary are carried by MT5.
-            initial_2026=float(paid)+sum(v for m,v in result["monthly"].items() if m<"2026-01")
-            net_2026=sum(v for m,v in result["monthly"].items() if m>="2026-01")
-            result["segment_2026"]=dict(balance_at_start=round(initial_2026,2),net_eur=round(net_2026,2),
-                                        booked_return_pct=round(100*net_2026/initial_2026,4) if initial_2026>0 else None)
+        result=derive(p)
         (p/"verified.json").write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
         p.rename(dst)
         print("VERIFIED",window,profile,result["return_pct"],result["equity_dd_pct"],flush=True)
         return result
+
 
 def write_report(output,results):
     output.mkdir(parents=True,exist_ok=True)
@@ -242,7 +266,7 @@ def write_report(output,results):
     by_profile={r["profile"]:r for r in results}
     if {"Dynamik","Beobachten"}<=set(by_profile):
         a,b=by_profile["Dynamik"],by_profile["Beobachten"]
-        equal=all(abs(a[k]-b[k])<=1e-8 for k in ("net_eur","equity_dd_pct","trades","profit_factor"))
+        equal=controls_match(a,b)
         lines.append("<p>Kontrolllauf: "+("Dynamik reproduziert." if equal else "WARNUNG: Beobachten weicht von Dynamik ab. Ursachen prüfen, bevor die Variante beurteilt wird.")+"</p>")
     else:
         lines.append("<p>Kontrolllauf noch nicht vollständig.</p>")
@@ -274,7 +298,7 @@ def main():
         write_report(report_folder,results)
         if {"Dynamik","Beobachten"}<={r["profile"] for r in results}:
             x,y=[next(r for r in results if r["profile"]==name) for name in ("Dynamik","Beobachten")]
-            if any(abs(x[k]-y[k])>1e-8 for k in ("net_eur","equity_dd_pct","trades","profit_factor")):
+            if not controls_match(x,y):
                 print("WARNUNG: Beobachten weicht von Dynamik ab; Vergleiche müssen geprüft werden.",flush=True)
                 # Continue the separately authorized tests. The control failure
                 # is displayed in the report and limits interpretation.
