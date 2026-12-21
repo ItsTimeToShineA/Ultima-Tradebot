@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima · Selektive Kapazität</title>
+<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1280px;padding:0 20px}h1,h2{color:#48dfba}table{border-collapse:collapse;width:100%;margin:16px 0 30px;background:#101f31}th,td{text-align:right;padding:8px;border-bottom:1px solid #223750}th:first-child,td:first-child{text-align:left}th{color:#a2b3c9}p{line-height:1.55}.note{color:#f6c56a}</style>
+<h1>ULTIMA · Selektive Zusatzpositionen und Reaktivierung</h1>
+<p class="note">Entwicklungsdaten, überlappende Fenster, reine Paar-Simulation. Keine native Portfolio-Rendite.</p>
+<p>Alle Lernstände verwenden nur vor dem Einstieg vollständig ausgegangene Paare. Hierarchie nutzt zunächst das Modulwissen, ab 30 Beobachtungen die konkrete Richtung. Selektiv2 und Selektiv3 verlangen für den zweiten Pfad einen mittleren Originalpfadertrag von mindestens 0,15 R und für den dritten 0,25 R, jeweils sowohl im Gesamtstand der Richtung (mindestens 30 Beobachtungen) als auch in den jüngsten bis zu 60 Beobachtungen (mindestens 30). Reaktiv erlaubt zuvor pausierte Richtungen nur wieder, wenn die letzten 60 abgeschlossenen Paare im Mittel mindestens 0,15 R erzielen. Fixe Forschungsschwellen; kein Optimierungsraster. Die Regeln entscheiden ausschließlich bei Kandidateneingang. Keine vorzeitigen Schließungen.</p>
+<p>Reale Risiken überlappender Positionen, symbolübergreifende Margin, Lots und Wiedereinstiege fehlen. Die Mindestkostenannahme für die Entscheidungen beträgt 0,05 R; die Ergebnisrechnung variiert die Zusatzkosten. Die 12 Fenster überlappen erheblich.</p>
+<h2>Robustheit · 12 Fenster</h2>
+<table>
+<tr><th>Profil</th><th>Positiv 0,02 R</th><th>Positiv 0,05 R</th><th>Minimum R</th><th>Median R</th><th>Max. DD R</th><th>Positiv 0,10 R</th><th>Median 0,10 R</th></tr>
+<tr><td>Original1</td><td>7</td><td>5</td><td>-61.7658</td><td>-22.0434</td><td>73.29</td><td>1</td><td>-59.4434</td></tr>
+<tr><td>NetPause1</td><td>12</td><td>12</td><td>19.2051</td><td>29.9878</td><td>44.7129</td><td>12</td><td>12.7134</td></tr>
+<tr><td>Hierarchie1</td><td>12</td><td>12</td><td>25.5482</td><td>44.8966</td><td>39.9149</td><td>12</td><td>27.0986</td></tr>
+<tr><td>Hierarchie2</td><td>12</td><td>12</td><td>12.6905</td><td>39.9165</td><td>63.0757</td><td>10</td><td>15.1609</td></tr>
+<tr><td>Hierarchie3</td><td>12</td><td>12</td><td>19.7855</td><td>41.6189</td><td>56.1533</td><td>9</td><td>21.144</td></tr>
+<tr><td>Selektiv2</td><td>12</td><td>12</td><td>27.7289</td><td>51.576</td><td>37.9598</td><td>12</td><td>29.3201</td></tr>
+<tr><td>Selektiv3</td><td>12</td><td>12</td><td>34.6246</td><td>63.6349</td><td>35.5547</td><td>12</td><td>41.0897</td></tr>
+<tr><td>Reaktiv1</td><td>12</td><td>12</td><td>6.4984</td><td>31.3945</td><td>40.9698</td><td>9</td><td>12.5569</td></tr>
+<tr><td>Reaktiv2</td><td>12</td><td>10</td><td>-10.2366</td><td>20.5877</td><td>63.9962</td><td>6</td><td>-0.9157</td></tr>
+<tr><td>ReaktivSelektiv3</td><td>12</td><td>12</td><td>28.5128</td><td>49.6044</td><td>38.4967</td><td>12</td><td>26.5782</td></tr>
+</table>
+<h2>Fortgeführte Beobachtung 2025/2026</h2>
+<p>1380 Paare aus 2025 und 2055 aus 2026 ohne überlappende Kalenderzeiträume. Die Paarergebnisse werden dem Einstiegsjahr zugeordnet. DD wird nach Ausstiegszeit berechnet; kein Equity-DD.</p>
+<table>
+<tr><th>Profil</th><th>2025 R</th><th>2026 R</th><th>2026 DD R</th><th>2026 Trades</th><th>Zusatzpfade</th><th>Zusatzpfade R</th><th>Reaktiviert</th><th>Reaktiviert R</th></tr>
+<tr><td>Original1</td><td>-49.2443</td><td>80.3602</td><td>29.0411</td><td>806</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr>
+<tr><td>NetPause1</td><td>25.7248</td><td>80.1823</td><td>14.0248</td><td>298</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr>
+<tr><td>Hierarchie1</td><td>44.1557</td><td>73.449</td><td>14.682</td><td>293</td><td>0</td><td>0.0</td><td>0</td><td>0.0</td></tr>
+<tr><td>Hierarchie2</td><td>29.4609</td><td>117.8544</td><td>11.6796</td><td>414</td><td>151</td><td>30.3758</td><td>0</td><td>0.0</td></tr>
+<tr><td>Hierarchie3</td><td>28.0814</td><td>113.8941</td><td>14.1508</td><td>470</td><td>210</td><td>24.0793</td><td>0</td><td>0.0</td></tr>
+<tr><td>Selektiv2</td><td>46.1848</td><td>90.7983</td><td>15.2489</td><td>340</td><td>65</td><td>5.939</td><td>0</td><td>0.0</td></tr>
+<tr><td>Selektiv3</td><td>58.4961</td><td>100.4153</td><td>13.9881</td><td>355</td><td>80</td><td>15.556</td><td>0</td><td>0.0</td></tr>
+<tr><td>Reaktiv1</td><td>31.6132</td><td>71.4054</td><td>18.7801</td><td>382</td><td>0</td><td>0.0</td><td>99</td><td>-2.9476</td></tr>
+<tr><td>Reaktiv2</td><td>18.5992</td><td>106.4831</td><td>18.7706</td><td>543</td><td>200</td><td>32.0349</td><td>142</td><td>-6.7779</td></tr>
+<tr><td>ReaktivSelektiv3</td><td>45.9536</td><td>98.2376</td><td>18.2943</td><td>445</td><td>82</td><td>18.2512</td><td>98</td><td>-5.7769</td></tr>
+</table>
+<p>Zusatzpfade sind akzeptierte Kandidaten, während mindestens ein vorheriger Originalpfad offen ist. Ihr R ist nicht die kausale Differenz zur Einzelposition, weil sie weitere Signale blockieren können. Reaktivierung und Zusatzpfade können sich überschneiden. Vor einer Umsetzung sind native Kontrollläufe erforderlich.</p></html>

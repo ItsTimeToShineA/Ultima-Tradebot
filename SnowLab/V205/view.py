@@ -13,7 +13,7 @@ def open_view(app):
     snapshot=root/"SnowLab"/"V205"/"report.html"
     win=tk.Toplevel(app,bg="#09121f")
     win.title("ULTIMA · V205 Lernlabor")
-    win.geometry("1100x460")
+    win.geometry("1100x500")
     head=tk.Frame(win,bg="#09121f")
     head.pack(fill="x",padx=20,pady=16)
     app.label(head,"V205 · Selbstlernende Forschung","#48dfba",17,True).pack(anchor="w")
@@ -60,6 +60,14 @@ def open_view(app):
             webbrowser.open(p.resolve().as_uri())
         else:
             status.config(text="Lernfehlerbericht noch nicht vorhanden.")
+    def capacity_report():
+        p=output/"capacity_report.html"
+        if not p.exists():
+            p=snapshot.with_name("capacity_report.html")
+        if p.exists():
+            webbrowser.open(p.resolve().as_uri())
+        else:
+            status.config(text="Kapazitätsbericht noch nicht vorhanden.")
     from .mt5 import WINDOWS
     window_names=tuple(f"{k} · {a[:7]} bis {b[:7]}" for k,(a,b) in WINDOWS.items())
     selection=tk.StringVar(value=window_names[0])
@@ -132,8 +140,9 @@ def open_view(app):
     picker.pack(side="left",padx=(0,8))
     mt5button=app.button(mt5row,"MT5-Vergleich starten",lambda:start(True),True)
     mt5button.pack(side="left",padx=(0,8))
-    app.button(mt5row,"MT5-Bericht öffnen",portfolio_report).pack(side="left")
-    check=tk.Checkbutton(win,text="Alle 15 Profile (Standard: 8 priorisierte Profile)",variable=all_profiles,
+    app.button(mt5row,"MT5-Bericht öffnen",portfolio_report).pack(side="left",padx=(0,8))
+    app.button(mt5row,"Selektive Positionen",capacity_report).pack(side="left")
+    check=tk.Checkbutton(win,text="Alle 17 Profile (Standard: 8 priorisierte Profile)",variable=all_profiles,
                          bg="#09121f",fg="#eff4fc",selectcolor="#101f31",activebackground="#09121f",activeforeground="#eff4fc")
     check.pack(anchor="w",padx=20,pady=(4,0))
     app.label(win,"1.500 EUR · Hebel 1:20 · echte Ticks · Terminal vor Test schließen","#a2b3c9",10).pack(anchor="w",padx=20,pady=8)

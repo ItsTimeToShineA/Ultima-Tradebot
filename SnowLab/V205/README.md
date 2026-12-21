@@ -35,7 +35,7 @@ Die ursprüngliche Richtung und den lernenden Paarfilter mit identischen Kosten 
 
 Das neue Tester-Lernmodul nutzt die vorhandene tickbasierte Paar-Simulation direkt im Expert Advisor. Jeder zulässige ursprüngliche Goldkandidat startet weiterhin die simulierten Original- und Gegenrichtungspfade. Sobald beide Pfade beendet sind, wird ihr R-Ergebnis gespeichert. Erst ab der nächsten beobachteten Sekunde darf es einen späteren Einstieg beeinflussen. Der Lernstand startet für jeden MT5-Lauf leer. Nächste Entscheidungen werden nach Modul und ursprünglicher Richtung aus den Mittelwerten der letzten vollständig bekannten Paarergebnisse abgeleitet (alle bisherigen Beobachtungen, mindestens 30). Gleichstände bevorzugen die Originalrichtung.
 
-Fünfzehn Profile bleiben separat:
+Siebzehn Profile bleiben separat:
 
 | Profil | Verhalten |
 |---|---|
@@ -54,6 +54,8 @@ Fünfzehn Profile bleiben separat:
 | NetPause1Gold | Wie NetPause, zusätzlich maximal eine offene Goldposition |
 | HierarchieNetPause | NetPause mit gemeinsamem Modulwissen bis 30 bekannte Ergebnisse der konkreten Richtung vorliegen |
 | HierarchieNetPause1Gold | Wie HierarchieNetPause, zusätzlich maximal eine offene Goldposition |
+| Selektiv3Gold | Hierarchischer Kostenfilter; zweite/dritte Goldposition nur bei zusätzlichem Richtungsnachweis |
+| Hierarchie2Gold | Hierarchischer Kostenfilter mit maximal zwei Goldpositionen |
 
 Die Marktmodelle bilden acht Kontexte aus M15- und H1-Spannenposition (unter/über der Mitte) und M15-Bewegungseffizienz (unter/ab 0,35). Nur vollständig abgeschlossene M5-Gruppen werden herangezogen. Das Kontextmodell benötigt mindestens 15 abgeschlossene Beobachtungen in demselben Kontext und 30 auf Modulebene. Die Kontextsummen werden mit 30 Beobachtungen des übergeordneten Modul-Richtungs-Mittelwerts geglättet. Wenn die Historie oder abgeschlossene Kerzen fehlen, bleibt die Entscheidung beim allgemeinen Modell.
 
@@ -61,7 +63,7 @@ Die Aktuell- und 120-Varianten begrenzen ihr Gedächtnis auf die jüngsten 60 bz
 
 Der Richtungswechsel verwendet den Abstand und das Zielverhältnis des ursprünglichen Paares als Ausgangspunkt. Die Broker-Rundung, Spread- und Kostenprüfungen, die Richtungsregeln, Konflikte, Positionsgrößen und Margin-Limits können die neue Order ablehnen oder verändern. Es gibt keine automatische zweite Richtungsumkehr. Bei begrenzten Wiedereinstiegen nach einem Verluststopp bleibt die ursprüngliche Richtung bestehen. US100/K12 bleibt unverändert. Damit kann eine lernende Richtungsentscheidung nicht unmittelbar mit der theoretischen Paar-Rendite gleichgesetzt werden.
 
-**Bedienung:** In Ultima im V205 Lernlabor das Fenster wählen und **MT5-Vergleich starten** klicken. Standardmäßig laufen Dynamik, Beobachten, Pause, NetPause, HierarchieNetPause, Beobachten1Gold, NetPause1Gold und HierarchieNetPause1Gold. Die Option **Alle 15 Profile** ergänzt die übrigen Varianten. Unter **Paarvergleich** ist die historische Vorprüfung abrufbar. Alternativ im Projektordner unter Windows bei geschlossenem MT5:
+**Bedienung:** In Ultima im V205 Lernlabor das Fenster wählen und **MT5-Vergleich starten** klicken. Standardmäßig laufen Dynamik, Beobachten, Pause, NetPause1Gold, Beobachten1Gold, HierarchieNetPause1Gold, Hierarchie2Gold und Selektiv3Gold. Die Option **Alle 17 Profile** ergänzt die übrigen Varianten. Unter **Paarvergleich** ist die historische Vorprüfung abrufbar. Alternativ im Projektordner unter Windows bei geschlossenem MT5:
 
 ```powershell
 py -3.13 -m SnowLab.V205.mt5 --window 01
@@ -90,9 +92,9 @@ Bei neu gestartetem Lernstand und vollständigen Paaren (ohne zensierte Pfade) e
 
 Die einfache Pause übertraf die MarktPause in beiden Fenstern. Auch MarktRichtung blieb unter Richtung. Der Kontext war bei 1.168 bzw. 1.800 Paaren verfügbar und wurde nach Erreichen der Stichprobengrenze bei 537 bzw. 924 Paaren genutzt. AktuellRichtung verbesserte die Paar-Summe gegenüber Richtung in beiden Fenstern, während die einfache Pause im ersten Fenster weiterhin vorn lag. Die priorisierte Testreihe verwendet daher zusätzlich AktuellRichtung. Diese Vorauswahl beruht auf bekannten Entwicklungsdaten und beweist keine Übertragbarkeit. Dies ist eine neue, separate Vorprüfung und keine neue MT5-Ausführung. Die Paar-R-Ergebnisse benutzen die bereits im EA berechneten simulierten Pfade mit Kostenmodell. Der spezielle Schutz für Wiedereinstiege lässt sich aus dem Paarjournal allein nicht rekonstruieren. Eine neue Simulation mit Broker-Lots, belegten Slots, Risikobudget und Positionsmanagement steht aus.
 
-Bislang wurden alle fünfzehn Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
+Bislang wurden alle siebzehn Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
 
-`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 SnowLab.V205.test_meta SnowLab.V205.test_guard SnowLab.V205.test_diagnostics -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die acht priorisierten isolierten Quellkopien ohne MT5. Für alle fünfzehn `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung 120Pause 120Richtung NetPause Beobachten1Gold NetPause1Gold HierarchieNetPause HierarchieNetPause1Gold` ergänzen.
+`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 SnowLab.V205.test_meta SnowLab.V205.test_guard SnowLab.V205.test_diagnostics SnowLab.V205.test_capacity -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die acht priorisierten isolierten Quellkopien ohne MT5. Für alle siebzehn `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung 120Pause 120Richtung NetPause Beobachten1Gold NetPause1Gold HierarchieNetPause HierarchieNetPause1Gold Selektiv3Gold Hierarchie2Gold` ergänzen.
 
 ### Kosten- und Rückgangsvergleich der Paar-Vorprüfung
 
@@ -154,3 +156,20 @@ Die fortgeführte Paar-Simulation umfasst 1.380 vollständige Kandidaten aus 202
 | ModulNetPause | −0,7739 R | +16,4912 R | +67,7957 R |
 
 HierarchieNetPause lernt bei weniger als 30 bekannten Paaren der konkreten Richtung aus beiden Richtungen desselben Moduls, anschließend wie NetPause aus dem richtungsspezifischen Lernstand. Auch der gemeinsame Stand muss mindestens 30 bekannte Paare enthalten, bevor eine Pause zulässig ist. Der Kostenpuffer bleibt 0,05 R. Die Regel erreicht in allen zwölf überlappenden Fenstern ohne Slotgrenze ein positives Ergebnis, mit einer Slotgrenze verbessert sie das schlechteste Fenster, bei niedrigerem fortgeführten 2026-Ertrag. Zwei zusätzliche native Tester-Kandidaten (mit und ohne Goldgrenze) sind deshalb vorbereitet; der unabhängige Audit prüft die rekonstruierten Modulwerte und den Rückfall auf den Modulstand. Die ursprüngliche Richtung bleibt bei Wiedereinstiegen wie bisher geschützt. ShadowStart30/60 (reine Beobachtung in der Startphase) und ModulNetPause bleiben Offline-Forschung. Die aktuelle Standardreihe priorisiert die acht Profile für den Kostenfilter- und Slotvergleich, die anderen bleiben auswählbar. Kein neuer nativer MT5-Ticktest, keine MQL5-Kompilierung, keine Live-Freigabe.
+
+### Selektive Kapazitätsfreigabe und Reaktivierung
+
+[Kapazitätsbericht](capacity_report.html) · [Maschinenlesbare Daten](capacity_results.json) · `python -m SnowLab.V205.capacity`
+
+Die zusätzliche Offline-Prüfung untersucht zehn Varianten mit unveränderten Originalpfaden und 0,02 / 0,05 / 0,10 R Zusatzkosten. Die Selektiv-Regeln verlangen für eine zweite Position mindestens 0,15 R historischen mittleren Originalpfadertrag, für eine dritte mindestens 0,25 R. Beide Grenzwerte müssen im richtungsspezifischen Gesamtstand und im Gedächtnis der jüngsten maximal 60 vollständig bekannten Paare erreicht werden (jeweils mindestens 30 Ergebnisse). Der erste Slot folgt dem unveränderten Hierarchie-Kostenfilter. Diese festen Forschungshypothesen sind keine aus einem Parameter-Raster ausgewählten Optima. Alle Kandidaten bleiben beobachtbar, auch wenn sie nicht ausgeführt werden. Eine vorzeitige Verdrängung offener Positionen findet nicht statt.
+
+| Profil | Minimum 12 Fenster (0,05 R) | Median 12 Fenster (0,05 R) | Max. Pfad-DD (0,05 R) | Fortgeführt Jan.–Nov. 2026 R |
+|---|---:|---:|---:|---:|
+| NetPause1 | +19,2051 | +29,9878 | 44,7129 | +80,1823 |
+| Hierarchie1 | +25,5482 | +44,8966 | 39,9149 | +73,4490 |
+| Hierarchie2 | +12,6905 | +39,9165 | 63,0757 | +117,8544 |
+| Selektiv3 | +34,6246 | +63,6349 | 35,5547 | +100,4153 |
+
+Selektiv3 erreicht bei 0,10 R Zusatzkosten zwölf positive überlappende Fenster. Die 80 zusätzlich ausgeführten Pfade in der fortgeführten 2026-Kohorte erzielen +15,556 R bei 0,05 R, jedoch sind diese Ergebnisse keine isolierte kausale Differenz zur Einzelposition. Die einfache Reaktivierung pausierter Richtungen anhand der letzten 60 Paare (Mittelwert mindestens 0,15 R) führte 2026 bei Reaktiv1 zu −2,9476 R auf den wiederzugelassenen Pfaden. Die Reaktivierungsvarianten bleiben deshalb Offline-Forschung.
+
+Selektiv3Gold und Hierarchie2Gold sind als zusätzliche native Tester-Kandidaten vorbereitet. Selektiv3Gold prüft die tatsächliche Goldbelegung vor Lernentscheidung und erneut vor Orderausführung. Bei einer zusätzlichen Goldposition gilt die Qualitätsprüfung auch für Wiedereinstiege. Die normale Richtungsfreigabe bei Wiedereinstiegen bleibt wie zuvor geschützt. Hierarchie2Gold begrenzt die tatsächlichen Goldpositionen auf zwei, auch nach dem Fill. Beide behalten das bestehende Gesamtlimit von drei Positionen einschließlich NASDAQ und sämtliche ursprünglichen Cash-Risiko-, Margin-, Konflikt- und Kostenkontrollen bei. Der unabhängige Audit prüft die kausal verfügbaren 60 jüngsten Beobachtungen sowie Modul- und Richtungswerte, die Slotfreigabe und rekonstruiert die Goldbelegung bei gebuchten Fills. Bei Selektiv3Gold darf die tatsächliche Belegung die zuvor protokollierte Freigabebelegung nicht überschreiten. Die neue acht Profile umfassende Standardreihe priorisiert den direkten Vergleich der Slotvarianten. Keine Änderung der Risikoparameter. Alle Ergebnisse sind Entwicklungsforschung; die native Kompilierung und echte MT5-Portfoliotests stehen aus.

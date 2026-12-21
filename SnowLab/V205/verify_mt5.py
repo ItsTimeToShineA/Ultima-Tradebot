@@ -25,12 +25,12 @@ def fail(message):
     raise ValueError("V205-Audit: "+message)
 
 def verify_events(events,pairs,mode,summary=None):
-    if mode not in (0,1,2,3,4,5,6,7,8,9,10,11,12,13,14):
+    if mode not in (0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16):
         fail("unbekannter Modus")
     pending=defaultdict(lambda:[0,0.,0.])
     history=defaultdict(lambda:[0,0.,0.])
-    pending_recent=defaultdict(lambda:deque(maxlen=120 if mode>=8 else 60))
-    recent=defaultdict(lambda:deque(maxlen=120 if mode>=8 else 60))
+    pending_recent=defaultdict(lambda:deque(maxlen=120 if mode in (8,9) else 60))
+    recent=defaultdict(lambda:deque(maxlen=120 if mode in (8,9) else 60))
     last_time=None
     learned=Counter()
     pair_values=defaultdict(list)
@@ -71,7 +71,7 @@ def verify_events(events,pairs,mode,summary=None):
         if stage=="V205_LEARN":
             h=pending[key]
             h[0]+=1;h[1]+=a;h[2]+=b
-            if 6<=mode<=9:
+            if 6<=mode<=9 or mode==15:
                 pending_recent[key].append((a,b))
             if ctx>=0:
                 c=pending[(*key,ctx)]
@@ -115,17 +115,18 @@ def verify_events(events,pairs,mode,summary=None):
                 if int(data["used"])!=int(used):
                     fail("abweichende Kontextfreigabe")
                 counts["context_used"]+=int(used)
-            if 6<=mode<=9:
+            if 6<=mode<=9 or mode==15:
                 xs=recent[key]
                 rn,ra,rb=len(xs),sum(x[0] for x in xs),sum(x[1] for x in xs)
                 if (int(data["rn"])!=rn or not isclose(float(data["ra"]),ra,abs_tol=1e-8,rel_tol=1e-10)
                     or not isclose(float(data["rb"]),rb,abs_tol=1e-8,rel_tol=1e-10)):
                     fail("abweichender jüngster Lernstand")
-                suggest=choice(rn,float(data["ra"]),float(data["rb"]))
+                if mode!=15:
+                    suggest=choice(rn,float(data["ra"]),float(data["rb"]))
                 counts["recent_used"]+=rn>=30
             if mode in (10,12):
                 suggest=0 if n<30 or a>=.05*n else 2
-            if mode in (13,14):
+            if mode in (13,14,15,16):
                 on,oa,_=history[(k,"-1" if d=="1" else "1")]
                 mn,ma=n+on,ha+oa
                 logged_ma=float(data["ma"])
@@ -139,6 +140,18 @@ def verify_events(events,pairs,mode,summary=None):
             if int(data["suggest"])!=suggest:
                 fail("falscher Vorschlag bei "+e["minute"])
             act=action(mode,suggest,retry)
+            if mode==15:
+                gold=int(data["gold"])
+                if not -1<=gold<=3:
+                    fail("ungültige Goldbelegung")
+                threshold=.15 if gold==1 else .25
+                slot_ok=(gold==0 or (gold in (1,2) and n>=30 and rn>=30
+                         and a>=threshold*n and float(data["ra"])>=threshold*rn))
+                if int(data["slot_ok"])!=int(slot_ok):
+                    fail("abweichende Zusatzpositionsfreigabe")
+                if not slot_ok:
+                    act=2
+                    counts["slot_denied"]+=1
             if int(data["action"])!=act:
                 fail("falsche Aktion bei "+e["minute"])
             counts[("original","flip","pause")[act]]+=1
@@ -164,8 +177,10 @@ def verify_events(events,pairs,mode,summary=None):
         if not counts["learned"] or not sum(counts[k] for k in ("original","pause","flip")):
             fail("keine Lernentscheidungen")
         if summary is not None:
-            if summary.get("v205_gold_cap",0)!=int(mode in (11,12,14)):
+            if summary.get("v205_gold_cap",0)!=(2 if mode==16 else int(mode in (11,12,14))):
                 fail("abweichende Gold-Positionsgrenze")
+            if summary.get("v205_selective",0)!=int(mode==15):
+                fail("abweichende selektive Kapazitätsregel")
             if summary.get("v205_mode")!=mode or summary.get("v205_errors")!=0:
                 fail("Modus oder Fehlerzähler")
             for key in ("learned","original","pause","flip","retry"):
@@ -177,7 +192,7 @@ def verify_events(events,pairs,mode,summary=None):
                 for key in ("context_known","context_used"):
                     if summary.get("v205_"+key)!=counts[key]:
                         fail("Zählerabweichung: "+key)
-            if 6<=mode<=9 and summary.get("v205_recent_used")!=counts["recent_used"]:
+            if (6<=mode<=9 or mode==15) and summary.get("v205_recent_used")!=counts["recent_used"]:
                 fail("Zählerabweichung: recent_used")
             committed=sum(x[0] for k,x in history.items() if len(k)==2)
             if summary.get("v205_committed")!=committed:
@@ -186,7 +201,7 @@ def verify_events(events,pairs,mode,summary=None):
         fail("Dynamik-Modus falsch")
     return dict(counts)
 
-def verify_gold_cap(deals):
+def verify_gold_cap(deals,maximum=1,admissions=None):
     """Independently reconstruct open Gold positions from booked deals."""
     active={}
     peak=0
@@ -200,9 +215,12 @@ def verify_gold_cap(deals):
         if d["entry_type"]=="0":
             if uid in active:
                 fail("mehrere Gold-Einstiegslegs")
+            if admissions is not None:
+                if uid not in admissions or not len(active)<=admissions.pop(uid)<=2:
+                    fail("Gold-Deal widerspricht voriger selektiver Freigabe")
             active[uid]=volume
             peak=max(peak,len(active))
-            if peak>1:
+            if peak>maximum:
                 fail("Gold-Positionsgrenze im Dealjournal überschritten")
         elif d["entry_type"]=="1":
             if uid not in active or not isclose(active.pop(uid),volume,abs_tol=1e-8):
@@ -211,7 +229,30 @@ def verify_gold_cap(deals):
             fail("unbekannter Gold-Dealtyp")
     if active:
         fail("nicht geschlossene Goldposition")
+    if admissions:
+        fail("selektive Freigabe ohne passenden Gold-Deal")
     return peak
+
+def selective_admissions(events):
+    """Match successful Gold fills to the latest corresponding learner decision.
+    The actual deal replay independently checks that the logged count was not
+    lower than the booked open count (a position may have closed meanwhile).
+    """
+    latest={}
+    fills={}
+    for e in events:
+        if not 0<=int(e["module"])<12:
+            continue
+        key=(e["minute"],e["module"],e["signal_side"])
+        if e["stage"]=="V205_DECISION":
+            latest[key]=dict(z.split("=",1) for z in e["details"].split())
+        elif e["stage"]=="FILL":
+            d=latest.pop(key,None)
+            uid=e["details"]
+            if d is None or d["action"]!="0" or d["slot_ok"]!="1" or uid in fills:
+                fail("Gold-Fill ohne selektive Freigabe")
+            fills[uid]=int(d["gold"])
+    return fills
 
 def verify_archive(path,mode):
     tag=(path/"tag.txt").read_text().strip()
@@ -220,7 +261,10 @@ def verify_archive(path,mode):
     def data(kind):
         return read(path/f"SNOW5_R1_{tag}_{kind}.csv")
     summary={r["metric"]:float(r["value"]) for r in data("summary") if r["module"]=="-1"}
-    result=verify_events(data("events"),data("pairs"),mode,summary)
-    if mode in (11,12,14):
-        result["gold_peak"]=verify_gold_cap(data("deals"))
+    events=list(data("events"))
+    result=verify_events(events,data("pairs"),mode,summary)
+    if mode in (11,12,14,16):
+        result["gold_peak"]=verify_gold_cap(data("deals"),2 if mode==16 else 1)
+    if mode==15:
+        result["gold_peak"]=verify_gold_cap(data("deals"),3,selective_admissions(events))
     return result

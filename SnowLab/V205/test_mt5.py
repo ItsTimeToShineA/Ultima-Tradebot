@@ -49,14 +49,15 @@ def fixture(rows,mode):
                 suggestion,used=contextual_choice(n,a,b,cn,ca,cb)
                 m15,h1,eff=vals or (-1.,-1.,-1.)
                 extra=f" ctx={ctx} cn={cn} ca={ca:.16f} cb={cb:.16f} used={int(used)} m15={m15:.16f} h1={h1:.16f} eff={eff:.16f}"
-            elif 6<=mode<=9:
-                xs=past[-(120 if mode>=8 else 60):]
+            elif 6<=mode<=9 or mode==15:
+                xs=past[-(120 if mode in (8,9) else 60):]
                 rn,ra,rb=len(xs),sum(z[0] for z in xs),sum(z[1] for z in xs)
-                suggestion=choice(rn,ra,rb)
+                if mode!=15:
+                    suggestion=choice(rn,ra,rb)
                 extra=f" rn={rn} ra={ra:.16f} rb={rb:.16f}"
             if mode in (10,12):
                 suggestion=0 if n<30 or a>=.05*n else 2
-            if mode in (13,14):
+            if mode in (13,14,15,16):
                 other=[(a,b) for end,a,b in hist[(k,"-1" if d=="1" else "1")] if end<t]
                 mn=n+len(other);ma=a+sum(z[0] for z in other)
                 pooled=n<30
@@ -64,6 +65,15 @@ def fixture(rows,mode):
                 suggestion=0 if hn<30 or ha>=.05*hn else 2
                 extra+=f" mn={mn} ma={ma:.16f} pooled={int(pooled)}"
             act=action(mode,suggestion,0)
+            if mode==15:
+                # Vary synthetic position occupancy to exercise thresholds;
+                # no synthetic fills are claimed here.
+                gold=i%3
+                threshold=.15 if gold==1 else .25
+                slot_ok=(gold==0 or (n>=30 and rn>=30 and a>=threshold*n and ra>=threshold*rn))
+                if not slot_ok:
+                    act=2
+                extra+=f" gold={gold} slot_ok={int(slot_ok)}"
             events.append(event(ident,t,k,d,"V205_DECISION",f"n={n} a={a:.16f} b={b:.16f} suggest={suggestion} action={act} retry=0"+extra))
     return events,pairs
 
@@ -85,9 +95,14 @@ class MT5Tests(unittest.TestCase):
                     self.assertIn("if(!v205Flipped)",ea)
                     self.assertIn("V205Stage(pairTrials[i].signal",val)
                     self.assertIn("now<=v205PendingTime",val)
-                    self.assertEqual("V205GoldCount()" in ea,mode in (11,12,14))
+                    self.assertEqual("V205GoldCount()" in ea,mode in (11,12,14,15,16))
                     if mode in (11,12,14):
                         self.assertIn("if(v205PostGold<0||v205PostGold>1)verified=false;",ea)
+                    if mode==16:
+                        self.assertIn("if(v205PostGold<0||v205PostGold>2)verified=false;",ea)
+                    if mode==15:
+                        self.assertIn("v205Eff,v205GoldAtRoute",ea)
+                        self.assertIn("v205GoldNow>v205GoldAtRoute",ea)
                 else:
                     self.assertNotIn("V205_MODE",ea)
         self.assertEqual((mt5.SOURCE/"WickPattern"/mt5.EA).read_bytes(),original)
@@ -151,7 +166,7 @@ class MT5Tests(unittest.TestCase):
             else:
                 self.assertGreater(r["recent_used"],0)
                 bad=[dict(e) for e in events]
-                limit=120 if mode>=8 else 60
+                limit=120 if mode in (8,9) else 60
                 e=next(e for e in bad if e["stage"]=="V205_DECISION" and f" rn={limit}" in e["details"])
                 e["details"]=e["details"].replace(f" rn={limit}",f" rn={limit+1}")
             with self.assertRaises(ValueError):
@@ -189,7 +204,7 @@ class MT5Tests(unittest.TestCase):
         self.assertEqual(result["original"],expected["original"])
         self.assertEqual(result["flip"],expected["opposite"])
         self.assertEqual(result["pause"],expected["pause"])
-        for mode in (1,2,10,11,12,13,14):
+        for mode in (1,2,10,11,12,13,14,15,16):
             events,pairs=fixture(rows,mode)
             r=verify_events(events,pairs,mode)
             self.assertEqual(r.get("flip",0),0)

@@ -2,7 +2,7 @@
 const int V205_MIN_HISTORY=30;
 const int V205_CONTEXT_MIN=15;
 const double V205_PRIOR=30.0;
-const int V205_RECENT=(V205_MODE>=8?120:60);
+const int V205_RECENT=(V205_MODE==8||V205_MODE==9?120:60);
 int v205RN[12][2],v205RPos[12][2],v205PRN[12][2],v205PRPos[12][2];
 double v205RA[12][2][120],v205RB[12][2][120],v205PRA[12][2][120],v205PRB[12][2][120];
 long v205RecentUsed=0;
@@ -82,7 +82,7 @@ void V205Flush(datetime now)
                v205PCA[k][j][c]=0;
                v205PCB[k][j][c]=0;
             }
-         if(V205_MODE>=6&&V205_MODE<=9)
+         if((V205_MODE>=6&&V205_MODE<=9)||V205_MODE==15)
          {
             // Publish at most one memory window of observations staged in this second,
             // in their original completion order.
@@ -117,7 +117,7 @@ void V205Stage(datetime signal,int k,int d,double a,double b,int ctx)
       v205PCA[k][j][ctx]+=a;
       v205PCB[k][j][ctx]+=b;
    }
-   if(V205_MODE>=6&&V205_MODE<=9)
+   if((V205_MODE>=6&&V205_MODE<=9)||V205_MODE==15)
    {
       int p=v205PRPos[k][j];
       v205PRA[k][j][p]=a;v205PRB[k][j][p]=b;
@@ -134,7 +134,7 @@ int V205Choice(long n,double a,double b)
    if(b>=0)return 1;
    return 2;
 }
-int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,double eff)
+int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,double eff,int gold=0)
 {
    V205Flush(TimeCurrent());
    int j=DirIdx(d);
@@ -154,12 +154,12 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
    }
    int rn=0;
    double ra=0,rb=0;
-   if(V205_MODE>=6&&V205_MODE<=9)
+   if((V205_MODE>=6&&V205_MODE<=9)||V205_MODE==15)
    {
       rn=v205RN[k][j];
       for(int z=0;z<rn;z++){ra+=v205RA[k][j][z];rb+=v205RB[k][j][z];}
       if(rn>=V205_MIN_HISTORY)v205RecentUsed++;
-      suggestion=V205Choice(rn,ra,rb);
+      if(V205_MODE!=15)suggestion=V205Choice(rn,ra,rb);
    }
    // NetPause: gross original-path mean must cover 0.05 R additional cost.
    if(V205_MODE==10||V205_MODE==12)suggestion=(n<V205_MIN_HISTORY||a>=0.05*n?0:2);
@@ -167,7 +167,7 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
    long mn=0;
    double ma=0;
    bool pooled=false;
-   if(V205_MODE==13||V205_MODE==14)
+   if(V205_MODE==13||V205_MODE==14||V205_MODE==15||V205_MODE==16)
    {
       mn=v205N[k][0]+v205N[k][1];ma=v205A[k][0]+v205A[k][1];
       pooled=(n<V205_MIN_HISTORY);
@@ -178,6 +178,15 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
    int action=suggestion;
    if(V205_MODE==1 || V205_MODE==11 || retry)action=0;
    else if((V205_MODE==2||V205_MODE==4||V205_MODE==6||V205_MODE==8)&&action==1)action=2;
+   // Slot admission uses only previously committed direction-specific memories.
+   bool slotOK=true;
+   if(V205_MODE==15)
+   {
+      double threshold=(gold==1?0.15:0.25);
+      slotOK=(gold==0||(gold>=1&&gold<=2&&n>=V205_MIN_HISTORY&&rn>=V205_MIN_HISTORY
+                        &&a>=threshold*n&&ra>=threshold*rn));
+      if(!slotOK)action=2; // The extra-position gate also applies to protected reentries.
+   }
    if(retry)v205Retry++;
    if(action==0)v205Original++;
    else if(action==1)v205Flip++;
@@ -190,7 +199,8 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
                 +" used="+IntegerToString((int)used)+" m15="+DoubleToString(m15,16)
                 +" h1="+DoubleToString(h1,16)+" eff="+DoubleToString(eff,16)
                 +" rn="+IntegerToString(rn)+" ra="+DoubleToString(ra,16)+" rb="+DoubleToString(rb,16)
-                +" mn="+IntegerToString(mn)+" ma="+DoubleToString(ma,16)+" pooled="+IntegerToString((int)pooled);
+                +" mn="+IntegerToString(mn)+" ma="+DoubleToString(ma,16)+" pooled="+IntegerToString((int)pooled)
+                +" gold="+IntegerToString(gold)+" slot_ok="+IntegerToString((int)slotOK);
    AuditEvent(t,k,d,"V205_DECISION",note);
    return action;
 }
