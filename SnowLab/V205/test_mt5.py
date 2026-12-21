@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 from . import mt5
 from .shadow import load_pairs,simulate
-from .pair_benchmark import run as benchmark
+from .pair_benchmark import run as benchmark,score
 from .verify_mt5 import choice,action,verify_events,contextual_choice
 from .market import series,features,context_bucket
 from .archive import ROOT
@@ -108,6 +108,12 @@ class MT5Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_events(events,[dict(pair,exit_actual_epoch="6")],3)
 
+    def test_pair_risk_proxies_net_same_second(self):
+        r=score([(1,-3.),(1,2.),(2,2.),(3,-.5)])
+        self.assertEqual(r["closed_dd_r"],1.)
+        self.assertEqual(r["trades"],4)
+        self.assertAlmostEqual(r["stress_r"],.42)
+
     def test_fresh_window_benchmark(self):
         windows=benchmark()["windows"]
         self.assertEqual(windows["01"]["complete_pairs"],1380)
@@ -116,6 +122,8 @@ class MT5Tests(unittest.TestCase):
         self.assertAlmostEqual(windows["12"]["profiles"]["Richtung"]["total_r"],183.1998,places=4)
         self.assertAlmostEqual(windows["12"]["profiles"]["AktuellRichtung"]["total_r"],250.1857,places=4)
         self.assertAlmostEqual(windows["01"]["profiles"]["MarktRichtung"]["total_r"],-23.5025,places=4)
+        self.assertAlmostEqual(windows["12"]["profiles"]["AktuellRichtung"]["stress_r"],213.1857,places=4)
+        self.assertAlmostEqual(windows["01"]["profiles"]["Pause"]["closed_dd_r"],39.4302,places=4)
 
     def test_context_and_recent_audit(self):
         rows=load_pairs()

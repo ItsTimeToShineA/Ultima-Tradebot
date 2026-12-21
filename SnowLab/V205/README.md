@@ -86,3 +86,16 @@ Die einfache Pause übertraf die MarktPause in beiden Fenstern. Auch MarktRichtu
 Bislang wurden alle acht Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
 
 `python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die fünf priorisierten isolierten Quellkopien ohne MT5. Für alle acht `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung` ergänzen.
+
+### Kosten- und Rückgangsvergleich der Paar-Vorprüfung
+
+Der Paarbericht enthält zusätzlich Profit Factor, additive Rückgänge nach Pfadausstiegszeit, Monatssummen sowie den festen Kostenstress von zusätzlich 0,02 R je ausgewähltem Pfad. Zeitgleiche Pfadausstiege werden verrechnet. Die Rückgangszahlen sind keine Equity-Drawdowns und enthalten keine offenen Positionen.
+
+| Profil | Stress-R 2025 | Stress-R 2025/26 | Rückgang in R 2025 | Rückgang in R 2025/26 |
+|---|---:|---:|---:|---:|
+| Original | −83,8936 | +115,0221 | 109,9271 | 57,7542 |
+| Pause | +18,9766 | +164,6151 | 39,4302 | 35,3937 |
+| AktuellPause | +9,3229 | +161,0499 | 41,6884 | 31,5617 |
+| AktuellRichtung | +0,2273 | +213,1857 | 51,1948 | 39,9271 |
+
+Der Richtungswechsel mit jüngeren Erfahrungen hat im zweiten Fenster das höchste Ergebnis nach dem modellierten Kostenstress, im ersten Fenster bleibt ihm nur ein kleiner positiver Betrag. Der einfachere Pausenfilter fällt im ersten Fenster deutlich robuster aus. Beide bleiben getrennte Tester-Kandidaten. Der Bericht weist alle sieben Paar-Varianten und ihre Monatswerte aus.
