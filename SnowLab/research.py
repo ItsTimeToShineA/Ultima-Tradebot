@@ -429,6 +429,9 @@ def build():
     summary{{cursor:pointer}}strong{{color:#f4cd7a}}p{{max-width:90ch}}</style>
     <header>ULTIMA &nbsp; / &nbsp; SNOW5 V203 &nbsp; / &nbsp; Kontrollläufe und Referenz</header>
     <h1>V203 im MT5-Strategietester</h1>
+    <h2>Jahrescheck · automatische Strategieauswahl</h2>
+    <p><a style="color:#67e8d2" href="Marktphasen/Jahrescheck.html">Radar, Dynamik und die Regeln aus den V203-Referenzen</a> ·
+    1.500 € Start, Hebel 1:20, zwölf überlappende Jahresfenster mit echten Brokerticks. Kontrolltests mit RadarPause, Kern, Momentum20, Trail und Sichern.</p>
     <h2>1.500 € Start · 02.01. bis 29.08.2025</h2>
     <p>Ohne weitere Einzahlungen erreichte Dynamik +4,56 % bei 14,86 % maximalem Equity-Rückgang, Balance +2,76 % bei 15,97 %.
     Bei Dynamik waren 21 von 34 vollständigen Wochen negativ. Die beste Woche brachte +11,85 %.</p>

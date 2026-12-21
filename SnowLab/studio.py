@@ -27,6 +27,11 @@ def journal(app,p,index=-1,unit='€'):
     current=tk.IntVar(value=index%len(trades))
     title=text(bar,'',INK,12)
     mode=text(bar,'',AMBER,10)
+    def show_means():
+        from . import phase_view
+        trade=trades[current.get()]
+        phase_view.means(app,trade['symbol'],trade['t'])
+    app.button(bar,'SMA / EMA',show_means).pack(side='right',padx=4)
     def step(n):
         current.set((current.get()+n)%len(trades))
         draw()
@@ -35,6 +40,7 @@ def journal(app,p,index=-1,unit='€'):
     win.bind('<Left>',lambda e:step(-1))
     win.bind('<Right>',lambda e:step(1))
     detail=text(band(win),'')
+    path_info=text(band(win),'',SUB,9)
     legend=band(win)
     for label,color in [('M5   ·   Brokerzeit',INK),('SMA 20',BLUE),('SMA 50',AMBER),('Widerstand / Unterstützung · 24 vorherige Kerzen',SUB),('SL / TP beim Einstieg',SUB)]:text(legend,label,color,9)
     c=tk.Canvas(win,bg=CARD,highlightthickness=0)
@@ -54,6 +60,11 @@ def journal(app,p,index=-1,unit='€'):
         title.config(text=f"{i+1} / {len(trades)}     {t['symbol']}   {t['side']}    ·    {desk.strategy(t['module'])}    ·    {fmt(t['net'])} {unit}",fg=UP if t['net']>0 else DOWN)
         if stats.get('recovery_brake'):mode.config(text={'Reduziert':'Risiko 20 %','Aufbau':'Risiko 50 %'}.get(t['mode'],'Normalrisiko'))
         detail.config(text=f"Entry   {t['entry']}   @ {fmt(t['price'])}      →      Exit   {t['exit']}   @ {fmt(t['close'])}       ·       {t['lots']} Lot       ·       SL {fmt(t['sl']) if t['sl'] else '–'}    TP {fmt(t['tp']) if t['tp'] else '–'}")
+        path=desk.excursions(t)
+        if path:
+            best,worst,gross,giveback=path
+            path_info.config(text=f'M5-Bid-Schätzung in Stopabständen   ·   Hoch im Trade {fmt(best)}   ·   Tief {fmt(worst)}   ·   Exit brutto {fmt(gross)}   ·   Vom Hoch abgegeben {fmt(giveback)}')
+        else:path_info.config(text='Für die Wegmessung fehlt eine vollständige M5-Kerze zwischen Einstieg und Ausstieg oder der ursprüngliche Stopp.')
         data,a,b,levels=desk.window(t,span)
         c.unbind('<Motion>')
         hover.config(text='Maus über eine Kerze bewegen für Zeit und Kurswerte')

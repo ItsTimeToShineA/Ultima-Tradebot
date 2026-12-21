@@ -7,7 +7,7 @@ from datetime import date
 ROOT=desk.ROOT/'Kompass'
 KEYS=('StartWoche','Start2025-Q1','Start2025-Q2','StartEUR25','StartSommer','StartDezember')
 
-def build(tmp,impulse=False):
+def build(tmp,impulse=False,*,phase=False,pause=False,core=False,momentum=False,trail=False,protect=False):
     source=ticks.tester.HERE
     shutil.copyfile(source/'tester.py',tmp/'tester.py')
     for sub in ('R1','WickPattern'):
@@ -16,12 +16,44 @@ def build(tmp,impulse=False):
             if f.suffix in ('.mqh','.mq5','.set'):shutil.copyfile(f,tmp/sub/f.name)
     ea,=(tmp/'WickPattern').glob('*.mq5')
     code='const bool ImpulseOnly='+str(impulse).lower()+';\n'+ticks.tester.read(ea)
+    if trail or protect:
+        if phase or impulse or core or pause or momentum:raise ValueError('Eigenständiger Ausstiegstest')
+        marker='      desired=RoundPrice(sym,desired,-d);'
+        event='            AuditEvent(t,k,d,"STOP_TIGHTENED"'
+        metric_anchor='   Metric("depth_only"'
+        if any(code.count(k)!=1 for k in (marker,event,metric_anchor)):raise ValueError('EA geändert')
+        code=code.replace(marker,(source/('Sichern.mqh' if protect else 'Trail.mqh')).read_text('utf-8-sig')+'\n'+marker)
+        code=code.replace(event,'            if(trailApplied)AuditEvent(t,k,d,"ATR_TRAIL",IntegerToString((long)ticket),fillPrice,desired,nextTP);\n'+event)
+        ea.write_text(code.replace(metric_anchor,'   Metric("atr_trail",-1,1);\n'+metric_anchor),'utf-8-sig')
+        if protect:
+            ea.write_text(ea.read_text('utf-8-sig').replace('"atr_trail"','"protect_early"').replace('"ATR_TRAIL"','"PROTECT_EARLY"'),'utf-8-sig')
+        return runpy.run_path(str(tmp/'tester.py'))['run']
+    if momentum:
+        if phase or impulse or core or pause:raise ValueError('Eigenständiger Dynamik-Test')
+        anchor='   double frac=RiskFrac(k,d,t,riskCost);'
+        metric_anchor='   Metric("depth_only"'
+        if code.count(anchor)!=1 or code.count(metric_anchor)!=1:raise ValueError('EA geändert')
+        code=code.replace(anchor,anchor+'\n'+(source/'Momentum20.mqh').read_text('utf-8-sig'))
+        ea.write_text(code.replace(metric_anchor,'   Metric("momentum20",-1,1);\n'+metric_anchor),'utf-8-sig')
+        return runpy.run_path(str(tmp/'tester.py'))['run']
     marker='   AuditEvent(t,k,d,"ELIGIBLE"'
     if code.count(marker)!=1:raise ValueError('Unbekannte EA-Version')
-    code=code.replace(marker,(source/'Kompass.mqh').read_text('utf-8-sig')+'\n'+marker)
+    snippet='Phase.mqh' if phase else 'Kompass.mqh'
+    body=(source/snippet).read_text('utf-8-sig')
+    if pause:
+        rule='allow=reversal && location<=0.33 && turn;'
+        if not phase or body.count(rule)!=1:raise ValueError('Seitwärtsregel fehlt')
+        body=body.replace(rule,'route="PAUSE";allow=false;')
+    if core:
+        marker_info='      string note=phase+'
+        if not pause or body.count(marker_info)!=1:raise ValueError('Kern benötigt die Pausenregel')
+        body=body.replace(marker_info,'      if(k==0||k==1||k==2||k==8){route="CORE";allow=true;}\n'+marker_info)
+    code=code.replace(marker,body+'\n'+marker)
     marker='   Metric("depth_only"'
     if code.count(marker)!=1:raise ValueError('Kennzeichnung fehlt')
-    ea.write_text(code.replace(marker,'   Metric("kompass",-1,ImpulseOnly?2:1);\n'+marker),'utf-8-sig')
+    metric='phase_router' if phase else 'kompass'
+    value='3' if core else '2' if pause else 'ImpulseOnly?2:1'
+    ea.write_text(code.replace(marker,f'   Metric("{metric}",-1,{value});\n'+marker),'utf-8-sig')
     return runpy.run_path(str(tmp/'tester.py'))['run']
 
 def pair(key,leverage=100):

@@ -7,7 +7,7 @@ ORDER="""Basis Retry K9 K7 F100 Priority Aligned Broker Wick Pattern Both Sessio
 Slot Spread Entry Second Fresh Levels Trend Quotes Fusion Precision Combined Pro
 Anchor Clock Cycle Window OpenRisk Early Guard Close10 Close7 Reversal Dawn Swift
 Swing Mirror Half Turn Stretch Step Fade Wide9 Blend9 Confirm9 Long9""".split()
-EXTRA=['Schutz','Adaptiv','Selektiv','Dynamik','Aufbau','Balance','Kompass','Impuls']
+EXTRA=['Schutz','Adaptiv','Selektiv','Dynamik','Aufbau','Balance','Kompass','Impuls','Radar','RadarPause','Kern','Momentum20','Trail','Sichern','Ausbruch']
 def pct(v):
     if v is None:return '–'
     return ('+' if v>0 else '')+studio.fmt(v)+' %'
@@ -64,8 +64,9 @@ def library(app):
     win.geometry('1110x705')
     top=studio.band(win)
     tk.Label(top,image=app.avatar,bg=studio.CARD,bd=0).pack(side='left')
-    studio.text(top,'Strategien    /    1.500 €    /    Alt → Neu',studio.INK,15)
-    from . import compass_view
+    studio.text(top,'Strategien   ·   Alt → Neu',studio.INK,15)
+    from . import compass_view,phase_view
+    app.button(top,'Jahrescheck',lambda:phase_view.open_view(app),True).pack(side='right',padx=4)
     app.button(top,'Einstiege',lambda:compass_view.open_view(app),True).pack(side='right',padx=4)
     app.button(top,'Kostentest',lambda:cost_view(app)).pack(side='right',padx=4)
     app.button(top,'Wochentest  ↗',lambda:weekly(app),True).pack(side='right',padx=8)
@@ -176,7 +177,7 @@ def weekly(app):
 def cost_view(app):
     import os
     win=tk.Toplevel(app,bg=studio.BG)
-    win.geometry('1090x665')
+    win.geometry('1090x705')
     win.title('Ultima   /   Ausführungskosten')
     top=studio.band(win)
     studio.text(top,'Kostenprüfung   /   1.500 €   ·   MT5',studio.INK,14)
@@ -203,7 +204,7 @@ def export():
     import csv,runpy
     gui=runpy.run_path(str(lab.ROOT/'ultima_gui.pyw'))
     rows=list(entries(gui['BOTS'],gui['MOD'],gui['CPP']))
-    if len(rows)!=64 or any(r is None or start!=1500 for _,_,_,_,start,r,_ in rows):
+    if len(rows)!=71 or any(r is None or start!=1500 for _,_,_,_,start,r,_ in rows):
         raise ValueError('Katalog unvollständig')
     with (series.ROOT/'Katalog.csv').open('w',encoding='utf-8-sig',newline='') as f:
         writer=csv.writer(f,delimiter=';')

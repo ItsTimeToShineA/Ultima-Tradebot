@@ -2,11 +2,13 @@
 
 ## Strategien und Wochencheck
 
+Der **Jahrescheck** vergleicht Radar mit Dynamik in zwölf überlappenden Jahresfenstern bei 1:20. Direktstart über `& ".\START_ULTIMA.bat" Jahrescheck`. Die Katalogrendite von Radar bezieht sich wie bei den übrigen MT5-Profilen nur auf die Dezemberwoche. [Jahresergebnisse und Regeln](SnowLab/Marktphasen/README.md) · [Jahresläufe](SnowLab/Marktphasen/Jahre.csv) · [Signalprüfung](SnowLab/Marktphasen/Phasen.csv)
+
 Unter **Einstiege** zeigt Ultima die Entscheidungen von Kompass und Impuls neben Dynamik. Ein Doppelklick auf ein Signal mit Dynamik-Ergebnis öffnet den Vergleichstrade. Direktstart aus dem Projektordner über `& ".\START_ULTIMA.bat" Einstiege`. [Filterregeln und Testergebnisse](SnowLab/Kompass/README.md)
 
-Alle 64 Katalogeinträge starten mit **1.500 €**. Die 56 MT5-Profile zeigen den 14.–18. Dezember 2026. Die acht älteren Simulationen verwenden Dezember 2025 bis Oktober 2026 und sind getrennt zu beurteilen. Im **Sparplan** sind ab Februar 2025 monatlich 250 € voreingestellt. Der **Kostentest** zeigt die Folgen zusätzlicher Ausführungskosten. Das Risikoarchiv behält die ursprünglichen Beträge und Zeiträume.
+Alle 71 Katalogeinträge starten mit **1.500 €**. Die 63 MT5-Profile zeigen den 14.–18. Dezember 2026. Die acht älteren Simulationen verwenden Dezember 2025 bis Oktober 2026 und sind getrennt zu beurteilen. Im **Sparplan** sind ab Februar 2025 monatlich 250 € voreingestellt. Der **Kostentest** zeigt die Folgen zusätzlicher Ausführungskosten. Das Risikoarchiv behält die ursprünglichen Beträge und Zeiträume.
 
-`& ".\START_ULTIMA.bat"` öffnet 64 archivierte Strategien und Varianten in Entwicklungsreihenfolge. Mit **Neueste** gelangst du ans Ende. **Wochencheck** zeigt die Vergleichstests von Dynamik und Balance, auch direkt über `& ".\START_ULTIMA.bat" Wochencheck`.
+`& ".\START_ULTIMA.bat"` öffnet 71 archivierte Strategien und Varianten in Entwicklungsreihenfolge. Mit **Neueste** gelangst du ans Ende. **Wochencheck** zeigt die Vergleichstests von Dynamik und Balance, auch direkt über `& ".\START_ULTIMA.bat" Wochencheck`.
 
 [Strategiekatalog](SnowLab/Start1500/Katalog.csv) · [Vergleich außerhalb des Referenzzeitraums](SnowLab/Robustheit/README.md) · [Einzelne Wochen](SnowLab/Robustheit/Wochen.csv)
 

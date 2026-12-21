@@ -1,0 +1,8 @@
+﻿SNOW5 V203 / Modaf64fd13d15b
+Beobachtet von 2025-03-03 00:05 bis 2026-02-27 21:58 (Brokerzeit)
+Hebel 1:20 | Risiko 1.00 | Start 1500.00 EUR | Gewinn 1351.20 EUR | Ende 2851.20 EUR
+Rendite 90.08 % | Equity-Drawdown 16.33 % | Profitfaktor 1.460
+809 Trades | 372 Treffer nach Minute, Symbol und Modul | 372 auch mit gleicher Richtung
+Sperren 0 | Aufgeschobene Schliessungen 0
+K9-Bewertung an den Referenzeinstiegen {'ML_PASS': 7, 'ML_BELOW': 2}
+Historischer Strategietest. Die Rendite ist keine Prognose.

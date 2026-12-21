@@ -72,6 +72,20 @@ def candles(symbol):
         rows=[(int(t),float(o),float(h),float(l),float(c)) for t,o,h,l,c in csv.reader(f)]
     return [r[0] for r in rows],rows
 
+def excursions(t):
+    """Retrospective bid-bar proxy in units of original stop distance."""
+    times,bars=candles(t['symbol'])
+    first=bisect.bisect_right(times,t['t'])
+    last=bisect.bisect_left(times,(t['u']//300)*300)
+    distance=abs(t['price']-t['sl'])
+    if last<=first or not distance or not t['sl']:return None
+    d=1 if t['side']=='Long' else -1
+    gross=d*(t['close']-t['price'])/distance
+    path=[d*(px-t['price'])/distance for bar in bars[first:last] for px in bar[2:4]]
+    best=max(0.,gross,max(path))
+    worst=min(0.,gross,min(path))
+    return best,worst,gross,best-gross
+
 def window(trade,span=42):
     times,rows=candles(trade['symbol'])
     i=bisect.bisect_right(times,trade['t'])-1

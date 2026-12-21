@@ -93,7 +93,7 @@ class Robust(unittest.TestCase):
         app=gui['App']('Confirm9')
         self.addCleanup(app.destroy)
         self.assertEqual(set(catalog.ORDER),set(ticks.PROFILES))
-        self.assertEqual(len(app.catalog),64)
+        self.assertEqual(len(app.catalog),71)
         self.assertTrue(all('%' in name for name in app.pick['values']))
         self.assertEqual(app.model(),'Confirm9')
         win=catalog.library(app)
@@ -103,8 +103,8 @@ class Robust(unittest.TestCase):
         children=[c for f in win.winfo_children() for c in f.winfo_children()]
         search=next(x for x in children if isinstance(x,ttk.Entry))
         tree=next(x for x in children if isinstance(x,ttk.Treeview))
-        self.assertEqual(len(tree.get_children()),64)
-        self.assertEqual(tree.item(tree.selection()[0],'values')[1],'Impuls')
+        self.assertEqual(len(tree.get_children()),71)
+        self.assertEqual(tree.item(tree.selection()[0],'values')[1],'Ausbruch')
         search.insert(0,'Confirm9')
         self.assertEqual(len(tree.get_children()),1)
         expected=lab.read(catalog.series.path('Confirm9')/'summary.csv')[0]

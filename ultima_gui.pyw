@@ -989,10 +989,13 @@ class App(tk.Tk):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description='Ultima mit einem gespeicherten MT5-Profil öffnen')
-    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume','Schutz','Adaptiv','Selektiv','Dynamik','Quartale','Kapital','Sparplan','Strategien','Balance','Wochencheck','Einstiege'],default='Strategien')
+    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume','Schutz','Adaptiv','Selektiv','Dynamik','Quartale','Kapital','Sparplan','Strategien','Balance','Wochencheck','Einstiege','Jahrescheck'],default='Strategien')
     profile=parser.parse_args().profil
-    app=App({'Einstiege':'Confirm9','Strategien':'Confirm9','Wochencheck':'Confirm9','Balance':'Confirm9','Kapital':'Confirm9','Dynamik':'Confirm9','Quartale':'Confirm9','Adaptiv':'Confirm9','Selektiv':'Confirm9','Schutz':'Confirm9','Sparplan':'Confirm9','Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
+    app=App({'Jahrescheck':'Confirm9','Einstiege':'Confirm9','Strategien':'Confirm9','Wochencheck':'Confirm9','Balance':'Confirm9','Kapital':'Confirm9','Dynamik':'Confirm9','Quartale':'Confirm9','Adaptiv':'Confirm9','Selektiv':'Confirm9','Schutz':'Confirm9','Sparplan':'Confirm9','Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
     if profile not in ticks.PROFILES:app.after_cancel(app.lift_job)
+    if profile=='Jahrescheck':
+        from SnowLab import phase_view
+        app.after_idle(lambda:phase_view.open_view(app))
     if profile=='Einstiege':
         from SnowLab import compass_view
         app.after_idle(lambda:compass_view.open_view(app))

@@ -1,0 +1,213 @@
+﻿Zeitraum;Merkmal;Fälle;+1 ATR in 60 min;Nach 60 min zurück;Ø Richtung nach 60 min in ATR
+2025;M15 EMA 20/50;587;332;163;0,0779
+2025;M15 EMA 20/50 Kreuzung;48;27;9;0,4601
+2025;M15 EMA 9/20/50/100/200 geordnet;371;218;98;0,2158
+2025;M15 EMA100 mit Steigung;702;391;193;0,0340
+2025;M15 EMA100 ohne Steigung;72;27;37;-0,5830
+2025;M15 EMA20 mit Steigung;774;418;230;-0,0233
+2025;M15 EMA200 mit Steigung;627;351;172;0,0499
+2025;M15 EMA200 ohne Steigung;147;67;58;-0,3358
+2025;M15 EMA50 mit Steigung;762;412;224;-0,0031
+2025;M15 EMA50 ohne Steigung;12;6;6;-1,3111
+2025;M15 EMA9 mit Steigung;774;418;230;-0,0233
+2025;M15 SMA 20/50;519;298;147;0,0859
+2025;M15 SMA 20/50 Kreuzung;25;11;7;-0,3695
+2025;M15 SMA 9/20/50/100/200 geordnet;231;131;61;0,0617
+2025;M15 SMA100 mit Steigung;582;329;160;0,0287
+2025;M15 SMA100 ohne Steigung;192;89;70;-0,1810
+2025;M15 SMA20 mit Steigung;774;418;230;-0,0233
+2025;M15 SMA200 mit Steigung;536;303;141;0,1494
+2025;M15 SMA200 ohne Steigung;238;115;89;-0,4125
+2025;M15 SMA50 mit Steigung;641;360;180;0,0481
+2025;M15 SMA50 ohne Steigung;133;58;50;-0,3679
+2025;M15 SMA9 mit Steigung;774;418;230;-0,0233
+2025;M5 EMA 20/50;744;401;215;0,0100
+2025;M5 EMA 20/50 Kreuzung;19;13;4;1,0166
+2025;M5 EMA 9/20/50/100/200 geordnet;487;280;131;0,1107
+2025;M5 EMA100 mit Steigung;773;418;230;-0,0239
+2025;M5 EMA100 ohne Steigung;1;0;0;0,3808
+2025;M5 EMA20 mit Steigung;774;418;230;-0,0233
+2025;M5 EMA200 mit Steigung;738;403;211;0,0046
+2025;M5 EMA200 ohne Steigung;36;15;19;-0,5959
+2025;M5 EMA50 mit Steigung;774;418;230;-0,0233
+2025;M5 EMA9 mit Steigung;774;418;230;-0,0233
+2025;M5 SMA 20/50;694;368;199;-0,0096
+2025;M5 SMA 20/50 Kreuzung;31;19;9;0,4167
+2025;M5 SMA 9/20/50/100/200 geordnet;348;197;92;0,0669
+2025;M5 SMA100 mit Steigung;701;388;201;0,0116
+2025;M5 SMA100 ohne Steigung;73;30;29;-0,3594
+2025;M5 SMA20 mit Steigung;774;418;230;-0,0233
+2025;M5 SMA200 mit Steigung;621;353;170;0,0623
+2025;M5 SMA200 ohne Steigung;153;65;60;-0,3708
+2025;M5 SMA50 mit Steigung;774;418;230;-0,0233
+2025;M5 SMA9 mit Steigung;774;418;230;-0,0233
+2025;M60 EMA 20/50;451;265;119;0,1965
+2025;M60 EMA 20/50 Kreuzung;16;10;5;-0,5285
+2025;M60 EMA 9/20/50/100/200 geordnet;281;170;73;0,2988
+2025;M60 EMA100 mit Steigung;509;285;141;0,1277
+2025;M60 EMA100 ohne Steigung;265;133;89;-0,3134
+2025;M60 EMA20 mit Steigung;601;334;169;0,0611
+2025;M60 EMA20 ohne Steigung;173;84;61;-0,3167
+2025;M60 EMA200 mit Steigung;477;267;133;0,1146
+2025;M60 EMA200 ohne Steigung;297;151;97;-0,2449
+2025;M60 EMA50 mit Steigung;543;308;144;0,1474
+2025;M60 EMA50 ohne Steigung;231;110;86;-0,4248
+2025;M60 EMA9 mit Steigung;655;357;188;0,0147
+2025;M60 EMA9 ohne Steigung;119;61;42;-0,2327
+2025;M60 SMA 20/50;435;248;114;0,1149
+2025;M60 SMA 20/50 Kreuzung;12;9;2;0,4620
+2025;M60 SMA 9/20/50/100/200 geordnet;155;90;43;0,0834
+2025;M60 SMA100 mit Steigung;450;256;123;0,1524
+2025;M60 SMA100 ohne Steigung;324;162;107;-0,2674
+2025;M60 SMA20 mit Steigung;532;299;144;0,0735
+2025;M60 SMA20 ohne Steigung;242;119;86;-0,2362
+2025;M60 SMA200 mit Steigung;442;248;121;0,0574
+2025;M60 SMA200 ohne Steigung;332;170;109;-0,1308
+2025;M60 SMA50 mit Steigung;487;274;133;0,1539
+2025;M60 SMA50 ohne Steigung;287;144;97;-0,3242
+2025;M60 SMA9 mit Steigung;573;323;163;0,0618
+2025;M60 SMA9 ohne Steigung;201;95;67;-0,2659
+2025;Nur Docht;2769;1247;1761;-0,0012
+2025;Schluss außerhalb;2609;1234;958;0,0123
+2025;Starker Schluss;774;418;230;-0,0233
+2026 bis November;M15 EMA 20/50;518;294;161;0,0385
+2026 bis November;M15 EMA 20/50 Kreuzung;40;26;12;0,0608
+2026 bis November;M15 EMA 9/20/50/100/200 geordnet;319;193;90;0,1652
+2026 bis November;M15 EMA100 mit Steigung;643;356;205;0,0497
+2026 bis November;M15 EMA100 ohne Steigung;66;29;28;-0,2713
+2026 bis November;M15 EMA20 mit Steigung;709;385;233;0,0198
+2026 bis November;M15 EMA200 mit Steigung;573;322;178;0,0662
+2026 bis November;M15 EMA200 ohne Steigung;136;63;55;-0,1754
+2026 bis November;M15 EMA50 mit Steigung;697;376;229;0,0130
+2026 bis November;M15 EMA50 ohne Steigung;12;9;4;0,4178
+2026 bis November;M15 EMA9 mit Steigung;709;385;233;0,0198
+2026 bis November;M15 SMA 20/50;460;257;144;0,0271
+2026 bis November;M15 SMA 20/50 Kreuzung;22;16;4;0,1799
+2026 bis November;M15 SMA 9/20/50/100/200 geordnet;221;135;64;0,2129
+2026 bis November;M15 SMA100 mit Steigung;536;307;170;0,0431
+2026 bis November;M15 SMA100 ohne Steigung;173;78;63;-0,0522
+2026 bis November;M15 SMA20 mit Steigung;709;385;233;0,0198
+2026 bis November;M15 SMA200 mit Steigung;460;262;138;0,1189
+2026 bis November;M15 SMA200 ohne Steigung;249;123;95;-0,1633
+2026 bis November;M15 SMA50 mit Steigung;585;327;187;0,0566
+2026 bis November;M15 SMA50 ohne Steigung;124;58;46;-0,1538
+2026 bis November;M15 SMA9 mit Steigung;709;385;233;0,0198
+2026 bis November;M5 EMA 20/50;691;374;224;0,0090
+2026 bis November;M5 EMA 20/50 Kreuzung;29;16;13;-0,0525
+2026 bis November;M5 EMA 9/20/50/100/200 geordnet;446;256;134;0,0590
+2026 bis November;M5 EMA100 mit Steigung;709;385;233;0,0198
+2026 bis November;M5 EMA20 mit Steigung;709;385;233;0,0198
+2026 bis November;M5 EMA200 mit Steigung;679;369;222;0,0174
+2026 bis November;M5 EMA200 ohne Steigung;30;16;11;0,0752
+2026 bis November;M5 EMA50 mit Steigung;709;385;233;0,0198
+2026 bis November;M5 EMA9 mit Steigung;709;385;233;0,0198
+2026 bis November;M5 SMA 20/50;641;345;204;0,0559
+2026 bis November;M5 SMA 20/50 Kreuzung;29;19;9;0,3872
+2026 bis November;M5 SMA 9/20/50/100/200 geordnet;327;185;99;0,1109
+2026 bis November;M5 SMA100 mit Steigung;636;358;202;0,0291
+2026 bis November;M5 SMA100 ohne Steigung;73;27;31;-0,0609
+2026 bis November;M5 SMA20 mit Steigung;709;385;233;0,0198
+2026 bis November;M5 SMA200 mit Steigung;560;315;177;0,0437
+2026 bis November;M5 SMA200 ohne Steigung;149;70;56;-0,0697
+2026 bis November;M5 SMA50 mit Steigung;709;385;233;0,0198
+2026 bis November;M5 SMA9 mit Steigung;709;385;233;0,0198
+2026 bis November;M60 EMA 20/50;392;223;121;0,1182
+2026 bis November;M60 EMA 20/50 Kreuzung;13;6;4;-0,0840
+2026 bis November;M60 EMA 9/20/50/100/200 geordnet;233;143;70;0,2443
+2026 bis November;M60 EMA100 mit Steigung;460;257;140;0,1011
+2026 bis November;M60 EMA100 ohne Steigung;249;128;93;-0,1304
+2026 bis November;M60 EMA20 mit Steigung;556;316;175;0,0492
+2026 bis November;M60 EMA20 ohne Steigung;153;69;58;-0,0869
+2026 bis November;M60 EMA200 mit Steigung;433;239;134;0,1314
+2026 bis November;M60 EMA200 ohne Steigung;276;146;99;-0,1552
+2026 bis November;M60 EMA50 mit Steigung;505;284;157;0,0643
+2026 bis November;M60 EMA50 ohne Steigung;204;101;76;-0,0904
+2026 bis November;M60 EMA9 mit Steigung;594;326;194;0,0022
+2026 bis November;M60 EMA9 ohne Steigung;115;59;39;0,1111
+2026 bis November;M60 SMA 20/50;389;232;124;0,1508
+2026 bis November;M60 SMA 20/50 Kreuzung;10;8;4;0,0224
+2026 bis November;M60 SMA 9/20/50/100/200 geordnet;139;85;40;0,2690
+2026 bis November;M60 SMA100 mit Steigung;433;249;127;0,2319
+2026 bis November;M60 SMA100 ohne Steigung;276;136;106;-0,3129
+2026 bis November;M60 SMA20 mit Steigung;487;272;162;-0,0380
+2026 bis November;M60 SMA20 ohne Steigung;222;113;71;0,1466
+2026 bis November;M60 SMA200 mit Steigung;386;210;124;0,0694
+2026 bis November;M60 SMA200 ohne Steigung;323;175;109;-0,0394
+2026 bis November;M60 SMA50 mit Steigung;416;235;125;0,0999
+2026 bis November;M60 SMA50 ohne Steigung;293;150;108;-0,0939
+2026 bis November;M60 SMA9 mit Steigung;532;297;167;0,0025
+2026 bis November;M60 SMA9 ohne Steigung;177;88;66;0,0718
+2026 bis November;Nur Docht;2460;1068;1577;0,0046
+2026 bis November;Schluss außerhalb;2285;1093;864;0,0004
+2026 bis November;Starker Schluss;709;385;233;0,0198
+Gesamt;M15 EMA 20/50;1105;626;324;0,0595
+Gesamt;M15 EMA 20/50 Kreuzung;88;53;21;0,2786
+Gesamt;M15 EMA 9/20/50/100/200 geordnet;690;411;188;0,1924
+Gesamt;M15 EMA100 mit Steigung;1345;747;398;0,0415
+Gesamt;M15 EMA100 ohne Steigung;138;56;65;-0,4339
+Gesamt;M15 EMA20 mit Steigung;1483;803;463;-0,0027
+Gesamt;M15 EMA200 mit Steigung;1200;673;350;0,0577
+Gesamt;M15 EMA200 ohne Steigung;283;130;113;-0,2588
+Gesamt;M15 EMA50 mit Steigung;1459;788;453;0,0046
+Gesamt;M15 EMA50 ohne Steigung;24;15;10;-0,4467
+Gesamt;M15 EMA9 mit Steigung;1483;803;463;-0,0027
+Gesamt;M15 SMA 20/50;979;555;291;0,0583
+Gesamt;M15 SMA 20/50 Kreuzung;47;27;11;-0,1123
+Gesamt;M15 SMA 9/20/50/100/200 geordnet;452;266;125;0,1357
+Gesamt;M15 SMA100 mit Steigung;1118;636;330;0,0356
+Gesamt;M15 SMA100 ohne Steigung;365;167;133;-0,1200
+Gesamt;M15 SMA20 mit Steigung;1483;803;463;-0,0027
+Gesamt;M15 SMA200 mit Steigung;996;565;279;0,1354
+Gesamt;M15 SMA200 ohne Steigung;487;238;184;-0,2851
+Gesamt;M15 SMA50 mit Steigung;1226;687;367;0,0522
+Gesamt;M15 SMA50 ohne Steigung;257;116;96;-0,2646
+Gesamt;M15 SMA9 mit Steigung;1483;803;463;-0,0027
+Gesamt;M5 EMA 20/50;1435;775;439;0,0095
+Gesamt;M5 EMA 20/50 Kreuzung;48;29;17;0,3707
+Gesamt;M5 EMA 9/20/50/100/200 geordnet;933;536;265;0,0860
+Gesamt;M5 EMA100 mit Steigung;1482;803;463;-0,0030
+Gesamt;M5 EMA100 ohne Steigung;1;0;0;0,3808
+Gesamt;M5 EMA20 mit Steigung;1483;803;463;-0,0027
+Gesamt;M5 EMA200 mit Steigung;1417;772;433;0,0107
+Gesamt;M5 EMA200 ohne Steigung;66;31;30;-0,2908
+Gesamt;M5 EMA50 mit Steigung;1483;803;463;-0,0027
+Gesamt;M5 EMA9 mit Steigung;1483;803;463;-0,0027
+Gesamt;M5 SMA 20/50;1335;713;403;0,0219
+Gesamt;M5 SMA 20/50 Kreuzung;60;38;18;0,4025
+Gesamt;M5 SMA 9/20/50/100/200 geordnet;675;382;191;0,0882
+Gesamt;M5 SMA100 mit Steigung;1337;746;403;0,0199
+Gesamt;M5 SMA100 ohne Steigung;146;57;60;-0,2102
+Gesamt;M5 SMA20 mit Steigung;1483;803;463;-0,0027
+Gesamt;M5 SMA200 mit Steigung;1181;668;347;0,0534
+Gesamt;M5 SMA200 ohne Steigung;302;135;116;-0,2223
+Gesamt;M5 SMA50 mit Steigung;1483;803;463;-0,0027
+Gesamt;M5 SMA9 mit Steigung;1483;803;463;-0,0027
+Gesamt;M60 EMA 20/50;843;488;240;0,1601
+Gesamt;M60 EMA 20/50 Kreuzung;29;16;9;-0,3292
+Gesamt;M60 EMA 9/20/50/100/200 geordnet;514;313;143;0,2741
+Gesamt;M60 EMA100 mit Steigung;969;542;281;0,1151
+Gesamt;M60 EMA100 ohne Steigung;514;261;182;-0,2248
+Gesamt;M60 EMA20 mit Steigung;1157;650;344;0,0554
+Gesamt;M60 EMA20 ohne Steigung;326;153;119;-0,2089
+Gesamt;M60 EMA200 mit Steigung;910;506;267;0,1226
+Gesamt;M60 EMA200 ohne Steigung;573;297;196;-0,2017
+Gesamt;M60 EMA50 mit Steigung;1048;592;301;0,1074
+Gesamt;M60 EMA50 ohne Steigung;435;211;162;-0,2680
+Gesamt;M60 EMA9 mit Steigung;1249;683;382;0,0087
+Gesamt;M60 EMA9 ohne Steigung;234;120;81;-0,0638
+Gesamt;M60 SMA 20/50;824;480;238;0,1319
+Gesamt;M60 SMA 20/50 Kreuzung;22;17;6;0,2622
+Gesamt;M60 SMA 9/20/50/100/200 geordnet;294;175;83;0,1711
+Gesamt;M60 SMA100 mit Steigung;883;505;250;0,1914
+Gesamt;M60 SMA100 ohne Steigung;600;298;213;-0,2883
+Gesamt;M60 SMA20 mit Steigung;1019;571;306;0,0202
+Gesamt;M60 SMA20 ohne Steigung;464;232;157;-0,0531
+Gesamt;M60 SMA200 mit Steigung;828;458;245;0,0630
+Gesamt;M60 SMA200 ohne Steigung;655;345;218;-0,0857
+Gesamt;M60 SMA50 mit Steigung;903;509;258;0,1290
+Gesamt;M60 SMA50 ohne Steigung;580;294;205;-0,2078
+Gesamt;M60 SMA9 mit Steigung;1105;620;330;0,0332
+Gesamt;M60 SMA9 ohne Steigung;378;183;133;-0,1078
+Gesamt;Nur Docht;5229;2315;3338;0,0015
+Gesamt;Schluss außerhalb;4894;2327;1822;0,0068
+Gesamt;Starker Schluss;1483;803;463;-0,0027

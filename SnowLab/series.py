@@ -7,6 +7,9 @@ ROOT=desk.ROOT/'Start1500'
 WEEK=robust.WINDOWS['Woche']
 
 def path(key):
+    if key in ('Radar','RadarPause','Kern','Momentum20','Trail','Sichern','Ausbruch'):
+        from . import phase
+        return phase.folder('Woche',key)
     if key in ('Kompass','Impuls'):
         from . import compass
         return compass.target('StartWoche',100,1 if key=='Kompass' else 2)
