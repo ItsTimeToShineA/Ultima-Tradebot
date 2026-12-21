@@ -1,0 +1,222 @@
+"""Generate and run separate V205 Strategy Tester candidates, never live."""
+from datetime import date
+import hashlib
+import html
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import tempfile
+
+ROOT=Path(__file__).resolve().parents[2]
+SOURCE=ROOT/"SnowLab"/"V203"
+HERE=Path(__file__).resolve().parent
+PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3}
+WINDOWS={"01":("2025-01-01","2025-12-31"),"12":("2025-12-01","2026-11-30")}
+DEFAULT=("Dynamik","Beobachten","Pause","Richtung")
+EA="SNOW5_V203_WickPattern.mq5"
+HEADER="SNOW5_Validation.mqh"
+
+def replace_once(code,old,new):
+    if code.count(old)!=1:
+        raise ValueError("EA-Vorlage geändert: "+old)
+    return code.replace(old,new,1)
+
+def patch(ea,validation,mode):
+    if mode not in (1,2,3):
+        raise ValueError("Invalid experiment")
+    if 'if(!tester)return INIT_FAILED;' not in ea:
+        raise ValueError("Tester-only guard missing")
+    # Define mode before the original validation header is included.
+    marker='#include "SNOW5_Validation.mqh"'
+    ea=replace_once(ea,marker,f'const int V205_MODE={mode};\n'+marker)
+    # First shadow pair remains the original signal even when the real order is
+    # filtered. The reverse order re-enters all existing checks (including
+    # directional cost, risk, stop, exposure and margin checks).
+    anchor='void Enter(SnowSignal &s,datetime t)'
+    ea=replace_once(ea,anchor,'void Enter(SnowSignal &s,datetime t,bool v205Flipped=false)')
+    ea=replace_once(ea,'   StartPair(t,k,d,distance,rr,holdMins[k],q);','''   if(!v205Flipped)
+   {
+      StartPair(t,k,d,distance,rr,holdMins[k],q);
+      if(k!=12)
+      {
+         int action=V205Route(t,k,d,secondLimit>0);
+         if(action==2){Skip(t,k,d,"V205_PAUSE");return;}
+         if(action==1)
+         {
+            SnowSignal flip;flip=s;
+            flip.d=-d;
+            flip.dist=distance;
+            flip.rr=rr;
+            flip.stop=(flip.d>0?q.ask:q.bid)-flip.d*distance;
+            Enter(flip,t,true);
+            return;
+         }
+      }
+   }''')
+    # Preserve the pair's original distance and target multiple for the flip.
+    # The EA still recalculates broker-rounded stops from the actual quote.
+    ea=replace_once(ea,'if(secondLimit<=0&&(k==7||k==8||k==9))',
+                    'if(!v205Flipped&&secondLimit<=0&&(k==7||k==8||k==9))')
+    ea=replace_once(ea,'   AuditEvent(t,k,d,"SIGNAL","native",0,s.stop,0,0,0,0);',
+                    '   AuditEvent(t,k,d,"SIGNAL",v205Flipped?"V205_reverse":"native",0,s.stop,0,0,0,0);')
+    ea=replace_once(ea,'   if(!tester)return INIT_FAILED;',
+                    '   if(!tester)return INIT_FAILED;\n   if(!CompareCoinFlip)return INIT_PARAMETERS_INCORRECT;')
+    marker='      Metric("depth_only"'
+    ea=replace_once(ea,marker,'''      Metric("v205_mode",-1,V205_MODE);
+      Metric("v205_learned",-1,v205Learned);Metric("v205_committed",-1,v205Committed);
+      Metric("v205_original",-1,v205Original);Metric("v205_pause",-1,v205Pause);
+      Metric("v205_flip",-1,v205Flip);Metric("v205_retry",-1,v205Retry);
+      Metric("v205_errors",-1,v205Errors);
+'''+marker)
+    hook='void WritePair(int i,bool censored)'
+    validation=replace_once(validation,hook,(HERE/"PairLearning.mqh").read_text(encoding="utf-8")+'\n'+hook)
+    validation=replace_once(validation,'   if(valid)pairsFinished[k]++;else pairsCensored[k]++;',
+                            '''   if(valid)
+   {
+      pairsFinished[k]++;
+      V205Stage(pairTrials[i].signal,k,pairTrials[i].d,pairTrials[i].a,pairTrials[i].b);
+   }
+   else pairsCensored[k]++;''')
+    return ea,validation
+
+def build(dest,profile,source=SOURCE):
+    mode=PROFILES[profile]
+    dest=Path(dest)
+    dest.mkdir(parents=True,exist_ok=False)
+    for sub in ("R1","WickPattern"):
+        (dest/sub).mkdir()
+        for f in (source/sub).iterdir():
+            if f.is_file() and f.suffix in (".mq5",".mqh",".set"):
+                shutil.copyfile(f,dest/sub/f.name)
+    shutil.copyfile(source/"tester.py",dest/"tester.py")
+    if mode:
+        ep,hp=dest/"WickPattern"/EA,dest/"R1"/HEADER
+        ea,header=patch(ep.read_text(encoding="utf-8-sig"),hp.read_text(encoding="utf-8-sig"),mode)
+        ep.write_text(ea,encoding="utf-8-sig")
+        hp.write_text(header,encoding="utf-8-sig")
+    return dest
+
+def fingerprint(src,profile,window,cfg):
+    h=hashlib.sha256()
+    h.update(json.dumps([profile,window,WINDOWS[window],1500,cfg],sort_keys=True).encode())
+    for p in sorted([src/"tester.py",*list((src/"R1").glob("*")),*list((src/"WickPattern").glob("*"))]):
+        if p.is_file():
+            h.update(p.relative_to(src).as_posix().encode())
+            h.update(p.read_bytes())
+    # Changed runner/verification/report logic invalidates any cached manifest.
+    h.update(Path(__file__).read_bytes())
+    h.update((HERE/"verify_mt5.py").read_bytes())
+    for name in ("analyse.py",):
+        h.update((SOURCE/name).read_bytes())
+    for name in ("desk.py","robust.py","ticks.py","lab.py"):
+        h.update((SOURCE.parent/name).read_bytes())
+    return h.hexdigest()
+
+def verified_run(profile,window,output):
+    from SnowLab import lab, ticks, desk, robust
+    from .verify_mt5 import verify_archive
+    start,end=WINDOWS[window]
+    cfg=dict(robust.settings("Dynamik"),leverage=20)
+    # Reuse only results for the same source, config and verified audit.
+    with tempfile.TemporaryDirectory() as work:
+        source=build(Path(work)/"source",profile)
+        digest=fingerprint(source,profile,window,cfg)
+        dst=output/window/profile/digest[:16]
+        manifest=dst/"verified.json"
+        if manifest.exists():
+            saved=json.loads(manifest.read_text(encoding="utf-8"))
+            if saved["fingerprint"]!=digest:
+                raise ValueError("Abweichender Quellstand")
+            learning=verify_archive(dst,PROFILES[profile])
+            stats,trades,months,paid,cash=desk.load(dst)
+            if (paid!=1500 or stats["leverage"]!=20 or stats["quote_gaps"] or
+                stats["postfill_unknown_or_breach"] or stats["monthly_payments"] or
+                len(trades)!=saved["trades"] or abs(float(cash-paid)-saved["net_eur"])>.01 or
+                abs(stats["equity_dd_pct"]-saved["equity_dd_pct"])>1e-8 or learning!=saved["learning"]):
+                raise ValueError("Gespeicherte Auswertung stimmt nicht mit dem Audit überein")
+            return saved
+        dst.parent.mkdir(parents=True,exist_ok=True)
+        if dst.exists():
+            raise ValueError("Unvollständiges Archiv: "+str(dst))
+        # Never overwrite failed tests. They remain in the temporary result folder.
+        p=Path(tempfile.mkdtemp(prefix=profile+"-",dir=dst.parent))
+        tester=runpy.run_path(str(source/"tester.py"))["run"]
+        print("START",window,profile,p,flush=True)
+        tester("WickPattern",1500,p,date.fromisoformat(start),date.fromisoformat(end),**cfg)
+        s=ticks.analyse.analyse(p,dict(start=start,end=end,capital="1500"),**cfg)
+        if s["quote_gaps"] or s["postfill_unknown_or_breach"] or s["monthly_payments"]:
+            raise ValueError("Daten-, Risiko- oder Einzahlungsprüfung fehlgeschlagen: "+str(p))
+        stats,trades,months,paid,cash=desk.load(p)
+        if paid!=1500 or not trades:
+            raise ValueError("Kein auswertbarer Portfoliotest")
+        learning=verify_archive(p,PROFILES[profile])
+        result=dict(profile=profile,window=window,fingerprint=digest,start=start,end=end,
+                    capital=1500,leverage=20,net_eur=round(float(cash-paid),2),
+                    return_pct=float(lab.return_pct(cash-paid,paid)),equity_dd_pct=s["equity_dd_pct"],
+                    trades=len(trades),win_rate=100*sum(t["net"]>0 for t in trades)/len(trades),
+                    profit_factor=s["profit_factor"],learning=learning,
+                    monthly={m:float(v[2]) for m,v in months.items()},archive=str(dst))
+        (p/"verified.json").write_text(json.dumps(result,indent=2,allow_nan=False),encoding="utf-8")
+        p.rename(dst)
+        print("VERIFIED",window,profile,result["return_pct"],result["equity_dd_pct"],flush=True)
+        return result
+
+def write_report(output,results):
+    output.mkdir(parents=True,exist_ok=True)
+    (output/"comparison.json").write_text(json.dumps(results,indent=2,allow_nan=False),encoding="utf-8")
+    headers=["Fenster","Profil","Netto EUR","Rendite %","Equity-DD %","Trades","Treffer %","PF","Lernpaare","Pausen","Umkehrungen"]
+    lines=['<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima V205 · MT5</title>',
+           '<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1180px;padding:0 20px}h1{color:#48dfba}table{border-collapse:collapse;width:100%;background:#101f31}th,td{text-align:right;padding:10px;border-bottom:1px solid #223750}th{color:#a2b3c9}</style>',
+           '<h1>V205 · Portfoliovergleich im MT5-Tester</h1>',
+           '<p>Geprüfte historische Testergebnisse mit 1.500 EUR und 1:20. Die Fenster überlappen im Dezember 2025. Keine Live-Freigabe. Umkehrungen sind Entscheidungen und keine Anzahl ausgeführter Gegentrades.</p>',
+           '<table><tr>'+''.join('<th>'+html.escape(x)+'</th>' for x in headers)+'</tr>']
+    for r in results:
+        l=r["learning"]
+        cells=[r["window"],r["profile"],r["net_eur"],r["return_pct"],round(r["equity_dd_pct"],2),r["trades"],round(r["win_rate"],2),round(r["profit_factor"],3),l.get("learned",0),l.get("pause",0),l.get("flip",0)]
+        lines.append('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in cells)+'</tr>')
+    lines.append("</table>")
+    by_profile={r["profile"]:r for r in results}
+    if {"Dynamik","Beobachten"}<=set(by_profile):
+        a,b=by_profile["Dynamik"],by_profile["Beobachten"]
+        equal=all(abs(a[k]-b[k])<=1e-8 for k in ("net_eur","equity_dd_pct","trades","profit_factor"))
+        lines.append("<p>Kontrolllauf: "+("Dynamik reproduziert." if equal else "WARNUNG: Beobachten weicht von Dynamik ab. Ursachen prüfen, bevor die Variante beurteilt wird.")+"</p>")
+    else:
+        lines.append("<p>Kontrolllauf noch nicht vollständig.</p>")
+    lines.append("</html>")
+    (output/"comparison.html").write_text("\n".join(lines),encoding="utf-8")
+
+def main():
+    import argparse
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--window",choices=WINDOWS,default="01")
+    p.add_argument("--profiles",nargs="+",choices=PROFILES,default=list(DEFAULT))
+    p.add_argument("--output",type=Path,default=ROOT/"Backtests"/"V205"/"MT5")
+    p.add_argument("--prepare",action="store_true",help="Generate isolated source copies only")
+    a=p.parse_args()
+    if len(set(a.profiles))!=len(a.profiles):
+        p.error("Profile dürfen nicht doppelt angegeben werden.")
+    if a.prepare:
+        a.output.mkdir(parents=True,exist_ok=True)
+        for profile in a.profiles:
+            path=build(a.output/("Source-"+profile),profile)
+            print(path,flush=True)
+        return
+    if os.name!="nt":
+        p.error("MT5/MetaEditor für Windows erforderlich. --prepare ist auch ohne MT5 möglich.")
+    results=[]
+    report_folder=a.output/a.window
+    for profile in a.profiles:
+        results.append(verified_run(profile,a.window,a.output))
+        write_report(report_folder,results)
+        if {"Dynamik","Beobachten"}<={r["profile"] for r in results}:
+            x,y=[next(r for r in results if r["profile"]==name) for name in ("Dynamik","Beobachten")]
+            if any(abs(x[k]-y[k])>1e-8 for k in ("net_eur","equity_dd_pct","trades","profit_factor")):
+                print("WARNUNG: Beobachten weicht von Dynamik ab; Vergleiche müssen geprüft werden.",flush=True)
+                # Continue the separately authorized tests. The control failure
+                # is displayed in the report and limits interpretation.
+
+
+if __name__=="__main__":
+    main()

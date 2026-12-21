@@ -940,6 +940,9 @@ class App(tk.Tk):
         self.run(force)
 
     def run(self,force=False):
+        if getattr(self,"v205_portfolio",False) and getattr(self,"v205_proc",None) is not None and self.v205_proc.poll() is None:
+            self.status.config(text='V205-MT5-Portfoliotest läuft bereits.',fg=GOLD)
+            return
         if self.proc:return
         try:
             q=self.query()

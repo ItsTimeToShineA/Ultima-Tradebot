@@ -30,3 +30,47 @@ Die Fehleranalyse zeigt Beobachtungen über verlorene Trades nach günstiger Bew
 ## Nächste empirische Prüfung
 
 Die ursprüngliche Richtung und den lernenden Paarfilter mit identischen Kosten und Portfoliogrenzen als getrennte MT5-Tester-Profile prüfen. Vorher die Ausführungssignale inklusive Ablehnungen sowie die Marktposition auf abgeschlossenen M15/H1/H4-Kerzen protokollieren. Erst dann darf ein Vergleich von Rendite, Equity-Drawdown und Tradeanzahl als Ergebnis einer neuen Handelsstrategie betrachtet werden. Die lokale Oberfläche wurde im Code ergänzt; der Windows-Start und neue Ticktests sind in der Linux-Umgebung nicht ausführbar.
+
+## V205 im MT5-Strategietester
+
+Das neue Tester-Lernmodul nutzt die vorhandene tickbasierte Paar-Simulation direkt im Expert Advisor. Jeder zulässige ursprüngliche Goldkandidat startet weiterhin die simulierten Original- und Gegenrichtungspfade. Sobald beide Pfade beendet sind, wird ihr R-Ergebnis gespeichert. Erst ab der nächsten beobachteten Sekunde darf es einen späteren Einstieg beeinflussen. Der Lernstand startet für jeden MT5-Lauf leer. Nächste Entscheidungen werden nach Modul und ursprünglicher Richtung aus den Mittelwerten der letzten vollständig bekannten Paarergebnisse abgeleitet (alle bisherigen Beobachtungen, mindestens 30). Gleichstände bevorzugen die Originalrichtung.
+
+Vier Profile bleiben separat:
+
+| Profil | Verhalten |
+|---|---|
+| Dynamik | Unveränderter ursprünglicher EA |
+| Beobachten | Lernt und protokolliert Entscheidungen; führt stets die ursprüngliche Regel aus |
+| Pause | Pausiert auch dort, wo die Gegenrichtung historisch besser war |
+| Richtung | Prüft Originalrichtung, Gegenrichtung oder Pause; ein Richtungswechsel wird erneut durch alle ursprünglichen Orderprüfungen geführt |
+
+Der Richtungswechsel verwendet den Abstand und das Zielverhältnis des ursprünglichen Paares als Ausgangspunkt. Die Broker-Rundung, Spread- und Kostenprüfungen, die Richtungsregeln, Konflikte, Positionsgrößen und Margin-Limits können die neue Order ablehnen oder verändern. Es gibt keine automatische zweite Richtungsumkehr. Bei begrenzten Wiedereinstiegen nach einem Verluststopp bleibt die ursprüngliche Richtung bestehen. US100/K12 bleibt unverändert. Damit kann eine lernende Richtungsentscheidung nicht unmittelbar mit der theoretischen Paar-Rendite gleichgesetzt werden.
+
+**Bedienung:** In Ultima im V205 Lernlabor das Fenster wählen und **4 MT5-Profile testen** klicken. Alternativ im Projektordner unter Windows bei geschlossenem MT5:
+
+```powershell
+py -3.13 -m SnowLab.V205.mt5 --window 01
+py -3.13 -m SnowLab.V205.mt5 --window 12
+```
+
+Fenster 01 ist Januar–Dezember 2025, Fenster 12 Dezember 2025–November 2026. Sie überlappen um einen Monat. Jedes Profil startet mit 1.500 EUR, 1:20, ohne Einzahlungen und mit echten Ticks im bisherigen OANDA-MT5-Setup. Beobachten dient als Kontrolle, um festzustellen, ob das reine Protokollieren Dynamik verändert. Die Testergebnisse werden mit Quellenfingerabdruck archiviert. Bei unveränderten Quellen werden bereits verifizierte Ergebnisse wiederverwendet. Auswertbare neue Tests erscheinen unter `Backtests/V205/MT5/<Fenster>`. Ein Misslingen der Kontrolle wird im Bericht ausgewiesen. Einzelne fertiggestellte Tests bleiben gespeichert.
+
+Die Python-Auditprüfung rekonstruiert aus den Zeitstempeln der Lernereignisse jede Entscheidung und gleicht alle gültigen Lernpaare mit dem Paarjournal ab. Kein Ergebnis aus derselben Sekunde darf in den Lernstand gelangen. Der EA wird in einer temporären Kopie verändert; die ursprünglichen V203-Dateien und die eingefrorene 2027-Prüfung bleiben unverändert. Der vorhandene EA verweigert Betrieb außerhalb des Strategietesters, einschließlich Chart- und Echtgeldbetrieb.
+
+### Vorprüfung mit archivierten Paaren
+
+[Ergebnisse der Paar-Vorprüfung](pair_benchmark.json) · `python -m SnowLab.V205.pair_benchmark`
+
+Bei neu gestartetem Lernstand und vollständigen Paaren (ohne zensierte Pfade) ergibt sich:
+
+| Profil | Jan.–Dez. 2025 (1.380 Paare) | Dez. 2025–Nov. 2026 (2.211 Paare) |
+|---|---:|---:|
+| Original | −56,2936 R | +159,2421 R |
+| Pause | +31,7566 R | +185,7751 R |
+| Richtung | +7,3405 R | +183,1998 R |
+
+Die Pause war in beiden Fenstern stärker als der kombinierte Richtungswechsel. Dies ist eine neue, separate Vorprüfung und keine neue MT5-Ausführung. Die Paar-R-Ergebnisse benutzen die bereits im EA berechneten simulierten Pfade mit Kostenmodell. Der spezielle Schutz für Wiedereinstiege lässt sich aus dem Paarjournal allein nicht rekonstruieren. Eine neue Simulation mit Broker-Lots, belegten Slots, Risikobudget und Positionsmanagement steht aus.
+
+Bislang wurden die vier Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
+
+`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die vier isolierten Quellkopien ohne MT5.

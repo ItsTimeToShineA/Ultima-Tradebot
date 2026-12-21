@@ -2,6 +2,7 @@
 import subprocess
 import sys
 import tkinter as tk
+from tkinter import ttk
 from tkinter import messagebox
 import webbrowser
 from pathlib import Path
@@ -12,7 +13,7 @@ def open_view(app):
     snapshot=root/"SnowLab"/"V205"/"report.html"
     win=tk.Toplevel(app,bg="#09121f")
     win.title("ULTIMA · V205 Lernlabor")
-    win.geometry("650x260")
+    win.geometry("760x360")
     head=tk.Frame(win,bg="#09121f")
     head.pack(fill="x",padx=20,pady=16)
     app.label(head,"V205 · Selbstlernende Forschung","#48dfba",17,True).pack(anchor="w")
@@ -27,32 +28,65 @@ def open_view(app):
             messagebox.showerror("V205","Kein Bericht vorhanden.",parent=win)
             return
         webbrowser.open(p.resolve().as_uri())
-    def start():
+    selection=tk.StringVar(value="2025 (Jan–Dez)")
+    mt5_report=lambda:output/"MT5"/("01" if selection.get().startswith("2025 (") else "12")/"comparison.html"
+    def portfolio_report():
+        path=mt5_report()
+        if path.exists():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Für dieses Fenster liegt noch kein MT5-Bericht vor.")
+    def start(portfolio=False):
         if getattr(app,"v205_proc",None) is not None and app.v205_proc.poll() is None:
             status.config(text="Eine Auswertung läuft bereits.")
             return
+        if portfolio and getattr(app,"proc",None):
+            status.config(text="Ein anderer Ultima-Test läuft bereits.")
+            return
+        if portfolio and sys.platform!="win32":
+            status.config(text="Für MT5-Tests wird Windows benötigt.")
+            return
+        window="01" if selection.get().startswith("2025 (") else "12"
+        args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
+        logname="mt5-run.log" if portfolio else "run.log"
         try:
             output.mkdir(parents=True,exist_ok=True)
-            with (output/"run.log").open("w",encoding="utf-8") as log:
-                # The desktop app can use pythonw, which still supports redirected logs.
-                app.v205_proc=subprocess.Popen([sys.executable,"-m","SnowLab.V205.research"],
-                    cwd=root,stdout=log,stderr=log,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            with (output/logname).open("w",encoding="utf-8") as log:
+                app.v205_proc=subprocess.Popen(args,cwd=root,stdout=log,stderr=log,
+                    creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         except OSError as exc:
             status.config(text=str(exc))
             return
-        button.config(state="disabled")
-        status.config(text="Lernen und historische Auswertung laufen …")
-        win.after(300,poll)
-    def poll():
+        app.v205_portfolio=portfolio
+        for b in (button,mt5button):
+            b.config(state="disabled")
+        picker.config(state="disabled")
+        status.config(text="MT5-Portfoliotests laufen nacheinander …" if portfolio else "Lernen und historische Auswertung laufen …")
+        win.after(300,lambda:poll(portfolio,logname))
+    def poll(portfolio,logname):
         rc=app.v205_proc.poll()
         if rc is None:
-            win.after(300,poll)
+            win.after(600,lambda:poll(portfolio,logname))
             return
-        button.config(state="normal")
-        status.config(text="Auswertung abgeschlossen." if rc==0 else "Auswertung fehlgeschlagen. Details in Backtests/V205/run.log.")
+        app.v205_portfolio=False
+        for b in (button,mt5button):
+            b.config(state="normal")
+        picker.config(state="readonly")
+        status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
         if rc==0:
-            show()
-    app.button(head,"Bericht öffnen",show).pack(side="left",padx=(0,8))
-    button=app.button(head,"Neu lernen und auswerten",start,True)
+            portfolio_report() if portfolio else show()
+    row=tk.Frame(win,bg="#09121f")
+    row.pack(fill="x",padx=20,pady=(0,12))
+    app.button(row,"Signalbericht öffnen",show).pack(side="left",padx=(0,8))
+    button=app.button(row,"Neu lernen und auswerten",start,True)
     button.pack(side="left")
+    mt5row=tk.Frame(win,bg="#09121f")
+    mt5row.pack(fill="x",padx=20,pady=(4,6))
+    picker=ttk.Combobox(mt5row,textvariable=selection,state="readonly",
+                        values=("2025 (Jan–Dez)","2025/26 (Dez–Nov)"),width=22)
+    picker.pack(side="left",padx=(0,8))
+    mt5button=app.button(mt5row,"4 MT5-Profile testen",lambda:start(True),True)
+    mt5button.pack(side="left",padx=(0,8))
+    app.button(mt5row,"MT5-Bericht öffnen",portfolio_report).pack(side="left")
+    app.label(win,"1.500 EUR · Hebel 1:20 · echte Ticks · Terminal vor Test schließen","#a2b3c9",10).pack(anchor="w",padx=20,pady=8)
     return win

@@ -1,0 +1,51 @@
+{
+  "note": "Separate Paar-Simulation je Fenster, mit Neustart des Lernstands. Keine echten Portfoliotrades. Retry-Kennzeichnung fehlt im Paarjournal, daher kein separater Retry-Schutz in dieser Simulation.",
+  "windows": {
+    "01": {
+      "complete_pairs": 1380,
+      "profiles": {
+        "Original": {
+          "original": 1380,
+          "opposite": 0,
+          "pause": 0,
+          "total_r": -56.2936
+        },
+        "Pause": {
+          "original": 639,
+          "opposite": 0,
+          "pause": 741,
+          "total_r": 31.7566
+        },
+        "Richtung": {
+          "original": 639,
+          "opposite": 505,
+          "pause": 236,
+          "total_r": 7.3405
+        }
+      }
+    },
+    "12": {
+      "complete_pairs": 2211,
+      "profiles": {
+        "Original": {
+          "original": 2211,
+          "opposite": 0,
+          "pause": 0,
+          "total_r": 159.2421
+        },
+        "Pause": {
+          "original": 1058,
+          "opposite": 0,
+          "pause": 1153,
+          "total_r": 185.7751
+        },
+        "Richtung": {
+          "original": 1058,
+          "opposite": 519,
+          "pause": 634,
+          "total_r": 183.1998
+        }
+      }
+    }
+  }
+}
