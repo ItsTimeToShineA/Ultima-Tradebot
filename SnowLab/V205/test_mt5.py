@@ -5,7 +5,9 @@ from pathlib import Path
 from . import mt5
 from .shadow import load_pairs,simulate
 from .pair_benchmark import run as benchmark
-from .verify_mt5 import choice,action,verify_events
+from .verify_mt5 import choice,action,verify_events,contextual_choice
+from .market import series,features,context_bucket
+from .archive import ROOT
 
 def event(t,now,k,d,stage,note):
     return dict(minute=str(t),now=str(now),module=str(k),signal_side=str(d),stage=stage,details=note)
@@ -25,18 +27,35 @@ def fixture(rows,mode):
                           exit_actual_epoch=str(x.end),exit_opposite_epoch=str(x.end)))
     hist=defaultdict(list)
     events=[]
-    for t,kind,i,x,k,d,ident in sorted(agenda):
+    data=series(ROOT/"Kurse"/"GOLD.pro.csv.gz") if mode in (4,5) else None
+    for t,kind,i,x,k,d,ident in sorted(agenda,key=lambda z:(z[0],-z[1],z[2])):
         key=k,d
+        vals=features(data,int(x.uid.split(":")[1])) if data is not None else None
+        ctx=context_bucket(vals)
         if kind==0:
-            events.append(event(ident,t,k,d,"V205_LEARN",f"a={x.actual:.16f} b={x.opposite:.16f}"))
+            events.append(event(ident,t,k,d,"V205_LEARN",f"a={x.actual:.16f} b={x.opposite:.16f} ctx={ctx}"))
             hist[key].append((t,x.actual,x.opposite))
+            if ctx>=0:
+                hist[(*key,ctx)].append((t,x.actual,x.opposite))
         else:
             past=[(a,b) for end,a,b in hist[key] if end<t]
             n=len(past)
             a=sum(z[0] for z in past);b=sum(z[1] for z in past)
             suggestion=choice(n,a,b)
+            extra=""
+            if mode in (4,5):
+                cp=[(a,b) for end,a,b in hist[(*key,ctx)] if end<t]
+                cn,ca,cb=len(cp),sum(z[0] for z in cp),sum(z[1] for z in cp)
+                suggestion,used=contextual_choice(n,a,b,cn,ca,cb)
+                m15,h1,eff=vals or (-1.,-1.,-1.)
+                extra=f" ctx={ctx} cn={cn} ca={ca:.16f} cb={cb:.16f} used={int(used)} m15={m15:.16f} h1={h1:.16f} eff={eff:.16f}"
+            elif mode>=6:
+                xs=past[-60:]
+                rn,ra,rb=len(xs),sum(z[0] for z in xs),sum(z[1] for z in xs)
+                suggestion=choice(rn,ra,rb)
+                extra=f" rn={rn} ra={ra:.16f} rb={rb:.16f}"
             act=action(mode,suggestion,0)
-            events.append(event(ident,t,k,d,"V205_DECISION",f"n={n} a={a:.16f} b={b:.16f} suggest={suggestion} action={act} retry=0"))
+            events.append(event(ident,t,k,d,"V205_DECISION",f"n={n} a={a:.16f} b={b:.16f} suggest={suggestion} action={act} retry=0"+extra))
     return events,pairs
 
 class MT5Tests(unittest.TestCase):
@@ -95,6 +114,49 @@ class MT5Tests(unittest.TestCase):
         self.assertEqual(windows["12"]["complete_pairs"],2211)
         self.assertAlmostEqual(windows["01"]["profiles"]["Pause"]["total_r"],31.7566,places=4)
         self.assertAlmostEqual(windows["12"]["profiles"]["Richtung"]["total_r"],183.1998,places=4)
+        self.assertAlmostEqual(windows["12"]["profiles"]["AktuellRichtung"]["total_r"],250.1857,places=4)
+        self.assertAlmostEqual(windows["01"]["profiles"]["MarktRichtung"]["total_r"],-23.5025,places=4)
+
+    def test_context_and_recent_audit(self):
+        rows=load_pairs()
+        for mode in (4,5,6,7):
+            events,pairs=fixture(rows,mode)
+            r=verify_events(events,pairs,mode)
+            self.assertEqual(r["learned"],len(rows))
+            if mode in (4,5):
+                self.assertGreater(r["context_used"],0)
+                bad=[dict(e) for e in events]
+                e=next(e for e in bad if e["stage"]=="V205_DECISION" and " used=1" in e["details"])
+                e["details"]=e["details"].replace(" used=1"," used=0")
+            else:
+                self.assertGreater(r["recent_used"],0)
+                bad=[dict(e) for e in events]
+                e=next(e for e in bad if e["stage"]=="V205_DECISION" and " rn=60" in e["details"])
+                e["details"]=e["details"].replace(" rn=60"," rn=61")
+            with self.assertRaises(ValueError):
+                verify_events(bad,pairs,mode)
+            if mode in (4,6):
+                self.assertEqual(r.get("flip",0),0)
+
+    def test_recent_window_drops_oldest_and_delays_batch(self):
+        events=[]
+        pairs=[]
+        for i in range(70):
+            a,b=(100,-100) if i<10 else (-1,1)
+            events.append(event(i,100,0,1,"V205_LEARN",f"a={a} b={b} ctx=-1"))
+            pairs.append(dict(signal_epoch=str(i),module="0",signal_side="1",status="complete",
+                              R_actual=str(a),R_opposite=str(b),exit_actual_epoch="100",exit_opposite_epoch="100"))
+        events.append(event(100,100,0,1,"V205_DECISION","n=0 a=0 b=0 suggest=0 action=0 retry=0 rn=0 ra=0 rb=0"))
+        events.append(event(101,101,0,1,"V205_DECISION","n=70 a=940 b=-940 suggest=1 action=1 retry=0 rn=60 ra=-60 rb=60"))
+        r=verify_events(events,pairs,7)
+        self.assertEqual((r["learned"],r["original"],r["flip"],r["recent_used"]),(70,1,1,1))
+
+    def test_context_threshold(self):
+        self.assertEqual(contextual_choice(29,-30,20,20,-1,50),(0,False))
+        self.assertEqual(contextual_choice(30,20,-20,14,-30,50),(0,False))
+        self.assertEqual(contextual_choice(30,20,-20,15,-40,50),(1,True))
+        self.assertEqual(context_bucket((.5,.5,.35)),7)
+        self.assertEqual(context_bucket(None),-1)
 
     def test_archive_pair_model_parity(self):
         rows=load_pairs()

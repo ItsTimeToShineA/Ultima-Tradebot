@@ -49,3 +49,10 @@ def features(data, t):
     movement=sum(abs(b-a) for a,b in zip(closes,closes[1:]))
     efficiency=abs(closes[-1]-closes[0])/movement if movement else 0.
     return (position(m15),position(h1),efficiency)
+
+def context_bucket(values):
+    """Eight coarse contexts, based on fixed midpoints and path efficiency."""
+    if values is None:
+        return -1
+    m15,h1,eff=values
+    return 4*int(h1>=.5)+2*int(m15>=.5)+int(eff>=.35)

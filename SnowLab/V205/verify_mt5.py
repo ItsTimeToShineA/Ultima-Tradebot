@@ -1,17 +1,23 @@
 """Independently verify every MT5 online learning decision against prior audit events."""
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from math import isclose, isfinite
 from .archive import read
+from .market import context_bucket
 
 def choice(n,a,b):
     if n<30:
         return 0
     return max((0,1,2),key=lambda k:(a,b,0)[k])
 
+def contextual_choice(n,a,b,cn,ca,cb):
+    if n>=30 and cn>=15:
+        return choice(n,ca+30*a/n,cb+30*b/n),True
+    return choice(n,a,b),False
+
 def action(mode,suggestion,retry):
     if mode==1 or retry:
         return 0
-    if mode==2 and suggestion==1:
+    if mode in (2,4,6) and suggestion==1:
         return 2
     return suggestion
 
@@ -19,19 +25,26 @@ def fail(message):
     raise ValueError("V205-Audit: "+message)
 
 def verify_events(events,pairs,mode,summary=None):
-    if mode not in (0,1,2,3):
+    if mode not in (0,1,2,3,4,5,6,7):
         fail("unbekannter Modus")
     pending=defaultdict(lambda:[0,0.,0.])
     history=defaultdict(lambda:[0,0.,0.])
+    pending_recent=defaultdict(lambda:deque(maxlen=60))
+    recent=defaultdict(lambda:deque(maxlen=60))
     last_time=None
     learned=Counter()
     pair_values=defaultdict(list)
     counts=Counter()
+    decisions_context=Counter()
+    learned_context=Counter()
     def flush():
         for key,(n,a,b) in pending.items():
             h=history[key]
             h[0]+=n;h[1]+=a;h[2]+=b
         pending.clear()
+        for key,vals in pending_recent.items():
+            recent[key].extend(vals)
+        pending_recent.clear()
     for e in events:
         stage=e["stage"]
         if not stage.startswith("V205_"):
@@ -49,12 +62,25 @@ def verify_events(events,pairs,mode,summary=None):
             fail("unbekannter Lernkontext")
         key=(k,d)
         data=dict(z.split("=",1) for z in e["details"].split())
+        ctx=int(data.get("ctx",-1))
+        if not -1<=ctx<8 or (ctx>=0 and mode not in (4,5)):
+            fail("ungültige Marktposition")
         a,b=float(data["a"]),float(data["b"])
         if not all(map(isfinite,(a,b))):
             fail("ungültiger R-Wert")
         if stage=="V205_LEARN":
             h=pending[key]
             h[0]+=1;h[1]+=a;h[2]+=b
+            if mode>=6:
+                pending_recent[key].append((a,b))
+            if ctx>=0:
+                c=pending[(*key,ctx)]
+                c[0]+=1;c[1]+=a;c[2]+=b
+            if mode in (4,5):
+                ident=(e["minute"],k,d,ctx)
+                learned_context[ident]+=1
+                if learned_context[ident]>decisions_context[ident]:
+                    fail("Lernkontext ohne passende ursprüngliche Entscheidung")
             learned[(e["minute"],k,d)]+=1
             pair_values[(e["minute"],k,d)].append((a,b,now))
             counts["learned"]+=1
@@ -68,6 +94,35 @@ def verify_events(events,pairs,mode,summary=None):
             # Use logged full-precision aggregate for tie resolution; also check
             # that it agrees with the causal replay above within rounding error.
             suggest=choice(n,a,b)
+            if mode in (4,5):
+                vals=tuple(float(data[k]) for k in ("m15","h1","eff"))
+                if not all(map(isfinite,vals)):
+                    fail("ungültige Marktmerkmale")
+                if ctx>=0:
+                    if not all(0<=v<=1 for v in vals) or context_bucket(vals)!=ctx:
+                        fail("Marktmerkmale stimmen nicht mit Kontext überein")
+                    cn,ca,cb=history[(*key,ctx)]
+                    counts["context_known"]+=1
+                else:
+                    if vals!=(-1.,-1.,-1.):
+                        fail("fehlende Marktmerkmale nicht gekennzeichnet")
+                    cn,ca,cb=0,0.,0.
+                decisions_context[(e["minute"],k,d,ctx)]+=1
+                if (int(data["cn"])!=cn or not isclose(float(data["ca"]),ca,abs_tol=1e-8,rel_tol=1e-10)
+                    or not isclose(float(data["cb"]),cb,abs_tol=1e-8,rel_tol=1e-10)):
+                    fail("Markt-Lernstand stimmt nicht")
+                suggest,used=contextual_choice(n,a,b,cn,float(data["ca"]),float(data["cb"]))
+                if int(data["used"])!=int(used):
+                    fail("abweichende Kontextfreigabe")
+                counts["context_used"]+=int(used)
+            if mode>=6:
+                xs=recent[key]
+                rn,ra,rb=len(xs),sum(x[0] for x in xs),sum(x[1] for x in xs)
+                if (int(data["rn"])!=rn or not isclose(float(data["ra"]),ra,abs_tol=1e-8,rel_tol=1e-10)
+                    or not isclose(float(data["rb"]),rb,abs_tol=1e-8,rel_tol=1e-10)):
+                    fail("abweichender jüngster Lernstand")
+                suggest=choice(rn,float(data["ra"]),float(data["rb"]))
+                counts["recent_used"]+=rn>=30
             if int(data["suggest"])!=suggest:
                 fail("falscher Vorschlag bei "+e["minute"])
             act=action(mode,suggest,retry)
@@ -103,7 +158,13 @@ def verify_events(events,pairs,mode,summary=None):
                     fail("Zählerabweichung: "+key)
             # MQL flushes only when a new learner event occurs; any final
             # incomplete observation second is deliberately left pending.
-            committed=sum(x[0] for x in history.values())
+            if mode in (4,5):
+                for key in ("context_known","context_used"):
+                    if summary.get("v205_"+key)!=counts[key]:
+                        fail("Zählerabweichung: "+key)
+            if mode>=6 and summary.get("v205_recent_used")!=counts["recent_used"]:
+                fail("Zählerabweichung: recent_used")
+            committed=sum(x[0] for k,x in history.items() if len(k)==2)
             if summary.get("v205_committed")!=committed:
                 fail("abweichender veröffentlichter Lernstand")
     elif summary is not None and summary.get("v205_mode",0)!=0:

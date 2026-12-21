@@ -154,9 +154,13 @@ def run(root, dest):
     results, decisions = evaluate(rows)
     data = dict(results=results, audit=audit(rows), shadow=simulate(load_pairs(root)), source="MT5 archived Dynamik; candidate-level replay",
                 cutoff="2026-01-01", market_coverage=sum(x.market is not None for x in rows), profiles=list(PROFILES), min_history=MIN_HISTORY, prior=PRIOR)
+    from . import pair_benchmark
+    pairs=pair_benchmark.run(root)
     write_memory(rows,dest/"experience.sqlite")
     for name, text in (("results.json",json.dumps(data,indent=2,allow_nan=False)),
                        ("decisions.json",json.dumps(decisions,indent=2,allow_nan=False)),
+                       ("pair_benchmark.json",json.dumps(pairs,indent=2,ensure_ascii=False,allow_nan=False)),
+                       ("pair_benchmark.html",pair_benchmark.report(pairs)),
                        ("report.html",report(data))):
         with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",dir=dest,delete=False) as f:
             f.write(text)

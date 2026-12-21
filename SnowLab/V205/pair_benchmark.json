@@ -3,6 +3,9 @@
   "windows": {
     "01": {
       "complete_pairs": 1380,
+      "context_known": 1168,
+      "context_used": 537,
+      "recent_used": 957,
       "profiles": {
         "Original": {
           "original": 1380,
@@ -21,11 +24,38 @@
           "opposite": 505,
           "pause": 236,
           "total_r": 7.3405
+        },
+        "MarktPause": {
+          "original": 699,
+          "opposite": 0,
+          "pause": 681,
+          "total_r": 12.7592
+        },
+        "MarktRichtung": {
+          "original": 699,
+          "opposite": 446,
+          "pause": 235,
+          "total_r": -23.5025
+        },
+        "AktuellPause": {
+          "original": 716,
+          "opposite": 0,
+          "pause": 664,
+          "total_r": 23.6429
+        },
+        "AktuellRichtung": {
+          "original": 716,
+          "opposite": 408,
+          "pause": 256,
+          "total_r": 22.7073
         }
       }
     },
     "12": {
       "complete_pairs": 2211,
+      "context_known": 1800,
+      "context_used": 924,
+      "recent_used": 1668,
       "profiles": {
         "Original": {
           "original": 2211,
@@ -44,6 +74,30 @@
           "opposite": 519,
           "pause": 634,
           "total_r": 183.1998
+        },
+        "MarktPause": {
+          "original": 1160,
+          "opposite": 0,
+          "pause": 1051,
+          "total_r": 173.8579
+        },
+        "MarktRichtung": {
+          "original": 1160,
+          "opposite": 511,
+          "pause": 540,
+          "total_r": 172.6166
+        },
+        "AktuellPause": {
+          "original": 1278,
+          "opposite": 0,
+          "pause": 933,
+          "total_r": 186.6099
+        },
+        "AktuellRichtung": {
+          "original": 1278,
+          "opposite": 572,
+          "pause": 361,
+          "total_r": 250.1857
         }
       }
     }

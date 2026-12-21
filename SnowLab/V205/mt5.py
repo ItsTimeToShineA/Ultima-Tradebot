@@ -12,9 +12,9 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=ROOT/"SnowLab"/"V203"
 HERE=Path(__file__).resolve().parent
-PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3}
+PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3,"MarktPause":4,"MarktRichtung":5,"AktuellPause":6,"AktuellRichtung":7}
 WINDOWS={"01":("2025-01-01","2025-12-31"),"12":("2025-12-01","2026-11-30")}
-DEFAULT=("Dynamik","Beobachten","Pause","Richtung")
+DEFAULT=("Dynamik","Beobachten","Pause","Richtung","AktuellRichtung")
 EA="SNOW5_V203_WickPattern.mq5"
 HEADER="SNOW5_Validation.mqh"
 
@@ -24,7 +24,7 @@ def replace_once(code,old,new):
     return code.replace(old,new,1)
 
 def patch(ea,validation,mode):
-    if mode not in (1,2,3):
+    if mode not in (1,2,3,4,5,6,7):
         raise ValueError("Invalid experiment")
     if 'if(!tester)return INIT_FAILED;' not in ea:
         raise ValueError("Tester-only guard missing")
@@ -38,10 +38,12 @@ def patch(ea,validation,mode):
     ea=replace_once(ea,anchor,'void Enter(SnowSignal &s,datetime t,bool v205Flipped=false)')
     ea=replace_once(ea,'   StartPair(t,k,d,distance,rr,holdMins[k],q);','''   if(!v205Flipped)
    {
-      StartPair(t,k,d,distance,rr,holdMins[k],q);
+      double v205M15=-1,v205H1=-1,v205Eff=-1;
+      int v205Ctx=(k==12?-1:V205Market(t,v205M15,v205H1,v205Eff));
+      StartPair(t,k,d,distance,rr,holdMins[k],q,v205Ctx);
       if(k!=12)
       {
-         int action=V205Route(t,k,d,secondLimit>0);
+         int action=V205Route(t,k,d,secondLimit>0,v205Ctx,v205M15,v205H1,v205Eff);
          if(action==2){Skip(t,k,d,"V205_PAUSE");return;}
          if(action==1)
          {
@@ -69,14 +71,19 @@ def patch(ea,validation,mode):
       Metric("v205_original",-1,v205Original);Metric("v205_pause",-1,v205Pause);
       Metric("v205_flip",-1,v205Flip);Metric("v205_retry",-1,v205Retry);
       Metric("v205_errors",-1,v205Errors);
+      Metric("v205_context_known",-1,v205ContextKnown);Metric("v205_context_used",-1,v205ContextUsed);
+      Metric("v205_recent_used",-1,v205RecentUsed);
 '''+marker)
+    validation=replace_once(validation,"   int k,d,hold;","   int k,d,hold,v205Context;")
+    validation=replace_once(validation,"int hold,MqlTick &q)","int hold,MqlTick &q,int v205Ctx)")
+    validation=replace_once(validation,"   pairTrials[i].active=true;","   pairTrials[i].v205Context=v205Ctx;\n   pairTrials[i].active=true;")
     hook='void WritePair(int i,bool censored)'
     validation=replace_once(validation,hook,(HERE/"PairLearning.mqh").read_text(encoding="utf-8")+'\n'+hook)
     validation=replace_once(validation,'   if(valid)pairsFinished[k]++;else pairsCensored[k]++;',
                             '''   if(valid)
    {
       pairsFinished[k]++;
-      V205Stage(pairTrials[i].signal,k,pairTrials[i].d,pairTrials[i].a,pairTrials[i].b);
+      V205Stage(pairTrials[i].signal,k,pairTrials[i].d,pairTrials[i].a,pairTrials[i].b,pairTrials[i].v205Context);
    }
    else pairsCensored[k]++;''')
     return ea,validation
@@ -166,7 +173,7 @@ def verified_run(profile,window,output):
 def write_report(output,results):
     output.mkdir(parents=True,exist_ok=True)
     (output/"comparison.json").write_text(json.dumps(results,indent=2,allow_nan=False),encoding="utf-8")
-    headers=["Fenster","Profil","Netto EUR","Rendite %","Equity-DD %","Trades","Treffer %","PF","Lernpaare","Pausen","Umkehrungen"]
+    headers=["Fenster","Profil","Netto EUR","Rendite %","Equity-DD %","Trades","Treffer %","PF","Lernpaare","Pausen","Umkehrungen","Kontext bekannt","Kontext genutzt","Aktuell genutzt"]
     lines=['<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima V205 · MT5</title>',
            '<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1180px;padding:0 20px}h1{color:#48dfba}table{border-collapse:collapse;width:100%;background:#101f31}th,td{text-align:right;padding:10px;border-bottom:1px solid #223750}th{color:#a2b3c9}</style>',
            '<h1>V205 · Portfoliovergleich im MT5-Tester</h1>',
@@ -174,7 +181,7 @@ def write_report(output,results):
            '<table><tr>'+''.join('<th>'+html.escape(x)+'</th>' for x in headers)+'</tr>']
     for r in results:
         l=r["learning"]
-        cells=[r["window"],r["profile"],r["net_eur"],r["return_pct"],round(r["equity_dd_pct"],2),r["trades"],round(r["win_rate"],2),round(r["profit_factor"],3),l.get("learned",0),l.get("pause",0),l.get("flip",0)]
+        cells=[r["window"],r["profile"],r["net_eur"],r["return_pct"],round(r["equity_dd_pct"],2),r["trades"],round(r["win_rate"],2),round(r["profit_factor"],3),l.get("learned",0),l.get("pause",0),l.get("flip",0),l.get("context_known",0),l.get("context_used",0),l.get("recent_used",0)]
         lines.append('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in cells)+'</tr>')
     lines.append("</table>")
     by_profile={r["profile"]:r for r in results}

@@ -13,7 +13,7 @@ def open_view(app):
     snapshot=root/"SnowLab"/"V205"/"report.html"
     win=tk.Toplevel(app,bg="#09121f")
     win.title("ULTIMA · V205 Lernlabor")
-    win.geometry("760x360")
+    win.geometry("850x390")
     head=tk.Frame(win,bg="#09121f")
     head.pack(fill="x",padx=20,pady=16)
     app.label(head,"V205 · Selbstlernende Forschung","#48dfba",17,True).pack(anchor="w")
@@ -28,7 +28,16 @@ def open_view(app):
             messagebox.showerror("V205","Kein Bericht vorhanden.",parent=win)
             return
         webbrowser.open(p.resolve().as_uri())
+    def pair_report():
+        p=output/"pair_benchmark.html"
+        if not p.exists():
+            p=snapshot.with_name("pair_benchmark.html")
+        if p.exists():
+            webbrowser.open(p.resolve().as_uri())
+        else:
+            status.config(text="Paarvergleich noch nicht vorhanden.")
     selection=tk.StringVar(value="2025 (Jan–Dez)")
+    all_profiles=tk.BooleanVar(value=False)
     mt5_report=lambda:output/"MT5"/("01" if selection.get().startswith("2025 (") else "12")/"comparison.html"
     def portfolio_report():
         path=mt5_report()
@@ -48,6 +57,9 @@ def open_view(app):
             return
         window="01" if selection.get().startswith("2025 (") else "12"
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
+        if portfolio and all_profiles.get():
+            from .mt5 import PROFILES
+            args.extend(["--profiles",*PROFILES])
         logname="mt5-run.log" if portfolio else "run.log"
         try:
             output.mkdir(parents=True,exist_ok=True)
@@ -61,6 +73,7 @@ def open_view(app):
         for b in (button,mt5button):
             b.config(state="disabled")
         picker.config(state="disabled")
+        check.config(state="disabled")
         status.config(text="MT5-Portfoliotests laufen nacheinander …" if portfolio else "Lernen und historische Auswertung laufen …")
         win.after(300,lambda:poll(portfolio,logname))
     def poll(portfolio,logname):
@@ -72,6 +85,7 @@ def open_view(app):
         for b in (button,mt5button):
             b.config(state="normal")
         picker.config(state="readonly")
+        check.config(state="normal")
         status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
         if rc==0:
             portfolio_report() if portfolio else show()
@@ -79,14 +93,18 @@ def open_view(app):
     row.pack(fill="x",padx=20,pady=(0,12))
     app.button(row,"Signalbericht öffnen",show).pack(side="left",padx=(0,8))
     button=app.button(row,"Neu lernen und auswerten",start,True)
-    button.pack(side="left")
+    button.pack(side="left",padx=(0,8))
+    app.button(row,"Paarvergleich",pair_report).pack(side="left")
     mt5row=tk.Frame(win,bg="#09121f")
     mt5row.pack(fill="x",padx=20,pady=(4,6))
     picker=ttk.Combobox(mt5row,textvariable=selection,state="readonly",
                         values=("2025 (Jan–Dez)","2025/26 (Dez–Nov)"),width=22)
     picker.pack(side="left",padx=(0,8))
-    mt5button=app.button(mt5row,"4 MT5-Profile testen",lambda:start(True),True)
+    mt5button=app.button(mt5row,"MT5-Vergleich starten",lambda:start(True),True)
     mt5button.pack(side="left",padx=(0,8))
     app.button(mt5row,"MT5-Bericht öffnen",portfolio_report).pack(side="left")
+    check=tk.Checkbutton(win,text="Alle 8 Profile (Standard: 5 priorisierte Profile)",variable=all_profiles,
+                         bg="#09121f",fg="#eff4fc",selectcolor="#101f31",activebackground="#09121f",activeforeground="#eff4fc")
+    check.pack(anchor="w",padx=20,pady=(4,0))
     app.label(win,"1.500 EUR · Hebel 1:20 · echte Ticks · Terminal vor Test schließen","#a2b3c9",10).pack(anchor="w",padx=20,pady=8)
     return win

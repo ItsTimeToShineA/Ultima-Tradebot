@@ -35,7 +35,7 @@ Die ursprüngliche Richtung und den lernenden Paarfilter mit identischen Kosten 
 
 Das neue Tester-Lernmodul nutzt die vorhandene tickbasierte Paar-Simulation direkt im Expert Advisor. Jeder zulässige ursprüngliche Goldkandidat startet weiterhin die simulierten Original- und Gegenrichtungspfade. Sobald beide Pfade beendet sind, wird ihr R-Ergebnis gespeichert. Erst ab der nächsten beobachteten Sekunde darf es einen späteren Einstieg beeinflussen. Der Lernstand startet für jeden MT5-Lauf leer. Nächste Entscheidungen werden nach Modul und ursprünglicher Richtung aus den Mittelwerten der letzten vollständig bekannten Paarergebnisse abgeleitet (alle bisherigen Beobachtungen, mindestens 30). Gleichstände bevorzugen die Originalrichtung.
 
-Vier Profile bleiben separat:
+Acht Profile bleiben separat:
 
 | Profil | Verhalten |
 |---|---|
@@ -43,10 +43,18 @@ Vier Profile bleiben separat:
 | Beobachten | Lernt und protokolliert Entscheidungen; führt stets die ursprüngliche Regel aus |
 | Pause | Pausiert auch dort, wo die Gegenrichtung historisch besser war |
 | Richtung | Prüft Originalrichtung, Gegenrichtung oder Pause; ein Richtungswechsel wird erneut durch alle ursprünglichen Orderprüfungen geführt |
+| MarktPause | Pause unter Berücksichtigung der aktuellen M15/H1-Marktposition |
+| MarktRichtung | Original, Gegenrichtung oder Pause unter Berücksichtigung der Marktposition |
+| AktuellPause | Pause anhand der letzten 60 abgeschlossenen Paarergebnisse |
+| AktuellRichtung | Original, Gegenrichtung oder Pause anhand der letzten 60 abgeschlossenen Paarergebnisse |  
+
+Die Marktmodelle bilden acht Kontexte aus M15- und H1-Spannenposition (unter/über der Mitte) und M15-Bewegungseffizienz (unter/ab 0,35). Nur vollständig abgeschlossene M5-Gruppen werden herangezogen. Das Kontextmodell benötigt mindestens 15 abgeschlossene Beobachtungen in demselben Kontext und 30 auf Modulebene. Die Kontextsummen werden mit 30 Beobachtungen des übergeordneten Modul-Richtungs-Mittelwerts geglättet. Wenn die Historie oder abgeschlossene Kerzen fehlen, bleibt die Entscheidung beim allgemeinen Modell.
+
+Die Aktuell-Varianten begrenzen ihr Gedächtnis auf die jüngsten 60 vollständig bekannten Paarergebnisse **je Modul und ursprünglicher Richtung**. Damit können sich ältere Ergebnisse aus dem Lernstand entfernen. Die ersten 29 Beobachtungen bleiben eine Lernphase. Ergebnisse einer laufenden Sekunde werden auch bei der Ringstruktur erst in einer späteren Sekunde verfügbar. Die Prüfgrenzen wurden für diesen Vergleich festgelegt; weitere Fenster bleiben zur Überprüfung erforderlich.
 
 Der Richtungswechsel verwendet den Abstand und das Zielverhältnis des ursprünglichen Paares als Ausgangspunkt. Die Broker-Rundung, Spread- und Kostenprüfungen, die Richtungsregeln, Konflikte, Positionsgrößen und Margin-Limits können die neue Order ablehnen oder verändern. Es gibt keine automatische zweite Richtungsumkehr. Bei begrenzten Wiedereinstiegen nach einem Verluststopp bleibt die ursprüngliche Richtung bestehen. US100/K12 bleibt unverändert. Damit kann eine lernende Richtungsentscheidung nicht unmittelbar mit der theoretischen Paar-Rendite gleichgesetzt werden.
 
-**Bedienung:** In Ultima im V205 Lernlabor das Fenster wählen und **4 MT5-Profile testen** klicken. Alternativ im Projektordner unter Windows bei geschlossenem MT5:
+**Bedienung:** In Ultima im V205 Lernlabor das Fenster wählen und **MT5-Vergleich starten** klicken. Standardmäßig laufen Dynamik, Beobachten, Pause, Richtung und AktuellRichtung. Die Option **Alle 8 Profile** ergänzt die übrigen Varianten. Unter **Paarvergleich** ist die historische Vorprüfung abrufbar. Alternativ im Projektordner unter Windows bei geschlossenem MT5:
 
 ```powershell
 py -3.13 -m SnowLab.V205.mt5 --window 01
@@ -59,7 +67,7 @@ Die Python-Auditprüfung rekonstruiert aus den Zeitstempeln der Lernereignisse j
 
 ### Vorprüfung mit archivierten Paaren
 
-[Ergebnisse der Paar-Vorprüfung](pair_benchmark.json) · `python -m SnowLab.V205.pair_benchmark`
+[Interaktiver Paarvergleich](pair_benchmark.html) · [Ergebnisse der Paar-Vorprüfung](pair_benchmark.json) · `python -m SnowLab.V205.pair_benchmark`
 
 Bei neu gestartetem Lernstand und vollständigen Paaren (ohne zensierte Pfade) ergibt sich:
 
@@ -68,9 +76,13 @@ Bei neu gestartetem Lernstand und vollständigen Paaren (ohne zensierte Pfade) e
 | Original | −56,2936 R | +159,2421 R |
 | Pause | +31,7566 R | +185,7751 R |
 | Richtung | +7,3405 R | +183,1998 R |
+| MarktPause | +12,7592 R | +173,8579 R |
+| MarktRichtung | −23,5025 R | +172,6166 R |
+| AktuellPause | +23,6429 R | +186,6099 R |
+| AktuellRichtung | +22,7073 R | +250,1857 R |
 
-Die Pause war in beiden Fenstern stärker als der kombinierte Richtungswechsel. Dies ist eine neue, separate Vorprüfung und keine neue MT5-Ausführung. Die Paar-R-Ergebnisse benutzen die bereits im EA berechneten simulierten Pfade mit Kostenmodell. Der spezielle Schutz für Wiedereinstiege lässt sich aus dem Paarjournal allein nicht rekonstruieren. Eine neue Simulation mit Broker-Lots, belegten Slots, Risikobudget und Positionsmanagement steht aus.
+Die einfache Pause übertraf die MarktPause in beiden Fenstern. Auch MarktRichtung blieb unter Richtung. Der Kontext war bei 1.168 bzw. 1.800 Paaren verfügbar und wurde nach Erreichen der Stichprobengrenze bei 537 bzw. 924 Paaren genutzt. AktuellRichtung verbesserte die Paar-Summe gegenüber Richtung in beiden Fenstern, während die einfache Pause im ersten Fenster weiterhin vorn lag. Die priorisierte Testreihe verwendet daher zusätzlich AktuellRichtung. Diese Vorauswahl beruht auf bekannten Entwicklungsdaten und beweist keine Übertragbarkeit. Dies ist eine neue, separate Vorprüfung und keine neue MT5-Ausführung. Die Paar-R-Ergebnisse benutzen die bereits im EA berechneten simulierten Pfade mit Kostenmodell. Der spezielle Schutz für Wiedereinstiege lässt sich aus dem Paarjournal allein nicht rekonstruieren. Eine neue Simulation mit Broker-Lots, belegten Slots, Risikobudget und Positionsmanagement steht aus.
 
-Bislang wurden die vier Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
+Bislang wurden alle acht Quellkopien erzeugt, die Python-Tests und die historische Paar-Vorprüfung ausgeführt. MetaEditor und Windows-MT5 stehen in der Entwicklungsumgebung nicht zur Verfügung. Die MQL5-Kompilierung und neuen Tickläufe sind deshalb noch offen. Es liegen keine neuen Portfolio-Renditen für diese Profile vor.
 
-`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die vier isolierten Quellkopien ohne MT5.
+`python -m unittest SnowLab.V205.test_learning SnowLab.V205.test_research SnowLab.V205.test_mt5 -v` prüft die Software. `python -m SnowLab.V205.mt5 --prepare --output Backtests/V205/MT5Preparation` erstellt die fünf priorisierten isolierten Quellkopien ohne MT5. Für alle acht `--profiles Dynamik Beobachten Pause Richtung MarktPause MarktRichtung AktuellPause AktuellRichtung` ergänzen.
