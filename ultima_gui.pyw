@@ -302,6 +302,8 @@ class App(tk.Tk):
         win.geometry('1250x670')
         head=tk.Frame(win,bg=BG);head.pack(fill='x',padx=16,pady=14)
         self.label(head,'V203  /  5.000 €  /  01.09.2025 – 11.12.2026',TEXT,13,True).pack(side='left')
+        from SnowLab.V205 import view as learning_view
+        self.button(head,'V205 Lernlabor',lambda:learning_view.open_view(self),True).pack(side='right',padx=5)
         self.button(head,'Zeiträume',self.period_tests).pack(side='right',padx=5)
         self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
         self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
@@ -989,10 +991,13 @@ class App(tk.Tk):
 if __name__=='__main__':
     import argparse
     parser=argparse.ArgumentParser(description='Ultima mit einem gespeicherten MT5-Profil öffnen')
-    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume','Schutz','Adaptiv','Selektiv','Dynamik','Quartale','Kapital','Sparplan','Strategien','Balance','Wochencheck','Einstiege','Jahrescheck'],default='Strategien')
+    parser.add_argument('profil',nargs='?',choices=[*ticks.PROFILES,'Konto100','Zeitraeume','Schutz','Adaptiv','Selektiv','Dynamik','Quartale','Kapital','Sparplan','Strategien','Balance','Wochencheck','Einstiege','Jahrescheck','V205'],default='Strategien')
     profile=parser.parse_args().profil
-    app=App({'Jahrescheck':'Confirm9','Einstiege':'Confirm9','Strategien':'Confirm9','Wochencheck':'Confirm9','Balance':'Confirm9','Kapital':'Confirm9','Dynamik':'Confirm9','Quartale':'Confirm9','Adaptiv':'Confirm9','Selektiv':'Confirm9','Schutz':'Confirm9','Sparplan':'Confirm9','Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
+    app=App({'V205':'Confirm9','Jahrescheck':'Confirm9','Einstiege':'Confirm9','Strategien':'Confirm9','Wochencheck':'Confirm9','Balance':'Confirm9','Kapital':'Confirm9','Dynamik':'Confirm9','Quartale':'Confirm9','Adaptiv':'Confirm9','Selektiv':'Confirm9','Schutz':'Confirm9','Sparplan':'Confirm9','Konto100':'Close10','Zeitraeume':'Fade'}.get(profile,profile))
     if profile not in ticks.PROFILES:app.after_cancel(app.lift_job)
+    if profile=='V205':
+        from SnowLab.V205 import view as learning_view
+        app.after_idle(lambda:learning_view.open_view(app))
     if profile=='Jahrescheck':
         from SnowLab import phase_view
         app.after_idle(lambda:phase_view.open_view(app))

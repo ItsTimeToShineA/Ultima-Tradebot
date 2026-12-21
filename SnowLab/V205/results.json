@@ -1,0 +1,1506 @@
+{
+  "results": {
+    "2025": {
+      "Dynamik": {
+        "trades": 732,
+        "net_r": 24.4777,
+        "win_rate": 44.54,
+        "pf": 1.0799,
+        "dd_r": 52.3525,
+        "stress_r": 9.8377,
+        "excluded": {
+          "trades": 0,
+          "net_r": 0.0,
+          "win_rate": null,
+          "pf": null,
+          "dd_r": 0.0,
+          "stress_r": 0.0
+        },
+        "monthly": {
+          "2025-01": {
+            "trades": 39,
+            "net_r": 5.917,
+            "win_rate": 41.03,
+            "pf": 1.3231,
+            "dd_r": 6.8091,
+            "stress_r": 5.137
+          },
+          "2025-02": {
+            "trades": 56,
+            "net_r": 0.222,
+            "win_rate": 41.07,
+            "pf": 1.0088,
+            "dd_r": 10.4878,
+            "stress_r": -0.898
+          },
+          "2025-03": {
+            "trades": 61,
+            "net_r": -3.8621,
+            "win_rate": 31.15,
+            "pf": 0.8712,
+            "dd_r": 9.2735,
+            "stress_r": -5.0821
+          },
+          "2025-04": {
+            "trades": 76,
+            "net_r": -3.7935,
+            "win_rate": 43.42,
+            "pf": 0.8914,
+            "dd_r": 8.1226,
+            "stress_r": -5.3135
+          },
+          "2025-05": {
+            "trades": 69,
+            "net_r": -18.2154,
+            "win_rate": 42.03,
+            "pf": 0.4025,
+            "dd_r": 19.238,
+            "stress_r": -19.5954
+          },
+          "2025-06": {
+            "trades": 50,
+            "net_r": -12.1405,
+            "win_rate": 40.0,
+            "pf": 0.4974,
+            "dd_r": 12.1405,
+            "stress_r": -13.1405
+          },
+          "2025-07": {
+            "trades": 53,
+            "net_r": -5.6755,
+            "win_rate": 37.74,
+            "pf": 0.7575,
+            "dd_r": 10.2911,
+            "stress_r": -6.7355
+          },
+          "2025-08": {
+            "trades": 39,
+            "net_r": 4.1979,
+            "win_rate": 46.15,
+            "pf": 1.2965,
+            "dd_r": 7.7818,
+            "stress_r": 3.4179
+          },
+          "2025-09": {
+            "trades": 61,
+            "net_r": 31.3672,
+            "win_rate": 54.1,
+            "pf": 2.7264,
+            "dd_r": 6.0048,
+            "stress_r": 30.1472
+          },
+          "2025-10": {
+            "trades": 92,
+            "net_r": 12.9712,
+            "win_rate": 46.74,
+            "pf": 1.34,
+            "dd_r": 11.6498,
+            "stress_r": 11.1312
+          },
+          "2025-11": {
+            "trades": 65,
+            "net_r": -4.8573,
+            "win_rate": 47.69,
+            "pf": 0.829,
+            "dd_r": 11.1147,
+            "stress_r": -6.1573
+          },
+          "2025-12": {
+            "trades": 71,
+            "net_r": 18.3467,
+            "win_rate": 57.75,
+            "pf": 1.8684,
+            "dd_r": 6.31,
+            "stress_r": 16.9267
+          }
+        }
+      },
+      "Modul": {
+        "trades": 308,
+        "net_r": 52.0662,
+        "win_rate": 41.88,
+        "pf": 1.3576,
+        "dd_r": 21.7435,
+        "stress_r": 45.9062,
+        "excluded": {
+          "trades": 424,
+          "net_r": -27.5885,
+          "win_rate": 46.46,
+          "pf": 0.8285,
+          "dd_r": 42.2048,
+          "stress_r": -36.0685
+        },
+        "monthly": {
+          "2025-01": {
+            "trades": 39,
+            "net_r": 5.917,
+            "win_rate": 41.03,
+            "pf": 1.3231,
+            "dd_r": 6.8091,
+            "stress_r": 5.137
+          },
+          "2025-02": {
+            "trades": 53,
+            "net_r": -4.5413,
+            "win_rate": 37.74,
+            "pf": 0.8197,
+            "dd_r": 10.4878,
+            "stress_r": -5.6013
+          },
+          "2025-03": {
+            "trades": 40,
+            "net_r": 0.8074,
+            "win_rate": 32.5,
+            "pf": 1.0371,
+            "dd_r": 6.8187,
+            "stress_r": 0.0074
+          },
+          "2025-04": {
+            "trades": 39,
+            "net_r": 0.0186,
+            "win_rate": 38.46,
+            "pf": 1.001,
+            "dd_r": 7.7389,
+            "stress_r": -0.7614
+          },
+          "2025-05": {
+            "trades": 23,
+            "net_r": -9.156,
+            "win_rate": 34.78,
+            "pf": 0.223,
+            "dd_r": 10.6121,
+            "stress_r": -9.616
+          },
+          "2025-06": {
+            "trades": 13,
+            "net_r": -2.2185,
+            "win_rate": 38.46,
+            "pf": 0.655,
+            "dd_r": 3.784,
+            "stress_r": -2.4785
+          },
+          "2025-07": {
+            "trades": 13,
+            "net_r": 4.5731,
+            "win_rate": 46.15,
+            "pf": 1.8829,
+            "dd_r": 2.63,
+            "stress_r": 4.3131
+          },
+          "2025-08": {
+            "trades": 14,
+            "net_r": 8.137,
+            "win_rate": 50.0,
+            "pf": 2.5183,
+            "dd_r": 2.7428,
+            "stress_r": 7.857
+          },
+          "2025-09": {
+            "trades": 16,
+            "net_r": 20.0078,
+            "win_rate": 75.0,
+            "pf": 6.5626,
+            "dd_r": 1.7846,
+            "stress_r": 19.6878
+          },
+          "2025-10": {
+            "trades": 24,
+            "net_r": 15.8516,
+            "win_rate": 45.83,
+            "pf": 2.2986,
+            "dd_r": 5.5642,
+            "stress_r": 15.3716
+          },
+          "2025-11": {
+            "trades": 20,
+            "net_r": 0.0466,
+            "win_rate": 35.0,
+            "pf": 1.004,
+            "dd_r": 6.8385,
+            "stress_r": -0.3534
+          },
+          "2025-12": {
+            "trades": 14,
+            "net_r": 12.623,
+            "win_rate": 64.29,
+            "pf": 3.8122,
+            "dd_r": 1.8433,
+            "stress_r": 12.343
+          }
+        }
+      },
+      "Richtung": {
+        "trades": 403,
+        "net_r": 38.4315,
+        "win_rate": 40.94,
+        "pf": 1.2081,
+        "dd_r": 32.2712,
+        "stress_r": 30.3715,
+        "excluded": {
+          "trades": 329,
+          "net_r": -13.9539,
+          "win_rate": 48.94,
+          "pf": 0.8855,
+          "dd_r": 28.5282,
+          "stress_r": -20.5339
+        },
+        "monthly": {
+          "2025-01": {
+            "trades": 39,
+            "net_r": 5.917,
+            "win_rate": 41.03,
+            "pf": 1.3231,
+            "dd_r": 6.8091,
+            "stress_r": 5.137
+          },
+          "2025-02": {
+            "trades": 56,
+            "net_r": 0.222,
+            "win_rate": 41.07,
+            "pf": 1.0088,
+            "dd_r": 10.4878,
+            "stress_r": -0.898
+          },
+          "2025-03": {
+            "trades": 59,
+            "net_r": -3.1876,
+            "win_rate": 30.51,
+            "pf": 0.8904,
+            "dd_r": 9.2735,
+            "stress_r": -4.3676
+          },
+          "2025-04": {
+            "trades": 55,
+            "net_r": -5.2609,
+            "win_rate": 38.18,
+            "pf": 0.81,
+            "dd_r": 5.8822,
+            "stress_r": -6.3609
+          },
+          "2025-05": {
+            "trades": 32,
+            "net_r": -12.7893,
+            "win_rate": 34.38,
+            "pf": 0.1933,
+            "dd_r": 13.5363,
+            "stress_r": -13.4293
+          },
+          "2025-06": {
+            "trades": 27,
+            "net_r": -4.3175,
+            "win_rate": 44.44,
+            "pf": 0.6443,
+            "dd_r": 6.1983,
+            "stress_r": -4.8575
+          },
+          "2025-07": {
+            "trades": 25,
+            "net_r": 3.1046,
+            "win_rate": 36.0,
+            "pf": 1.3026,
+            "dd_r": 2.9186,
+            "stress_r": 2.6046
+          },
+          "2025-08": {
+            "trades": 15,
+            "net_r": 7.2821,
+            "win_rate": 46.67,
+            "pf": 2.1718,
+            "dd_r": 2.7428,
+            "stress_r": 6.9821
+          },
+          "2025-09": {
+            "trades": 20,
+            "net_r": 23.1671,
+            "win_rate": 70.0,
+            "pf": 5.724,
+            "dd_r": 2.6111,
+            "stress_r": 22.7671
+          },
+          "2025-10": {
+            "trades": 34,
+            "net_r": 13.366,
+            "win_rate": 44.12,
+            "pf": 1.8085,
+            "dd_r": 8.8769,
+            "stress_r": 12.686
+          },
+          "2025-11": {
+            "trades": 22,
+            "net_r": -0.7199,
+            "win_rate": 36.36,
+            "pf": 0.943,
+            "dd_r": 6.8385,
+            "stress_r": -1.1599
+          },
+          "2025-12": {
+            "trades": 19,
+            "net_r": 11.6479,
+            "win_rate": 57.89,
+            "pf": 2.9939,
+            "dd_r": 1.8433,
+            "stress_r": 11.2679
+          }
+        }
+      },
+      "Kontext": {
+        "trades": 690,
+        "net_r": 26.6372,
+        "win_rate": 43.77,
+        "pf": 1.0909,
+        "dd_r": 49.5666,
+        "stress_r": 12.8372,
+        "excluded": {
+          "trades": 42,
+          "net_r": -2.1596,
+          "win_rate": 57.14,
+          "pf": 0.8405,
+          "dd_r": 3.7895,
+          "stress_r": -2.9996
+        },
+        "monthly": {
+          "2025-01": {
+            "trades": 39,
+            "net_r": 5.917,
+            "win_rate": 41.03,
+            "pf": 1.3231,
+            "dd_r": 6.8091,
+            "stress_r": 5.137
+          },
+          "2025-02": {
+            "trades": 56,
+            "net_r": 0.222,
+            "win_rate": 41.07,
+            "pf": 1.0088,
+            "dd_r": 10.4878,
+            "stress_r": -0.898
+          },
+          "2025-03": {
+            "trades": 61,
+            "net_r": -3.8621,
+            "win_rate": 31.15,
+            "pf": 0.8712,
+            "dd_r": 9.2735,
+            "stress_r": -5.0821
+          },
+          "2025-04": {
+            "trades": 76,
+            "net_r": -3.7935,
+            "win_rate": 43.42,
+            "pf": 0.8914,
+            "dd_r": 8.1226,
+            "stress_r": -5.3135
+          },
+          "2025-05": {
+            "trades": 69,
+            "net_r": -18.2154,
+            "win_rate": 42.03,
+            "pf": 0.4025,
+            "dd_r": 19.238,
+            "stress_r": -19.5954
+          },
+          "2025-06": {
+            "trades": 49,
+            "net_r": -11.2507,
+            "win_rate": 40.82,
+            "pf": 0.5165,
+            "dd_r": 12.1114,
+            "stress_r": -12.2307
+          },
+          "2025-07": {
+            "trades": 43,
+            "net_r": -4.7036,
+            "win_rate": 32.56,
+            "pf": 0.7634,
+            "dd_r": 8.0809,
+            "stress_r": -5.5636
+          },
+          "2025-08": {
+            "trades": 31,
+            "net_r": 4.9121,
+            "win_rate": 41.94,
+            "pf": 1.4,
+            "dd_r": 7.8606,
+            "stress_r": 4.2921
+          },
+          "2025-09": {
+            "trades": 57,
+            "net_r": 30.3524,
+            "win_rate": 56.14,
+            "pf": 2.839,
+            "dd_r": 4.9384,
+            "stress_r": 29.2124
+          },
+          "2025-10": {
+            "trades": 89,
+            "net_r": 13.6407,
+            "win_rate": 46.07,
+            "pf": 1.3669,
+            "dd_r": 11.6498,
+            "stress_r": 11.8607
+          },
+          "2025-11": {
+            "trades": 58,
+            "net_r": -5.4535,
+            "win_rate": 44.83,
+            "pf": 0.795,
+            "dd_r": 10.2178,
+            "stress_r": -6.6135
+          },
+          "2025-12": {
+            "trades": 62,
+            "net_r": 18.872,
+            "win_rate": 58.06,
+            "pf": 2.0294,
+            "dd_r": 6.31,
+            "stress_r": 17.632
+          }
+        }
+      },
+      "Marktposition": {
+        "trades": 728,
+        "net_r": 22.3658,
+        "win_rate": 44.23,
+        "pf": 1.073,
+        "dd_r": 52.3525,
+        "stress_r": 7.8058,
+        "excluded": {
+          "trades": 4,
+          "net_r": 2.1118,
+          "win_rate": 100.0,
+          "pf": null,
+          "dd_r": 0.0,
+          "stress_r": 2.0318
+        },
+        "monthly": {
+          "2025-01": {
+            "trades": 39,
+            "net_r": 5.917,
+            "win_rate": 41.03,
+            "pf": 1.3231,
+            "dd_r": 6.8091,
+            "stress_r": 5.137
+          },
+          "2025-02": {
+            "trades": 56,
+            "net_r": 0.222,
+            "win_rate": 41.07,
+            "pf": 1.0088,
+            "dd_r": 10.4878,
+            "stress_r": -0.898
+          },
+          "2025-03": {
+            "trades": 61,
+            "net_r": -3.8621,
+            "win_rate": 31.15,
+            "pf": 0.8712,
+            "dd_r": 9.2735,
+            "stress_r": -5.0821
+          },
+          "2025-04": {
+            "trades": 76,
+            "net_r": -3.7935,
+            "win_rate": 43.42,
+            "pf": 0.8914,
+            "dd_r": 8.1226,
+            "stress_r": -5.3135
+          },
+          "2025-05": {
+            "trades": 69,
+            "net_r": -18.2154,
+            "win_rate": 42.03,
+            "pf": 0.4025,
+            "dd_r": 19.238,
+            "stress_r": -19.5954
+          },
+          "2025-06": {
+            "trades": 50,
+            "net_r": -12.1405,
+            "win_rate": 40.0,
+            "pf": 0.4974,
+            "dd_r": 12.1405,
+            "stress_r": -13.1405
+          },
+          "2025-07": {
+            "trades": 53,
+            "net_r": -5.6755,
+            "win_rate": 37.74,
+            "pf": 0.7575,
+            "dd_r": 10.2911,
+            "stress_r": -6.7355
+          },
+          "2025-08": {
+            "trades": 39,
+            "net_r": 4.1979,
+            "win_rate": 46.15,
+            "pf": 1.2965,
+            "dd_r": 7.7818,
+            "stress_r": 3.4179
+          },
+          "2025-09": {
+            "trades": 61,
+            "net_r": 31.3672,
+            "win_rate": 54.1,
+            "pf": 2.7264,
+            "dd_r": 6.0048,
+            "stress_r": 30.1472
+          },
+          "2025-10": {
+            "trades": 92,
+            "net_r": 12.9712,
+            "win_rate": 46.74,
+            "pf": 1.34,
+            "dd_r": 11.6498,
+            "stress_r": 11.1312
+          },
+          "2025-11": {
+            "trades": 63,
+            "net_r": -5.131,
+            "win_rate": 46.03,
+            "pf": 0.8194,
+            "dd_r": 11.3251,
+            "stress_r": -6.391
+          },
+          "2025-12": {
+            "trades": 69,
+            "net_r": 16.5085,
+            "win_rate": 56.52,
+            "pf": 1.7814,
+            "dd_r": 7.2177,
+            "stress_r": 15.1285
+          }
+        }
+      }
+    },
+    "2026": {
+      "Dynamik": {
+        "trades": 996,
+        "net_r": 161.3708,
+        "win_rate": 54.02,
+        "pf": 1.4562,
+        "dd_r": 11.5405,
+        "stress_r": 141.4508,
+        "excluded": {
+          "trades": 0,
+          "net_r": 0.0,
+          "win_rate": null,
+          "pf": null,
+          "dd_r": 0.0,
+          "stress_r": 0.0
+        },
+        "monthly": {
+          "2026-01": {
+            "trades": 87,
+            "net_r": 15.2796,
+            "win_rate": 50.57,
+            "pf": 1.4994,
+            "dd_r": 6.29,
+            "stress_r": 13.5396
+          },
+          "2026-02": {
+            "trades": 86,
+            "net_r": 1.6497,
+            "win_rate": 53.49,
+            "pf": 1.0508,
+            "dd_r": 10.2513,
+            "stress_r": -0.0703
+          },
+          "2026-03": {
+            "trades": 98,
+            "net_r": 17.8872,
+            "win_rate": 53.06,
+            "pf": 1.4771,
+            "dd_r": 7.1234,
+            "stress_r": 15.9272
+          },
+          "2026-04": {
+            "trades": 79,
+            "net_r": -1.6397,
+            "win_rate": 48.1,
+            "pf": 0.9482,
+            "dd_r": 8.8679,
+            "stress_r": -3.2197
+          },
+          "2026-05": {
+            "trades": 96,
+            "net_r": 10.3326,
+            "win_rate": 55.21,
+            "pf": 1.3297,
+            "dd_r": 11.5405,
+            "stress_r": 8.4126
+          },
+          "2026-06": {
+            "trades": 87,
+            "net_r": 7.0471,
+            "win_rate": 54.02,
+            "pf": 1.2156,
+            "dd_r": 8.0941,
+            "stress_r": 5.3071
+          },
+          "2026-07": {
+            "trades": 97,
+            "net_r": 40.851,
+            "win_rate": 59.79,
+            "pf": 2.3226,
+            "dd_r": 5.0575,
+            "stress_r": 38.911
+          },
+          "2026-08": {
+            "trades": 84,
+            "net_r": 17.958,
+            "win_rate": 58.33,
+            "pf": 1.6068,
+            "dd_r": 4.6099,
+            "stress_r": 16.278
+          },
+          "2026-09": {
+            "trades": 98,
+            "net_r": 5.4058,
+            "win_rate": 53.06,
+            "pf": 1.1517,
+            "dd_r": 6.1539,
+            "stress_r": 3.4458
+          },
+          "2026-10": {
+            "trades": 105,
+            "net_r": 10.9591,
+            "win_rate": 47.62,
+            "pf": 1.2757,
+            "dd_r": 7.4539,
+            "stress_r": 8.8591
+          },
+          "2026-11": {
+            "trades": 79,
+            "net_r": 35.6406,
+            "win_rate": 62.03,
+            "pf": 2.6498,
+            "dd_r": 2.4445,
+            "stress_r": 34.0606
+          }
+        }
+      },
+      "Modul": {
+        "trades": 387,
+        "net_r": 127.3514,
+        "win_rate": 51.16,
+        "pf": 1.8648,
+        "dd_r": 11.6906,
+        "stress_r": 119.6114,
+        "excluded": {
+          "trades": 609,
+          "net_r": 34.0194,
+          "win_rate": 55.83,
+          "pf": 1.1647,
+          "dd_r": 11.9692,
+          "stress_r": 21.8394
+        },
+        "monthly": {
+          "2026-01": {
+            "trades": 20,
+            "net_r": 11.4972,
+            "win_rate": 50.0,
+            "pf": 2.4605,
+            "dd_r": 5.2465,
+            "stress_r": 11.0972
+          },
+          "2026-02": {
+            "trades": 25,
+            "net_r": 4.1457,
+            "win_rate": 36.0,
+            "pf": 1.2986,
+            "dd_r": 5.8196,
+            "stress_r": 3.6457
+          },
+          "2026-03": {
+            "trades": 21,
+            "net_r": 14.4076,
+            "win_rate": 52.38,
+            "pf": 2.6008,
+            "dd_r": 4.4644,
+            "stress_r": 13.9876
+          },
+          "2026-04": {
+            "trades": 17,
+            "net_r": -1.2317,
+            "win_rate": 35.29,
+            "pf": 0.8573,
+            "dd_r": 5.1051,
+            "stress_r": -1.5717
+          },
+          "2026-05": {
+            "trades": 24,
+            "net_r": 14.8717,
+            "win_rate": 62.5,
+            "pf": 3.652,
+            "dd_r": 3.2972,
+            "stress_r": 14.3917
+          },
+          "2026-06": {
+            "trades": 32,
+            "net_r": 8.8125,
+            "win_rate": 46.88,
+            "pf": 1.6797,
+            "dd_r": 6.94,
+            "stress_r": 8.1725
+          },
+          "2026-07": {
+            "trades": 49,
+            "net_r": 22.7843,
+            "win_rate": 57.14,
+            "pf": 2.4179,
+            "dd_r": 3.3827,
+            "stress_r": 21.8043
+          },
+          "2026-08": {
+            "trades": 49,
+            "net_r": 21.6681,
+            "win_rate": 61.22,
+            "pf": 2.3517,
+            "dd_r": 3.4505,
+            "stress_r": 20.6881
+          },
+          "2026-09": {
+            "trades": 48,
+            "net_r": 2.7972,
+            "win_rate": 47.92,
+            "pf": 1.1402,
+            "dd_r": 4.9856,
+            "stress_r": 1.8372
+          },
+          "2026-10": {
+            "trades": 52,
+            "net_r": -1.6706,
+            "win_rate": 38.46,
+            "pf": 0.929,
+            "dd_r": 11.6906,
+            "stress_r": -2.7106
+          },
+          "2026-11": {
+            "trades": 50,
+            "net_r": 29.2693,
+            "win_rate": 62.0,
+            "pf": 3.1326,
+            "dd_r": 1.8944,
+            "stress_r": 28.2693
+          }
+        }
+      },
+      "Richtung": {
+        "trades": 402,
+        "net_r": 132.3994,
+        "win_rate": 51.49,
+        "pf": 1.8667,
+        "dd_r": 11.6906,
+        "stress_r": 124.3594,
+        "excluded": {
+          "trades": 594,
+          "net_r": 28.9715,
+          "win_rate": 55.72,
+          "pf": 1.1441,
+          "dd_r": 19.6219,
+          "stress_r": 17.0915
+        },
+        "monthly": {
+          "2026-01": {
+            "trades": 23,
+            "net_r": 15.9547,
+            "win_rate": 52.17,
+            "pf": 2.8144,
+            "dd_r": 4.5273,
+            "stress_r": 15.4947
+          },
+          "2026-02": {
+            "trades": 25,
+            "net_r": 4.1457,
+            "win_rate": 36.0,
+            "pf": 1.2986,
+            "dd_r": 5.8196,
+            "stress_r": 3.6457
+          },
+          "2026-03": {
+            "trades": 25,
+            "net_r": 19.6472,
+            "win_rate": 56.0,
+            "pf": 2.9828,
+            "dd_r": 4.4644,
+            "stress_r": 19.1472
+          },
+          "2026-04": {
+            "trades": 23,
+            "net_r": -2.6971,
+            "win_rate": 34.78,
+            "pf": 0.7632,
+            "dd_r": 4.3029,
+            "stress_r": -3.1571
+          },
+          "2026-05": {
+            "trades": 29,
+            "net_r": 15.1867,
+            "win_rate": 68.97,
+            "pf": 3.1638,
+            "dd_r": 4.1922,
+            "stress_r": 14.6067
+          },
+          "2026-06": {
+            "trades": 46,
+            "net_r": 16.5317,
+            "win_rate": 56.52,
+            "pf": 2.0941,
+            "dd_r": 6.0433,
+            "stress_r": 15.6117
+          },
+          "2026-07": {
+            "trades": 37,
+            "net_r": 16.6916,
+            "win_rate": 51.35,
+            "pf": 2.2433,
+            "dd_r": 3.3827,
+            "stress_r": 15.9516
+          },
+          "2026-08": {
+            "trades": 46,
+            "net_r": 17.1509,
+            "win_rate": 58.7,
+            "pf": 2.0699,
+            "dd_r": 3.4505,
+            "stress_r": 16.2309
+          },
+          "2026-09": {
+            "trades": 48,
+            "net_r": 2.7972,
+            "win_rate": 47.92,
+            "pf": 1.1402,
+            "dd_r": 4.9856,
+            "stress_r": 1.8372
+          },
+          "2026-10": {
+            "trades": 51,
+            "net_r": -1.7789,
+            "win_rate": 37.25,
+            "pf": 0.9244,
+            "dd_r": 11.6906,
+            "stress_r": -2.7989
+          },
+          "2026-11": {
+            "trades": 49,
+            "net_r": 28.7697,
+            "win_rate": 61.22,
+            "pf": 3.0962,
+            "dd_r": 2.394,
+            "stress_r": 27.7897
+          }
+        }
+      },
+      "Kontext": {
+        "trades": 714,
+        "net_r": 156.4633,
+        "win_rate": 51.54,
+        "pf": 1.5855,
+        "dd_r": 9.4176,
+        "stress_r": 142.1833,
+        "excluded": {
+          "trades": 282,
+          "net_r": 4.9076,
+          "win_rate": 60.28,
+          "pf": 1.0567,
+          "dd_r": 23.8219,
+          "stress_r": -0.7324
+        },
+        "monthly": {
+          "2026-01": {
+            "trades": 76,
+            "net_r": 16.0098,
+            "win_rate": 48.68,
+            "pf": 1.5663,
+            "dd_r": 6.1016,
+            "stress_r": 14.4898
+          },
+          "2026-02": {
+            "trades": 69,
+            "net_r": 0.2093,
+            "win_rate": 49.28,
+            "pf": 1.0073,
+            "dd_r": 9.4176,
+            "stress_r": -1.1707
+          },
+          "2026-03": {
+            "trades": 65,
+            "net_r": 23.0438,
+            "win_rate": 52.31,
+            "pf": 1.9648,
+            "dd_r": 4.176,
+            "stress_r": 21.7438
+          },
+          "2026-04": {
+            "trades": 54,
+            "net_r": 1.7932,
+            "win_rate": 44.44,
+            "pf": 1.0815,
+            "dd_r": 8.5539,
+            "stress_r": 0.7132
+          },
+          "2026-05": {
+            "trades": 55,
+            "net_r": 15.23,
+            "win_rate": 54.55,
+            "pf": 1.8601,
+            "dd_r": 8.8428,
+            "stress_r": 14.13
+          },
+          "2026-06": {
+            "trades": 60,
+            "net_r": 14.6914,
+            "win_rate": 53.33,
+            "pf": 1.6606,
+            "dd_r": 7.6309,
+            "stress_r": 13.4914
+          },
+          "2026-07": {
+            "trades": 58,
+            "net_r": 29.8076,
+            "win_rate": 60.34,
+            "pf": 2.61,
+            "dd_r": 3.3827,
+            "stress_r": 28.6476
+          },
+          "2026-08": {
+            "trades": 61,
+            "net_r": 18.518,
+            "win_rate": 57.38,
+            "pf": 1.8614,
+            "dd_r": 3.9879,
+            "stress_r": 17.298
+          },
+          "2026-09": {
+            "trades": 76,
+            "net_r": 1.3577,
+            "win_rate": 48.68,
+            "pf": 1.0442,
+            "dd_r": 7.7638,
+            "stress_r": -0.1623
+          },
+          "2026-10": {
+            "trades": 80,
+            "net_r": 4.7343,
+            "win_rate": 42.5,
+            "pf": 1.133,
+            "dd_r": 9.2273,
+            "stress_r": 3.1343
+          },
+          "2026-11": {
+            "trades": 60,
+            "net_r": 31.068,
+            "win_rate": 60.0,
+            "pf": 2.7055,
+            "dd_r": 1.9888,
+            "stress_r": 29.868
+          }
+        }
+      },
+      "Marktposition": {
+        "trades": 911,
+        "net_r": 164.6631,
+        "win_rate": 53.68,
+        "pf": 1.5012,
+        "dd_r": 10.5984,
+        "stress_r": 146.4431,
+        "excluded": {
+          "trades": 85,
+          "net_r": -3.2922,
+          "win_rate": 57.65,
+          "pf": 0.8694,
+          "dd_r": 9.8564,
+          "stress_r": -4.9922
+        },
+        "monthly": {
+          "2026-01": {
+            "trades": 86,
+            "net_r": 16.1869,
+            "win_rate": 51.16,
+            "pf": 1.5452,
+            "dd_r": 6.29,
+            "stress_r": 14.4669
+          },
+          "2026-02": {
+            "trades": 82,
+            "net_r": 0.9435,
+            "win_rate": 51.22,
+            "pf": 1.029,
+            "dd_r": 10.5,
+            "stress_r": -0.6965
+          },
+          "2026-03": {
+            "trades": 90,
+            "net_r": 21.8503,
+            "win_rate": 55.56,
+            "pf": 1.6669,
+            "dd_r": 5.8813,
+            "stress_r": 20.0503
+          },
+          "2026-04": {
+            "trades": 74,
+            "net_r": -2.0586,
+            "win_rate": 45.95,
+            "pf": 0.9341,
+            "dd_r": 8.8679,
+            "stress_r": -3.5386
+          },
+          "2026-05": {
+            "trades": 91,
+            "net_r": 10.2685,
+            "win_rate": 56.04,
+            "pf": 1.3378,
+            "dd_r": 10.5984,
+            "stress_r": 8.4485
+          },
+          "2026-06": {
+            "trades": 84,
+            "net_r": 8.8035,
+            "win_rate": 54.76,
+            "pf": 1.285,
+            "dd_r": 8.0941,
+            "stress_r": 7.1235
+          },
+          "2026-07": {
+            "trades": 89,
+            "net_r": 41.7298,
+            "win_rate": 59.55,
+            "pf": 2.4805,
+            "dd_r": 5.0575,
+            "stress_r": 39.9498
+          },
+          "2026-08": {
+            "trades": 75,
+            "net_r": 20.8188,
+            "win_rate": 60.0,
+            "pf": 1.8045,
+            "dd_r": 4.8177,
+            "stress_r": 19.3188
+          },
+          "2026-09": {
+            "trades": 81,
+            "net_r": 3.6969,
+            "win_rate": 51.85,
+            "pf": 1.1195,
+            "dd_r": 5.242,
+            "stress_r": 2.0769
+          },
+          "2026-10": {
+            "trades": 90,
+            "net_r": 11.373,
+            "win_rate": 45.56,
+            "pf": 1.3229,
+            "dd_r": 9.2175,
+            "stress_r": 9.573
+          },
+          "2026-11": {
+            "trades": 69,
+            "net_r": 31.0505,
+            "win_rate": 59.42,
+            "pf": 2.4889,
+            "dd_r": 3.3682,
+            "stress_r": 29.6705
+          }
+        }
+      }
+    }
+  },
+  "audit": [
+    {
+      "symbol": "GOLD.pro",
+      "module": "K0",
+      "side": "long",
+      "trades": 65,
+      "net_r": 67.4679,
+      "win_rate": 47.69,
+      "pf": 3.2023,
+      "dd_r": 4.5354,
+      "stress_r": 66.1679,
+      "known_paths": 64,
+      "lost_after_1r": 9,
+      "lost_without_half_r": 16,
+      "winner_gave_back_1r": 4
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K0",
+      "side": "short",
+      "trades": 25,
+      "net_r": 10.3498,
+      "win_rate": 36.0,
+      "pf": 1.7481,
+      "dd_r": 8.4302,
+      "stress_r": 9.8498,
+      "known_paths": 25,
+      "lost_after_1r": 6,
+      "lost_without_half_r": 7,
+      "winner_gave_back_1r": 2
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K1",
+      "side": "long",
+      "trades": 19,
+      "net_r": 12.2847,
+      "win_rate": 68.42,
+      "pf": 3.3177,
+      "dd_r": 2.997,
+      "stress_r": 11.9047,
+      "known_paths": 17,
+      "lost_after_1r": 2,
+      "lost_without_half_r": 2,
+      "winner_gave_back_1r": 1
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K1",
+      "side": "short",
+      "trades": 12,
+      "net_r": -0.499,
+      "win_rate": 50.0,
+      "pf": 0.8978,
+      "dd_r": 3.9346,
+      "stress_r": -0.739,
+      "known_paths": 11,
+      "lost_after_1r": 1,
+      "lost_without_half_r": 4,
+      "winner_gave_back_1r": 1
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K10",
+      "side": "long",
+      "trades": 187,
+      "net_r": 5.4202,
+      "win_rate": 47.59,
+      "pf": 1.0747,
+      "dd_r": 12.6677,
+      "stress_r": 1.6802,
+      "known_paths": 181,
+      "lost_after_1r": 5,
+      "lost_without_half_r": 67,
+      "winner_gave_back_1r": 11
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K10",
+      "side": "short",
+      "trades": 159,
+      "net_r": 18.1321,
+      "win_rate": 49.69,
+      "pf": 1.3379,
+      "dd_r": 10.9083,
+      "stress_r": 14.9521,
+      "known_paths": 153,
+      "lost_after_1r": 2,
+      "lost_without_half_r": 53,
+      "winner_gave_back_1r": 16
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K11",
+      "side": "long",
+      "trades": 88,
+      "net_r": -2.1509,
+      "win_rate": 45.45,
+      "pf": 0.9369,
+      "dd_r": 13.3427,
+      "stress_r": -3.9109,
+      "known_paths": 82,
+      "lost_after_1r": 1,
+      "lost_without_half_r": 33,
+      "winner_gave_back_1r": 9
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K11",
+      "side": "short",
+      "trades": 73,
+      "net_r": 11.3126,
+      "win_rate": 47.95,
+      "pf": 1.432,
+      "dd_r": 5.1536,
+      "stress_r": 9.8526,
+      "known_paths": 69,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 26,
+      "winner_gave_back_1r": 14
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K2",
+      "side": "long",
+      "trades": 28,
+      "net_r": 8.743,
+      "win_rate": 64.29,
+      "pf": 1.9524,
+      "dd_r": 2.3256,
+      "stress_r": 8.183,
+      "known_paths": 28,
+      "lost_after_1r": 2,
+      "lost_without_half_r": 5,
+      "winner_gave_back_1r": 1
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K2",
+      "side": "short",
+      "trades": 18,
+      "net_r": 1.7856,
+      "win_rate": 50.0,
+      "pf": 1.2268,
+      "dd_r": 2.4044,
+      "stress_r": 1.4256,
+      "known_paths": 18,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 8,
+      "winner_gave_back_1r": 4
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K3",
+      "side": "long",
+      "trades": 70,
+      "net_r": 14.9283,
+      "win_rate": 47.14,
+      "pf": 1.4693,
+      "dd_r": 5.3083,
+      "stress_r": 13.5283,
+      "known_paths": 65,
+      "lost_after_1r": 7,
+      "lost_without_half_r": 17,
+      "winner_gave_back_1r": 3
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K3",
+      "side": "short",
+      "trades": 41,
+      "net_r": 10.2048,
+      "win_rate": 51.22,
+      "pf": 1.5727,
+      "dd_r": 7.3895,
+      "stress_r": 9.3848,
+      "known_paths": 38,
+      "lost_after_1r": 2,
+      "lost_without_half_r": 10,
+      "winner_gave_back_1r": 6
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K4",
+      "side": "short",
+      "trades": 48,
+      "net_r": 11.6941,
+      "win_rate": 35.42,
+      "pf": 1.4375,
+      "dd_r": 6.1415,
+      "stress_r": 10.7341,
+      "known_paths": 44,
+      "lost_after_1r": 11,
+      "lost_without_half_r": 10,
+      "winner_gave_back_1r": 3
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K5",
+      "side": "long",
+      "trades": 64,
+      "net_r": 5.0348,
+      "win_rate": 23.44,
+      "pf": 1.1312,
+      "dd_r": 11.093,
+      "stress_r": 3.7548,
+      "known_paths": 62,
+      "lost_after_1r": 8,
+      "lost_without_half_r": 33,
+      "winner_gave_back_1r": 0
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K6",
+      "side": "long",
+      "trades": 10,
+      "net_r": -3.4536,
+      "win_rate": 20.0,
+      "pf": 0.4358,
+      "dd_r": 4.8289,
+      "stress_r": -3.6536,
+      "known_paths": 10,
+      "lost_after_1r": 4,
+      "lost_without_half_r": 4,
+      "winner_gave_back_1r": 0
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K6",
+      "side": "short",
+      "trades": 7,
+      "net_r": 7.9615,
+      "win_rate": 85.71,
+      "pf": 9.9325,
+      "dd_r": 0.8913,
+      "stress_r": 7.8215,
+      "known_paths": 7,
+      "lost_after_1r": 1,
+      "lost_without_half_r": 0,
+      "winner_gave_back_1r": 0
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K7",
+      "side": "long",
+      "trades": 388,
+      "net_r": -16.698,
+      "win_rate": 52.58,
+      "pf": 0.8793,
+      "dd_r": 26.5799,
+      "stress_r": -24.458,
+      "known_paths": 356,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 121,
+      "winner_gave_back_1r": 35
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K7",
+      "side": "short",
+      "trades": 338,
+      "net_r": -20.3377,
+      "win_rate": 55.33,
+      "pf": 0.8229,
+      "dd_r": 35.9269,
+      "stress_r": -27.0977,
+      "known_paths": 313,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 107,
+      "winner_gave_back_1r": 54
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K8",
+      "side": "long",
+      "trades": 16,
+      "net_r": 9.351,
+      "win_rate": 56.25,
+      "pf": 2.9828,
+      "dd_r": 1.9638,
+      "stress_r": 9.031,
+      "known_paths": 16,
+      "lost_after_1r": 2,
+      "lost_without_half_r": 5,
+      "winner_gave_back_1r": 0
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K8",
+      "side": "short",
+      "trades": 16,
+      "net_r": 4.8524,
+      "win_rate": 43.75,
+      "pf": 1.7647,
+      "dd_r": 3.2355,
+      "stress_r": 4.5324,
+      "known_paths": 14,
+      "lost_after_1r": 4,
+      "lost_without_half_r": 2,
+      "winner_gave_back_1r": 0
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K9",
+      "side": "long",
+      "trades": 25,
+      "net_r": 19.587,
+      "win_rate": 72.0,
+      "pf": 5.2446,
+      "dd_r": 2.0011,
+      "stress_r": 19.087,
+      "known_paths": 24,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 6,
+      "winner_gave_back_1r": 3
+    },
+    {
+      "symbol": "GOLD.pro",
+      "module": "K9",
+      "side": "short",
+      "trades": 21,
+      "net_r": 7.3675,
+      "win_rate": 52.38,
+      "pf": 1.9659,
+      "dd_r": 2.4443,
+      "stress_r": 6.9475,
+      "known_paths": 20,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 4,
+      "winner_gave_back_1r": 0
+    },
+    {
+      "symbol": "US100.pro",
+      "module": "K12",
+      "side": "long",
+      "trades": 5,
+      "net_r": -0.8032,
+      "win_rate": 40.0,
+      "pf": 0.6392,
+      "dd_r": 0.9059,
+      "stress_r": -0.9032,
+      "known_paths": 5,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 2,
+      "winner_gave_back_1r": 0
+    },
+    {
+      "symbol": "US100.pro",
+      "module": "K12",
+      "side": "short",
+      "trades": 5,
+      "net_r": 3.3136,
+      "win_rate": 60.0,
+      "pf": 3.0898,
+      "dd_r": 1.5857,
+      "stress_r": 3.2136,
+      "known_paths": 5,
+      "lost_after_1r": 0,
+      "lost_without_half_r": 2,
+      "winner_gave_back_1r": 0
+    }
+  ],
+  "shadow": {
+    "2025": {
+      "pairs": 1380,
+      "original_r": -56.2936,
+      "challenger_r": 7.3405,
+      "original": 639,
+      "opposite": 505,
+      "pause": 236,
+      "unmatched": 655,
+      "unmatched_original_positive": 219,
+      "unmatched_original_r": -43.482
+    },
+    "2026": {
+      "pairs": 2055,
+      "original_r": 154.3523,
+      "challenger_r": 227.4781,
+      "original": 638,
+      "opposite": 632,
+      "pause": 785,
+      "unmatched": 1064,
+      "unmatched_original_positive": 382,
+      "unmatched_original_r": 24.5383
+    }
+  },
+  "source": "MT5 archived Dynamik; candidate-level replay",
+  "cutoff": "2026-01-01",
+  "market_coverage": 1352,
+  "profiles": [
+    "Dynamik",
+    "Modul",
+    "Richtung",
+    "Kontext",
+    "Marktposition"
+  ],
+  "min_history": 30,
+  "prior": 30
+}

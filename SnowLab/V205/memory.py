@@ -27,7 +27,7 @@ class Memory:
                             (uid,timestamp(time),module,side,taken,context))
 
     def resolve(self, uid, available, net_r, mfe_r, mae_r):
-        if not all(math.isfinite(x) for x in (net_r,mfe_r,mae_r)) or mfe_r<0 or mae_r<0:
+        if not math.isfinite(net_r) or (mfe_r is None) != (mae_r is None) or (mfe_r is not None and (not all(math.isfinite(x) for x in (mfe_r,mae_r)) or mfe_r<0 or mae_r<0)):
             raise ValueError("Invalid outcome")
         end = timestamp(available)
         with self.db:
