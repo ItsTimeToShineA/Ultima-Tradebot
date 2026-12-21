@@ -1,0 +1,60 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Ultima · Robustheit</title>
+<style>body{background:#09121f;color:#eff4fc;font:16px system-ui;margin:32px auto;max-width:1300px;padding:0 20px}h1,h2{color:#48dfba}table{border-collapse:collapse;width:100%;margin:16px 0 30px;background:#101f31}th,td{text-align:right;padding:8px;border-bottom:1px solid #223750}th:first-child,td:first-child{text-align:left}th{color:#a2b3c9}p{line-height:1.55}.note{color:#f6c56a}</style>
+<h1>ULTIMA · Kosten und parallele Pfade</h1>
+<p class="note">Bekannte überlappende Entwicklungsfenster; ausschließlich vollständige simulierte Pfade. Kein Portfoliotest, keine Live-Freigabe.</p>
+<p>Der Lernstand verwendet nur zuvor vollständig abgeschlossene Paare. Die vier Referenzen bleiben unverändert. NetPause nutzt ausschließlich die Originalrichtung, wenn ihr historischer mittlerer Pfadertrag nach 0,05 R Zusatzkosten nicht negativ ist. NetPause120 und NetRichtung120 begrenzen das Gedächtnis auf 120. KonsensPause verlangt Zustimmung beider Pausenmodelle. VorsichtRichtung120 zieht zusätzlich einen geschätzten Standardfehler vom Mittelwert ab und verlangt für die Umkehr einen positiven gepaarten Vorsprung nach einem Standardfehler. Dieser Abschlag ist eine Heuristik, kein statistischer Signifikanznachweis. Alle Varianten handeln in der ersten Lernphase unter 30 Paaren wie Original.</p>
+<p>Kapazitätsgrenzen gelten für sämtliche simulierten Goldpfade unabhängig vom Modul. Bei ausgelasteter Kapazität entfallen neue Einträge. Beobachtungen laufen dennoch für alle Kandidaten weiter. Gleichzeitige Ausstiege geben Slots erst in einer späteren Sekunde frei. Keine Lots, Margin, Wiedereinstiegs- oder Kontokonfliktregeln; auch ein echtes Portfolio mit 1 oder 3 Positionen kann andere Ergebnisse erzielen.</p>
+<h2>Keine Slotgrenze · zwölf Fenster</h2>
+<table>
+<tr><th>Profil</th><th>Positiv 0,02 R</th><th>Median R</th><th>Positiv 0,05 R</th><th>Minimum R</th><th>Median R</th><th>Max. DD R</th><th>Positiv 0,10 R</th><th>Median R</th><th>Ausgelassene min–max</th></tr>
+<tr><td>Original</td><td>5</td><td>-53.2549</td><td>3</td><td>-161.3324</td><td>-105.47</td><td>169.8173</td><td>0</td><td>-186.7468</td><td>0–0</td></tr>
+<tr><td>Pause</td><td>12</td><td>42.6159</td><td>9</td><td>-17.1262</td><td>19.6509</td><td>76.6945</td><td>3</td><td>-18.6241</td><td>0–0</td></tr>
+<tr><td>120Pause</td><td>12</td><td>49.7707</td><td>6</td><td>-20.0504</td><td>21.525</td><td>76.6945</td><td>5</td><td>-22.1251</td><td>0–0</td></tr>
+<tr><td>AktuellRichtung</td><td>10</td><td>82.7747</td><td>8</td><td>-57.7392</td><td>38.5243</td><td>92.0189</td><td>2</td><td>-35.1535</td><td>0–0</td></tr>
+<tr><td>NetPause</td><td>12</td><td>50.0148</td><td>11</td><td>-6.3791</td><td>29.1498</td><td>76.6945</td><td>5</td><td>-5.6252</td><td>0–0</td></tr>
+<tr><td>NetPause120</td><td>9</td><td>30.48</td><td>6</td><td>-36.5737</td><td>8.175</td><td>76.6945</td><td>3</td><td>-29.4236</td><td>0–0</td></tr>
+<tr><td>NetRichtung120</td><td>7</td><td>34.9581</td><td>6</td><td>-84.4723</td><td>2.1317</td><td>112.6856</td><td>3</td><td>-57.1433</td><td>0–0</td></tr>
+<tr><td>KonsensPause</td><td>12</td><td>50.0148</td><td>11</td><td>-6.3791</td><td>29.1498</td><td>76.6945</td><td>5</td><td>-5.6252</td><td>0–0</td></tr>
+<tr><td>VorsichtRichtung120</td><td>12</td><td>93.4847</td><td>10</td><td>-5.064</td><td>67.9698</td><td>75.9692</td><td>7</td><td>25.4447</td><td>0–0</td></tr>
+</table>
+<h2>Maximal 1 offene Pfade · zwölf Fenster</h2>
+<table>
+<tr><th>Profil</th><th>Positiv 0,02 R</th><th>Median R</th><th>Positiv 0,05 R</th><th>Minimum R</th><th>Median R</th><th>Max. DD R</th><th>Positiv 0,10 R</th><th>Median R</th><th>Ausgelassene min–max</th></tr>
+<tr><td>Original</td><td>7</td><td>0.3967</td><td>5</td><td>-61.7658</td><td>-22.0434</td><td>73.29</td><td>1</td><td>-59.4434</td><td>765–1338</td></tr>
+<tr><td>Pause</td><td>12</td><td>43.1474</td><td>12</td><td>14.5471</td><td>30.1574</td><td>44.7129</td><td>10</td><td>8.8936</td><td>213–558</td></tr>
+<tr><td>120Pause</td><td>12</td><td>35.6214</td><td>9</td><td>-8.5128</td><td>19.8013</td><td>44.7129</td><td>5</td><td>-3.582</td><td>323–613</td></tr>
+<tr><td>AktuellRichtung</td><td>11</td><td>53.5954</td><td>9</td><td>-34.3057</td><td>33.0413</td><td>49.6235</td><td>6</td><td>-2.0087</td><td>586–1067</td></tr>
+<tr><td>NetPause</td><td>12</td><td>40.106</td><td>12</td><td>19.2051</td><td>29.9878</td><td>44.7129</td><td>12</td><td>12.7134</td><td>212–479</td></tr>
+<tr><td>NetPause120</td><td>12</td><td>32.4322</td><td>11</td><td>-0.9643</td><td>18.216</td><td>44.7129</td><td>3</td><td>-5.1198</td><td>279–522</td></tr>
+<tr><td>NetRichtung120</td><td>10</td><td>31.9263</td><td>8</td><td>-22.9655</td><td>14.0313</td><td>52.9037</td><td>3</td><td>-16.2379</td><td>505–861</td></tr>
+<tr><td>KonsensPause</td><td>12</td><td>40.106</td><td>12</td><td>19.2051</td><td>29.9878</td><td>44.7129</td><td>12</td><td>12.7033</td><td>212–445</td></tr>
+<tr><td>VorsichtRichtung120</td><td>12</td><td>42.4599</td><td>12</td><td>9.5253</td><td>30.2499</td><td>47.1919</td><td>9</td><td>13.1363</td><td>245–489</td></tr>
+</table>
+<h2>Maximal 3 offene Pfade · zwölf Fenster</h2>
+<table>
+<tr><th>Profil</th><th>Positiv 0,02 R</th><th>Median R</th><th>Positiv 0,05 R</th><th>Minimum R</th><th>Median R</th><th>Max. DD R</th><th>Positiv 0,10 R</th><th>Median R</th><th>Ausgelassene min–max</th></tr>
+<tr><td>Original</td><td>5</td><td>-24.6108</td><td>3</td><td>-118.6555</td><td>-68.477</td><td>125.2719</td><td>0</td><td>-137.502</td><td>203–402</td></tr>
+<tr><td>Pause</td><td>12</td><td>46.8857</td><td>12</td><td>5.2253</td><td>26.6977</td><td>65.9357</td><td>3</td><td>-16.0763</td><td>33–132</td></tr>
+<tr><td>120Pause</td><td>12</td><td>51.7452</td><td>9</td><td>-16.1664</td><td>23.4402</td><td>65.9357</td><td>2</td><td>-24.3917</td><td>61–146</td></tr>
+<tr><td>AktuellRichtung</td><td>11</td><td>74.3962</td><td>9</td><td>-47.1113</td><td>34.3312</td><td>85.4951</td><td>3</td><td>-32.4438</td><td>147–325</td></tr>
+<tr><td>NetPause</td><td>12</td><td>52.3363</td><td>12</td><td>8.8032</td><td>35.8064</td><td>65.9357</td><td>7</td><td>5.8872</td><td>33–117</td></tr>
+<tr><td>NetPause120</td><td>11</td><td>33.5817</td><td>10</td><td>-22.7704</td><td>10.7811</td><td>65.9357</td><td>2</td><td>-26.2595</td><td>49–119</td></tr>
+<tr><td>NetRichtung120</td><td>9</td><td>53.5083</td><td>7</td><td>-57.3739</td><td>19.1283</td><td>82.4167</td><td>2</td><td>-38.1718</td><td>128–250</td></tr>
+<tr><td>KonsensPause</td><td>12</td><td>52.3363</td><td>12</td><td>8.8032</td><td>35.8064</td><td>65.9357</td><td>7</td><td>5.877</td><td>33–107</td></tr>
+<tr><td>VorsichtRichtung120</td><td>12</td><td>76.2587</td><td>11</td><td>-9.254</td><td>52.2587</td><td>67.3142</td><td>6</td><td>12.7356</td><td>53–128</td></tr>
+</table>
+<h2>Fortgeführtes Lernen · Januar–November 2026</h2>
+<p>2025 aus Fenster 01, 2026 aus Fenster 12. Keine doppelten Einträge durch Überlappung. Entwicklungsdaten, keine unabhängige Validierung. Kosten 0,05 R.</p>
+<table>
+<tr><th>Profil</th><th>Ohne Grenze: R / DD</th><th>1 Pfad: R / DD</th><th>3 Pfade: R / DD</th></tr>
+<tr><td>Original</td><td>51.6023 / 88.3743</td><td>80.3602 / 29.0411</td><td>49.2651 / 71.6441</td></tr>
+<tr><td>Pause</td><td>182.4944 / 15.1839</td><td>96.1664 / 12.8659</td><td>132.26 / 13.5684</td></tr>
+<tr><td>120Pause</td><td>142.2678 / 27.8608</td><td>50.43 / 17.4167</td><td>84.1989 / 23.6325</td></tr>
+<tr><td>AktuellRichtung</td><td>191.0249 / 45.5633</td><td>86.1412 / 19.2694</td><td>136.5007 / 36.322</td></tr>
+<tr><td>NetPause</td><td>170.9039 / 14.9806</td><td>80.1823 / 14.0248</td><td>121.5333 / 12.5876</td></tr>
+<tr><td>NetPause120</td><td>130.4239 / 23.7313</td><td>52.6448 / 14.0248</td><td>79.5946 / 19.7062</td></tr>
+<tr><td>NetRichtung120</td><td>151.005 / 43.4748</td><td>44.6433 / 23.3618</td><td>114.2928 / 28.3767</td></tr>
+<tr><td>KonsensPause</td><td>170.9039 / 14.9806</td><td>80.1823 / 14.0248</td><td>121.5333 / 12.5876</td></tr>
+<tr><td>VorsichtRichtung120</td><td>148.5655 / 21.1006</td><td>58.7999 / 12.5602</td><td>92.8352 / 20.5779</td></tr>
+</table>
+<p>DD R ist der additive Rückgang geschlossener Pfade einschließlich Stresskosten, kein Equity-Drawdown. Alle Fenster teilen historische Daten. Kursrisiko, Spreadspitzen und Kontorendite müssen separat im MT5-Strategietester geprüft werden.</p></html>

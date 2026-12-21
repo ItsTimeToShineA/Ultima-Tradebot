@@ -12,10 +12,10 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[2]
 SOURCE=ROOT/"SnowLab"/"V203"
 HERE=Path(__file__).resolve().parent
-PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3,"MarktPause":4,"MarktRichtung":5,"AktuellPause":6,"AktuellRichtung":7,"120Pause":8,"120Richtung":9}
+PROFILES={"Dynamik":0,"Beobachten":1,"Pause":2,"Richtung":3,"MarktPause":4,"MarktRichtung":5,"AktuellPause":6,"AktuellRichtung":7,"120Pause":8,"120Richtung":9,"NetPause":10,"Beobachten1Gold":11,"NetPause1Gold":12}
 WINDOWS={f"{m:02}":(date(2025,m,1).isoformat(),(date(2026,m,1)-timedelta(days=1)).isoformat()) for m in range(1,13)}
 WINDOWS["L"]=("2025-01-01","2026-11-30")
-DEFAULT=("Dynamik","Beobachten","Pause","Richtung","AktuellRichtung","120Pause")
+DEFAULT=("Dynamik","Beobachten","Pause","AktuellRichtung","NetPause","Beobachten1Gold","NetPause1Gold")
 EA="SNOW5_V203_WickPattern.mq5"
 HEADER="SNOW5_Validation.mqh"
 
@@ -25,7 +25,7 @@ def replace_once(code,old,new):
     return code.replace(old,new,1)
 
 def patch(ea,validation,mode):
-    if mode not in (1,2,3,4,5,6,7,8,9):
+    if mode not in (1,2,3,4,5,6,7,8,9,10,11,12):
         raise ValueError("Invalid experiment")
     if 'if(!tester)return INIT_FAILED;' not in ea:
         raise ValueError("Tester-only guard missing")
@@ -58,6 +58,28 @@ def patch(ea,validation,mode):
          }
       }
    }''')
+    if mode in (11,12):
+        # A matched cap-only observation control and cap + NetPause variant.
+        # Keep all original limits, including NASDAQ and the global cap of 3.
+        marker="void Enter(SnowSignal &s,datetime t,bool v205Flipped=false)"
+        ea=replace_once(ea,marker,'''int V205GoldCount()
+{
+   int count=0;
+   for(int z=PositionsTotal()-1;z>=0;z--)
+   {
+      if(PositionGetTicket(z)==0||!IsOurs())return -1;
+      if(PositionGetString(POSITION_SYMBOL)==GoldSymbol)count++;
+   }
+   return count;
+}
+'''+marker)
+        gate='   if(count>=3){Skip(t,k,d,"POSITION_CAP");return;}'
+        ea=replace_once(ea,gate,gate+'''
+   int v205GoldCount=V205GoldCount();
+   if(v205GoldCount<0){Skip(t,k,d,"EXPOSURE","V205 gold cap");return;}
+   if(k!=12&&v205GoldCount>=1){Skip(t,k,d,"V205_GOLD_CAP");return;}''')
+        ea=replace_once(ea,"   bool verified=Exposure(pr,pn,pc);",
+            "   bool verified=Exposure(pr,pn,pc);\n   int v205PostGold=V205GoldCount();\n   if(v205PostGold<0||v205PostGold>1)verified=false;")
     # Preserve the pair's original distance and target multiple for the flip.
     # The EA still recalculates broker-rounded stops from the actual quote.
     ea=replace_once(ea,'if(secondLimit<=0&&(k==7||k==8||k==9))',
@@ -68,6 +90,7 @@ def patch(ea,validation,mode):
                     '   if(!tester)return INIT_FAILED;\n   if(!CompareCoinFlip)return INIT_PARAMETERS_INCORRECT;')
     marker='      Metric("depth_only"'
     ea=replace_once(ea,marker,'''      Metric("v205_mode",-1,V205_MODE);
+      Metric("v205_gold_cap",-1,(V205_MODE==11||V205_MODE==12)?1:0);
       Metric("v205_learned",-1,v205Learned);Metric("v205_committed",-1,v205Committed);
       Metric("v205_original",-1,v205Original);Metric("v205_pause",-1,v205Pause);
       Metric("v205_flip",-1,v205Flip);Metric("v205_retry",-1,v205Retry);

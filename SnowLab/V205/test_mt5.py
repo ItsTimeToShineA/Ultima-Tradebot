@@ -49,11 +49,13 @@ def fixture(rows,mode):
                 suggestion,used=contextual_choice(n,a,b,cn,ca,cb)
                 m15,h1,eff=vals or (-1.,-1.,-1.)
                 extra=f" ctx={ctx} cn={cn} ca={ca:.16f} cb={cb:.16f} used={int(used)} m15={m15:.16f} h1={h1:.16f} eff={eff:.16f}"
-            elif mode>=6:
+            elif 6<=mode<=9:
                 xs=past[-(120 if mode>=8 else 60):]
                 rn,ra,rb=len(xs),sum(z[0] for z in xs),sum(z[1] for z in xs)
                 suggestion=choice(rn,ra,rb)
                 extra=f" rn={rn} ra={ra:.16f} rb={rb:.16f}"
+            if mode in (10,12):
+                suggestion=0 if n<30 or a>=.05*n else 2
             act=action(mode,suggestion,0)
             events.append(event(ident,t,k,d,"V205_DECISION",f"n={n} a={a:.16f} b={b:.16f} suggest={suggestion} action={act} retry=0"+extra))
     return events,pairs
@@ -76,6 +78,9 @@ class MT5Tests(unittest.TestCase):
                     self.assertIn("if(!v205Flipped)",ea)
                     self.assertIn("V205Stage(pairTrials[i].signal",val)
                     self.assertIn("now<=v205PendingTime",val)
+                    self.assertEqual("V205GoldCount()" in ea,mode in (11,12))
+                    if mode in (11,12):
+                        self.assertIn("if(v205PostGold<0||v205PostGold>1)verified=false;",ea)
                 else:
                     self.assertNotIn("V205_MODE",ea)
         self.assertEqual((mt5.SOURCE/"WickPattern"/mt5.EA).read_bytes(),original)
@@ -177,7 +182,7 @@ class MT5Tests(unittest.TestCase):
         self.assertEqual(result["original"],expected["original"])
         self.assertEqual(result["flip"],expected["opposite"])
         self.assertEqual(result["pause"],expected["pause"])
-        for mode in (1,2):
+        for mode in (1,2,10,11,12):
             events,pairs=fixture(rows,mode)
             r=verify_events(events,pairs,mode)
             self.assertEqual(r.get("flip",0),0)

@@ -82,7 +82,7 @@ void V205Flush(datetime now)
                v205PCA[k][j][c]=0;
                v205PCB[k][j][c]=0;
             }
-         if(V205_MODE>=6)
+         if(V205_MODE>=6&&V205_MODE<=9)
          {
             // Publish at most one memory window of observations staged in this second,
             // in their original completion order.
@@ -117,7 +117,7 @@ void V205Stage(datetime signal,int k,int d,double a,double b,int ctx)
       v205PCA[k][j][ctx]+=a;
       v205PCB[k][j][ctx]+=b;
    }
-   if(V205_MODE>=6)
+   if(V205_MODE>=6&&V205_MODE<=9)
    {
       int p=v205PRPos[k][j];
       v205PRA[k][j][p]=a;v205PRB[k][j][p]=b;
@@ -154,15 +154,17 @@ int V205Route(datetime t,int k,int d,bool retry,int ctx,double m15,double h1,dou
    }
    int rn=0;
    double ra=0,rb=0;
-   if(V205_MODE>=6)
+   if(V205_MODE>=6&&V205_MODE<=9)
    {
       rn=v205RN[k][j];
       for(int z=0;z<rn;z++){ra+=v205RA[k][j][z];rb+=v205RB[k][j][z];}
       if(rn>=V205_MIN_HISTORY)v205RecentUsed++;
       suggestion=V205Choice(rn,ra,rb);
    }
+   // NetPause: gross original-path mean must cover 0.05 R additional cost.
+   if(V205_MODE==10||V205_MODE==12)suggestion=(n<V205_MIN_HISTORY||a>=0.05*n?0:2);
    int action=suggestion;
-   if(V205_MODE==1 || retry)action=0;
+   if(V205_MODE==1 || V205_MODE==11 || retry)action=0;
    else if((V205_MODE==2||V205_MODE==4||V205_MODE==6||V205_MODE==8)&&action==1)action=2;
    if(retry)v205Retry++;
    if(action==0)v205Original++;
