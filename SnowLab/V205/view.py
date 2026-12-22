@@ -147,6 +147,12 @@ def open_view(app):
             webbrowser.open(path.resolve().as_uri())
         else:
             status.config(text="Die Zusatzprüfung ist noch nicht verfügbar.")
+    def regime_report():
+        path=output/"MT5"/"Regime"/"report.html"
+        if path.is_file():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Der Bericht erscheint nach dem Marktphasentest.")
     def latest():
         file=output/"MT5"/"campaign"/"comparison.json"
         try:
@@ -181,7 +187,9 @@ def open_view(app):
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
         if campaign:
             args=[sys.executable,"-m","SnowLab.V205.campaign"]
-        if trend=="fit":
+        if trend=="regime":
+            args=[sys.executable,"-m","SnowLab.V205.regime"]
+        elif trend=="fit":
             args=[sys.executable,"-m","SnowLab.V205.entry_fit"]
         elif trend=="partial":
             args=[sys.executable,"-m","SnowLab.V205.scaleout"]
@@ -192,7 +200,7 @@ def open_view(app):
         elif portfolio and not campaign and all_profiles.get():
             from .mt5 import PROFILES
             args.extend(["--profiles",*PROFILES])
-        logname="entry-fit.log" if trend=="fit" else "partial-run.log" if trend=="partial" else "exit-run.log" if trend=="exit" else "trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
+        logname="regime.log" if trend=="regime" else "entry-fit.log" if trend=="fit" else "partial-run.log" if trend=="partial" else "exit-run.log" if trend=="exit" else "trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
         try:
             output.mkdir(parents=True,exist_ok=True)
             with (output/logname).open("w",encoding="utf-8") as log:
@@ -202,7 +210,7 @@ def open_view(app):
             status.config(text=str(exc))
             return
         app.v205_portfolio=portfolio
-        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton,regimebutton):
             b.config(state="disabled")
         picker.config(state="disabled")
         check.config(state="disabled")
@@ -214,12 +222,14 @@ def open_view(app):
             win.after(600,lambda:poll(portfolio,logname,campaign,trend))
             return
         app.v205_portfolio=False
-        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton,regimebutton):
             b.config(state="normal")
         picker.config(state="readonly")
         check.config(state="normal")
         status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
-        if trend=="fit" and rc==0:
+        if trend=="regime" and rc==0:
+            regime_report()
+        elif trend=="fit" and rc==0:
             fit_report()
         elif trend=="partial" and rc==0:
             partial_report()
@@ -278,6 +288,9 @@ def open_view(app):
     fitbutton.pack(side="left",padx=(0,8))
     app.button(fitrow,"Einstiegsqualität",fit_report).pack(side="left")
     app.button(fitrow,"Zusatzprüfung",external_report).pack(side="left",padx=8)
+    regimebutton=app.button(fitrow,"StartSchutz testen",lambda:start(True,False,"regime"),True)
+    regimebutton.pack(side="left",padx=(0,8))
+    app.button(fitrow,"Marktphasen & Verluste",regime_report).pack(side="left")
     progress=app.label(win,"","#48dfba",11)
     progress.pack(anchor="w",padx=20,pady=8)
     latest()

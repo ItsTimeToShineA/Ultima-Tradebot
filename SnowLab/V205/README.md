@@ -281,3 +281,28 @@ TeilLernen beobachtete 45, 58 und 16 Situationen, davon 8, 12 und 3 Fortsetzunge
 Das Einstiegsmodell trainiert nur auf abgeschlossenen Goldpositionen der Referenz 2025. Beide Halbjahre müssen je mindestens zehn Trades derselben Trend- und Kerzenklasse enthalten. Der Test lässt nur Klassen mit zweimal negativer R-Summe aus. Positive Klassen erhalten kein zusätzliches Risiko. Die Ergebnisse von 2026 dienen dem Vergleich. Das Projekt kannte diesen Zeitraum bereits vor Entwicklung des Filters. Die Einstiegs- und Ausstiegsversuche werden nicht miteinander vermischt.
 
 Einstieg2025 erreichte im MT5-Test von Januar bis November 2026 bei 991 Positionen +345,59 % und 8,43 % maximalen relativen Equity-Rückgang. Der Filter bewertete 104 Gold-Signale positiv, 882 neutral und pausierte 32. Die pausierte Klasse war in der Referenz 2026 wieder positiv. Geänderte Folgegeschäfte erklären, warum die Tradezahl trotz der Pausen gleich blieb. Die Referenz erzielte +402,16 % bei 8,36 % Rückgang. Keine Übernahme als Standard.
+
+## Marktphasen und Verlustursachen
+
+Im Lernlabor „StartSchutz testen“ und danach „Marktphasen & Verluste“ öffnen.
+Alternativ startet `py -3.13 -m SnowLab.V205.regime` den Vergleich. Die Ergebnisse stehen unter
+`Backtests/V205/MT5/Regime/` in report.html und results.json. Passende MT5-Archive werden erneut geprüft und wiederverwendet.
+
+StartSchutz pausiert unter dem gebuchten Startsaldo schwache Goldsignale anhand abgeschlossener Schattenbeobachtungen.
+Der Erfahrungsfilter sperrt dann zusätzlich Module mit weniger als 30 Beobachtungen. Beide bleiben Testvarianten.
+Jeder Lauf startet neu mit 1.500 Kontoeinheiten und Hebel 1:20.
+
+| Zeitraum und Profil | Dynamik | StartSchutz | Erfahrungsfilter |
+|---|---:|---:|---:|
+| 2023 Gold USD | −3,08 % | −1,74 % | −6,00 % |
+| 2024 Gold USD | −8,73 % | −4,11 % | −5,43 % |
+| 2025 Gold USD | −9,28 % | −5,58 % | −4,65 % |
+| 2025 Portfolio EUR | +42,93 % | +44,57 % | +41,25 % |
+| Jan–Nov 2026 Portfolio EUR | +402,16 % | +402,16 % | +254,85 % |
+
+2024 fehlen Fremdmarktticks für das vollständige Portfolio. 2025 ergibt die eingeschränkte Modulauswahl
+auch mit EUR-Abrechnung −10,24 %. Die Vergleichsprofile sind daher getrennt zu betrachten.
+2024 sank der Verlust von K10 von 64,41 auf 16,60 USD mit StartSchutz. K5 verlor weiterhin 43,35 USD.
+In Abwärtsphasen stieg der Verlust von 14,55 auf 21,79 USD. Im Goldtest 2025 stieg der maximale
+Equity-Drawdown von 13,31 auf 13,93 %. Die Ergebnisse auf bekannten Entwicklungsdaten belegen
+keine allgemeine Profitabilität. Änderungen der Handelsfolge beeinflussen auch spätere Positionsgrößen.
