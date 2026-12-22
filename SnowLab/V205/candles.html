@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultima · Tradejournal</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1250px;background:#0a1321;color:#e1eaf5;font:15px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.03em}
+h2{font-size:21px}small,dt,footer{color:#a7bacd}small{font-weight:600;letter-spacing:2px;color:#65e8c1}
+.filters,nav,.line{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:15px 0}
+label{color:#b4c6d9;font-size:13px}
+select,button{display:block;color:#eef6ff;background:#172b41;border:1px solid #354c65;border-radius:6px;padding:8px 10px;font:inherit;max-width:100%;margin-top:5px}
+button{cursor:pointer}button:disabled{opacity:.4;cursor:default}select:focus,button:hover{border-color:#65e8c1}
+#case{flex:1;min-width:220px}#panel{background:#101f31;border:1px solid #263d57;padding:18px;border-radius:12px}
+svg{display:block;width:100%;min-width:665px}#chart{overflow-x:auto}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:16px;margin:12px 0}
+dd{margin:2px 0 0;font-weight:600}dt,footer{font-size:13px}.line{align-items:center;justify-content:space-between}
+input{accent-color:#69e8bf}.win{color:#69e8bf}.loss{color:#ff9797}footer{margin-top:18px}
+#key{color:#d7e4f6}#group{font-weight:600;color:#65e8c1}#out{font-size:20px;font-weight:600}
+@media(max-width:640px){body{padding:12px}#panel{padding:10px}.filters{gap:7px}nav{gap:4px}#case{order:-1;min-width:100%}}
+</style></head>
+<body>
+<small>ULTIMA &nbsp; / &nbsp; MT5-TRADEJOURNAL</small>
+<h1>Der Einstieg im Kerzenchart</h1>
+<p>Wähle einen historischen Trade. Die erste Ansicht zeigt nur die vor dem Einstieg abgeschlossenen M5-Kerzen.</p>
+<div class="filters">
+<label>Profil<select id="profile"></select></label><label>Jahr<select id="year"></select></label>
+<label>Ergebnis<select id="result"><option value="all">Alle Trades</option><option value="loss">Verluste</option><option value="win">Gewinne</option></select></label>
+<label>Trend<select id="trend"></select></label><label>Kerze<select id="shape"></select></label><label>Modul<select id="module"></select></label>
+<label>Sortierung<select id="order"><option value="date">Zeitlich</option><option value="worst">Größte Verluste zuerst</option><option value="best">Größte Gewinne zuerst</option></select></label>
+</div>
+<p id="group"></p>
+<nav><button id="prev">← Zurück</button><select aria-label="Trade auswählen" id="case"></select><button id="next">Weiter →</button></nav>
+<section id="panel">
+<div class="line"><h2 id="heading"></h2><label><input id="future" type="checkbox">Verlauf nach dem Einstieg zeigen</label></div>
+<div id="chart"></div>
+<p id="key"></p>
+<dl id="detail"></dl>
+<div class="line"><span id="forecast"></span><span id="out"></span></div>
+</section>
+<footer>M5-Bid-Kerzen in Brokerzeit. Der gepunktete Strich trennt das Vorwissen vom späteren Verlauf. Bei Zeitlücken beginnen neue Kerzen nach der Unterbrechung. Die blaue Linie markiert den tatsächlichen Einstiegskurs im Tester. Er kann durch Spread und Ausführungszeit vom Kerzenschluss abweichen. Die spätere Ansicht zeigt bis zu 15 weitere Kerzen einschließlich der Einstiegskerze. Ein Ausstieg kann außerhalb dieses Ausschnitts liegen. Geldbeträge sind im Tester gebuchte Ergebnisse einschließlich Swaps. Keine zusätzliche Gebührenannahme, keine Liveorders.</footer>
+<script>
+const data=/*DATA*/[];
+const el=id=>document.getElementById(id);
+const fmt=(n,d=2)=>n==null?'–':n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=x=>x==null?'–':fmt(100*x,1)+' %';
+const filters=['profile','year','trend','shape','module'];
+for(const k of filters){
+  const node=el(k);
+  if(!['profile','year'].includes(k))node.add(new Option('Alle',''));
+  for(const name of [...new Set(data.map(t=>t[k]))].sort())node.add(new Option(name,name));
+}
+if(data.some(t=>t.profile==='TrendWick'))el('profile').value='TrendWick';
+let rows=[];
+function select(){
+  rows=data.filter(t=>filters.every(k=>!el(k).value||t[k]===el(k).value)&&
+    (el('result').value==='all'||(el('result').value==='loss'?t.net<0:t.net>0)));
+  const sort=el('order').value;
+  rows.sort((a,b)=>sort==='date'?a.enter.localeCompare(b.enter):sort==='best'?b.net-a.net:a.net-b.net);
+  const sel=el('case');
+  sel.replaceChildren();
+  rows.forEach((t,i)=>sel.add(new Option((i+1)+' · '+t.enter+' · '+t.side+' · '+t.module,i)));
+  el('group').textContent=rows.length?rows.length+' Trades in der Auswahl · '+fmt(rows.reduce((s,t)=>s+t.net,0))+' € gebucht':'Keine passenden Trades. Bitte einen Filter zurücksetzen.';
+  show();
+}
+function show(){
+  const i=el('case').selectedIndex,t=rows[i];
+  el('panel').hidden=!t;
+  el('prev').disabled=i<=0;el('next').disabled=i>=rows.length-1;
+  if(!t)return;
+  const future=el('future').checked;
+  el('heading').textContent=t.symbol+' · '+t.side+' · '+t.module+' · '+t.enter;
+  const bars=future?t.before.concat(t.after):t.before;
+  const hi=Math.max(t.price,...bars.map(b=>b[2])),lo=Math.min(t.price,...bars.map(b=>b[3]));
+  const span=Math.max(hi-lo,.01),y=v=>30+245*(hi-v)/span,dx=875/Math.max(1,bars.length),x=i=>20+dx*(i+.5);
+  const split=20+dx*t.before.length,blue='#81c6ff';
+  let svg='<svg role="img" aria-label="Kerzenchart mit Einstiegskurs" viewBox="0 0 1000 325">';
+  if(future)svg+='<rect x="'+split+'" y="12" width="'+(895-split)+'" height="277" fill="#192d46"/>';
+  const line=(x1,y1,x2,y2,c,d='')=>'<line x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'" stroke="'+c+'" stroke-dasharray="'+d+'"/>';
+  const label=(x,y,s,c)=>'<text x="'+x+'" y="'+y+'" font-size="13" fill="'+c+'">'+s+'</text>';
+  for(let k=0;k<=4;k++){
+    const price=hi-span*k/4;
+    svg+=line(20,y(price),895,y(price),'#2d4258');
+    if(Math.abs(y(price)-y(t.price))>18)svg+=label(907,y(price)+4,fmt(price),'#a6bed6');
+  }
+  bars.forEach(([ts,o,h,l,c],j)=>{
+    const col=c>=o?'#62dcb4':'#ff8787';
+    svg+='<g><title>'+ts+' · O '+fmt(o)+' H '+fmt(h)+' L '+fmt(l)+' C '+fmt(c)+'</title>';
+    svg+=line(x(j),y(h),x(j),y(l),col)+'<rect x="'+(x(j)-dx*.3)+'" y="'+Math.min(y(o),y(c))+'" width="'+dx*.6+'" height="'+Math.max(1,Math.abs(y(o)-y(c)))+'" fill="'+col+'"/></g>';
+    if(j%Math.ceil(bars.length/6)===0)svg+=label(x(j)-15,308,ts.slice(11),'#a6bed6');
+  });
+  svg+=line(20,y(t.price),895,y(t.price),blue,'7 5')+label(907,y(t.price)+4,fmt(t.price),blue);
+  svg+=line(split,12,split,289,'#ffe19f','3 4')+label(split-47,12,'Start','#ffe19f');
+  el('chart').innerHTML=svg+'</svg>';
+  el('key').textContent=t.trend+' · '+t.shape+' · Einstieg '+fmt(t.price)+' · Stop '+fmt(t.sl)+' · Ziel '+fmt(t.tp);
+  const showData=[['M15-Trendwert',fmt(t.m15)],['H1-Trendwert',fmt(t.h1)],['Körperanteil',pct(t.body==null?null:Math.abs(t.body))],['Unterer Docht',pct(t.lower)],['Oberer Docht',pct(t.upper)]];
+  el('detail').innerHTML=showData.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('');
+  el('forecast').textContent=t.n==null?'Referenz ohne TrendWick-Filter':t.n+' frühere Fälle mit diesem Trend und Kerzenbild · Schätzwert '+fmt(t.score,3)+' R';
+  el('out').className=t.net<0?'loss':'win';
+  el('out').textContent=future?t.exit+' · '+fmt(t.close)+' · '+fmt(t.net)+' €':'';
+}
+for(const k of [...filters,'order','result'])el(k).onchange=select;
+el('case').onchange=show;el('future').onchange=show;
+for(const k of ['prev','next'])el(k).onclick=()=>{el('case').selectedIndex+=k==='prev'?-1:1;show()};
+select();
+</script></body></html>

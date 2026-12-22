@@ -105,7 +105,34 @@ def open_view(app):
         except (OSError,ValueError,KeyError):
             pass
         status.config(text="Die Kostenanalyse steht nach dem vollständigen Serientest bereit.")
-    def start(portfolio=False,campaign=False):
+    def entry_report(native=False):
+        file=output/"MT5"/"TrendWick"/"comparison.html" if native else output/"entries.html"
+        if file.is_file():
+            webbrowser.open(file.resolve().as_uri())
+        else:
+            status.config(text="Noch kein TrendWick-Test vorhanden." if native else "Zuerst „Neu lernen und auswerten“ starten.")
+    def candles_report():
+        file=output/"MT5"/"TrendWick"/"candles.html"
+        if file.is_file():
+            webbrowser.open(file.resolve().as_uri())
+        else:
+            status.config(text="Der Kerzenchart steht nach dem TrendWick-Test bereit.")
+    def latest():
+        file=output/"MT5"/"campaign"/"comparison.json"
+        try:
+            data=json.loads(file.read_text(encoding="utf-8"))
+            results=data["results"]
+            last=results[-1] if results else None
+            hint=f'{len(results)} von {len(data["windows"])*len(data["profiles"])} MT5-Läufen geprüft'
+            if last:
+                hint+=f'   ·   {last["profile"]} {last["start"][:4]}   ·   {last["return_pct"]:+.2f} %   ·   Equity-DD {last["equity_dd_pct"]:.2f} %'
+            if data["status"] in ("failed","blocked"):
+                hint+="   ·   Serie angehalten"
+            progress.config(text=hint.replace(".",","))
+        except (OSError,ValueError,KeyError):
+            progress.config(text="Noch keine MT5-Serie verfügbar.")
+        win.after(5000,latest)
+    def start(portfolio=False,campaign=False,trend=False):
         if getattr(app,"v205_proc",None) is not None and app.v205_proc.poll() is None:
             status.config(text="Eine Auswertung läuft bereits.")
             return
@@ -115,14 +142,21 @@ def open_view(app):
         if portfolio and sys.platform!="win32":
             status.config(text="Für MT5-Tests wird Windows benötigt.")
             return
+        if portfolio:
+            from SnowLab.V203.tester import terminal_open
+            if terminal_open():
+                status.config(text="MT5 ist bereits geöffnet. Ein laufender Test bleibt unberührt.")
+                return
         window=selected_window()
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
         if campaign:
             args=[sys.executable,"-m","SnowLab.V205.campaign"]
-        if portfolio and not campaign and all_profiles.get():
+        if trend:
+            args=[sys.executable,"-m","SnowLab.V205.trend_mt5"]
+        elif portfolio and not campaign and all_profiles.get():
             from .mt5 import PROFILES
             args.extend(["--profiles",*PROFILES])
-        logname="campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
+        logname="trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
         try:
             output.mkdir(parents=True,exist_ok=True)
             with (output/logname).open("w",encoding="utf-8") as log:
@@ -132,24 +166,26 @@ def open_view(app):
             status.config(text=str(exc))
             return
         app.v205_portfolio=portfolio
-        for b in (button,mt5button,campaignbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton):
             b.config(state="disabled")
         picker.config(state="disabled")
         check.config(state="disabled")
         status.config(text="MT5-Portfoliotests laufen nacheinander …" if portfolio else "Lernen und historische Auswertung laufen …")
-        win.after(300,lambda:poll(portfolio,logname,campaign))
-    def poll(portfolio,logname,campaign):
+        win.after(300,lambda:poll(portfolio,logname,campaign,trend))
+    def poll(portfolio,logname,campaign,trend):
         rc=app.v205_proc.poll()
         if rc is None:
-            win.after(600,lambda:poll(portfolio,logname,campaign))
+            win.after(600,lambda:poll(portfolio,logname,campaign,trend))
             return
         app.v205_portfolio=False
-        for b in (button,mt5button,campaignbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton):
             b.config(state="normal")
         picker.config(state="readonly")
         check.config(state="normal")
         status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
-        if campaign:
+        if trend and rc==0:
+            entry_report(True)
+        elif campaign:
             campaign_report()
         elif rc==0:
             portfolio_report() if portfolio else show()
@@ -175,9 +211,19 @@ def open_view(app):
     seriesrow.pack(fill="x",padx=20,pady=(4,6))
     campaignbutton=app.button(seriesrow,"Serientest 2025 + 2026",lambda:start(True,True),True)
     campaignbutton.pack(side="left",padx=(0,8))
-    app.button(seriesrow,"Serienbericht",campaign_report).pack(side="left",padx=(0,8))
+    app.button(seriesrow,"MT5-Renditen",campaign_report).pack(side="left",padx=(0,8))
     app.button(seriesrow,"Kosten & Module",review_report).pack(side="left",padx=(0,8))
     app.button(seriesrow,"Stresstests",resilience_report).pack(side="left")
+    trendrow=tk.Frame(win,bg="#09121f")
+    trendrow.pack(fill="x",padx=20,pady=(4,6))
+    app.button(trendrow,"Trend & Dochte",entry_report).pack(side="left",padx=(0,8))
+    trendbutton=app.button(trendrow,"TrendWick testen",lambda:start(True,False,True),True)
+    trendbutton.pack(side="left",padx=(0,8))
+    app.button(trendrow,"TrendWick-Renditen",lambda:entry_report(True)).pack(side="left",padx=(0,8))
+    app.button(trendrow,"Tradejournal & Kerzen",candles_report).pack(side="left")
+    progress=app.label(win,"","#48dfba",11)
+    progress.pack(anchor="w",padx=20,pady=8)
+    latest()
     check=tk.Checkbutton(win,text="MT5-Einzelvergleich mit allen 17 Profilen (Serientest immer mit 8 Profilen)",variable=all_profiles,
                          bg="#09121f",fg="#eff4fc",selectcolor="#101f31",activebackground="#09121f",activeforeground="#eff4fc")
     check.pack(anchor="w",padx=20,pady=(4,0))

@@ -216,3 +216,11 @@ Für die vollständigen Softwaretests in PowerShell im Projektordner:
 $tests = Get-ChildItem SnowLab/V205/test_*.py | ForEach-Object { "SnowLab.V205." + $_.BaseName }
 py -3.13 -m unittest @tests
 ```
+
+### TrendWick und Tradejournal
+
+„Trend & Dochte“ öffnet die chronologische Auswertung der archivierten Dynamik-Trades. Die Datenbank `Backtests/V205/entries.sqlite` enthält jede Position einmal und speichert auch Verluste und die vor dem Einstieg bekannten Fallzahlen. Ein kompletter Durchlauf baut die Lerngeschichte neu auf. Das Archiv lernt auch aus hypothetisch verworfenen Trades.
+
+„TrendWick testen“ oder `py -3.13 -m SnowLab.V205.trend_mt5` benötigt die geprüfte Serie. Der separate Tester-Kandidat lernt mit leerem Startzustand pro Zeitraum ausschließlich aus zuvor geschlossenen eigenen Testpositionen. Die Trendrichtung beruht auf der normierten Bewegung von fünf abgeschlossenen M15- und H1-Schlusskursen aus M5-Bars. M5-Kerzen werden nach Körper, Dochten und Rückkehr über frühere Extrempunkte eingeordnet. Ab je 30 Beobachtungen in Modul/Richtung und Trend/Kerzenform kann das Modell bei zwei nicht positiven Schätzungen pausieren. Wiedereinstiege bleiben geschützt. Nach vier Pausen je Modul und Richtung ist die nächste sonst zulässige Gelegenheit offen. Alle ursprünglichen Risikoprüfungen bleiben aktiv. Es gibt keine automatische Liveübernahme.
+
+Die unabhängige Prüfung rekonstruiert die Entscheidungen aus historischen Kerzen und Dealjournalen. Die Berichte und das interaktive Tradejournal stehen nach erfolgreichem Abschluss unter `Backtests/V205/MT5/TrendWick`. Das Journal trennt die bis zum Einstieg bekannten Kerzen vom nachträglich einblendbaren Verlauf. Die einzelnen Testerarchive enthalten separate Lernjournale, damit überlappende Tests keine Trades mehrfach in ein gemeinsames Modell einspeisen.

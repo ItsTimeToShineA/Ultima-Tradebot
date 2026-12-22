@@ -175,6 +175,9 @@ def run(root, dest):
                     ("meta_results.json",json.dumps(meta_data,indent=2,ensure_ascii=False,allow_nan=False)),
                     ("meta_report.html",meta.report(meta_data))]
     write_memory(rows,dest/"experience.sqlite")
+    if root.resolve()==ROOT.resolve():
+        from .entries import train
+        train(rows,dest,"Historisches Dynamik-Archiv · 2025 und Januar bis November 2026. Fortlaufende Lerngeschichte, getrennte ursprüngliche Testkonten.")
     for name, text in (("results.json",json.dumps(data,indent=2,allow_nan=False)),
                        ("decisions.json",json.dumps(decisions,indent=2,allow_nan=False)),
                        ("pair_benchmark.json",json.dumps(pairs,indent=2,ensure_ascii=False,allow_nan=False)),

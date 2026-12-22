@@ -194,7 +194,11 @@ Keine Prognose und keine Freigabe für den Livehandel.</p>''']
 
 
 def publish(output, data):
-    rows = [details(output, r) for r in checked_series(data)]
+    from .entries import train_pass
+    rows = []
+    for r in checked_series(data):
+        rows.append(details(output,r))
+        train_pass(output,r)
     html = render(rows)
     folder = output / "campaign"
     atomic_write(folder/"review.json", json.dumps(rows, indent=2, allow_nan=False, ensure_ascii=False))
