@@ -228,3 +228,16 @@ Die unabhängige Prüfung rekonstruiert die Entscheidungen aus historischen Kerz
 ### Zusatzprüfung der Einstiegspausen
 
 „Lernfilter prüfen“ öffnet den Vergleich über zwölf überlappende historische Jahresfenster. „Neu lernen und auswerten“ oder `py -3.13 -m SnowLab.V205.confirmation` berechnet die Varianten neu. Die Prüfung der letzten 30 Trades und die Beschränkung auf uneinheitliche Trends bleiben Vergleichsvarianten im Offline-Test. Die erste erzielte nur in einem Fenster einen höheren Ertrag als der bisherige Filter, die zweite in fünf Fenstern bei einem Gleichstand. Die ursprüngliche MT5-Regel bleibt aktiv. Die Überprüfung der bereits verfügbaren Abschlüsse verwendet eine chronologisch sortierte Liste und schließt Ergebnisse derselben Sekunde aus.
+
+### Geprüfte native Ergebnisse vom 22.12.2026
+
+Abgeschlossene MT5-Tests auf historischen Ticks mit je 1.500 EUR, Hebel 1:20 und leerem Lernstand. Beide Beobachtungskontrollen stimmten mit Dynamik überein.
+
+| Zeitraum | Profil | MT5 netto | Rendite | Equity-DD | Profitfaktor | Trades | Rendite mit Gebührenansatz |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 2025 | Dynamik | 643,90 € | 42,93 % | 15,84 % | 1,28 | 732 | 40,09 % |
+| 2025 | TrendWick | 644,31 € | 42,95 % | 14,55 % | 1,29 | 585 | 40,39 % |
+| Jan.–Nov. 2026 | Dynamik | 6.032,40 € | 402,16 % | 8,36 % | 1,77 | 991 | 393,80 % |
+| Jan.–Nov. 2026 | TrendWick | 5.682,38 € | 378,83 % | 8,10 % | 1,72 | 985 | 370,59 % |
+
+TrendWick lernte 2026 aus allen 985 abgeschlossenen Testpositionen und pausierte bei 30 von 1.015 Entscheidungen. Der geringere Rückgang ging mit 350,02 EUR weniger Gewinn einher. Der Filter bleibt eine Forschungsvariante. Die bekannten Zeiträume liefern keinen unabhängigen Nachweis für künftige Erträge. Roharchive bleiben lokal.
