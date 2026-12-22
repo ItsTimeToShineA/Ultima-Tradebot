@@ -117,6 +117,12 @@ def open_view(app):
             webbrowser.open(file.resolve().as_uri())
         else:
             status.config(text="Der Kerzenchart steht nach dem TrendWick-Test bereit.")
+    def confirmation_report():
+        path=output/"confirmation.html"
+        if path.is_file():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Zuerst „Neu lernen und auswerten“ starten.")
     def latest():
         file=output/"MT5"/"campaign"/"comparison.json"
         try:
@@ -221,6 +227,7 @@ def open_view(app):
     trendbutton.pack(side="left",padx=(0,8))
     app.button(trendrow,"TrendWick-Renditen",lambda:entry_report(True)).pack(side="left",padx=(0,8))
     app.button(trendrow,"Tradejournal & Kerzen",candles_report).pack(side="left")
+    app.button(trendrow,"Lernfilter prüfen",confirmation_report).pack(side="left",padx=(8,0))
     progress=app.label(win,"","#48dfba",11)
     progress.pack(anchor="w",padx=20,pady=8)
     latest()

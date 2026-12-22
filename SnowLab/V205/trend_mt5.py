@@ -47,6 +47,11 @@ def audit(events, trades, stats, snapshot=entries.context):
     by_id={x.uid:x for x in trades}
     if len(by_id)!=len(trades) or not trades:
         raise ValueError("Fehlende oder doppelte Trades")
+    # Inspect each closing time once. Same-second exits are unavailable.
+    ordered=iter(sorted(trades,key=lambda x:x.exit))
+    upcoming=next(ordered,None)
+    expected=0
+    latest_learned=-1
     filled=set()
     previous=None
     last=0
@@ -70,6 +75,7 @@ def audit(events, trades, stats, snapshot=entries.context):
                 or (item.module,d)!=(x.module,x.side) or not math.isclose(x.r,float(value),abs_tol=1e-8)):
                 raise ValueError("Abweichendes Trade-Ergebnis")
             learned.add(uid)
+            latest_learned=max(latest_learned,x.exit)
             for key in entries.keys(x,snapshot(x)):
                 if key is not None:
                     history[key][0]+=1
@@ -83,7 +89,11 @@ def audit(events, trades, stats, snapshot=entries.context):
             filled.add(uid)
             previous=None
         else:
-            if learned!={uid for uid,x in by_id.items() if x.exit<now}:
+            while upcoming is not None and upcoming.exit<now:
+                expected+=1
+                upcoming=next(ordered,None)
+            # Unique, validated IDs plus the strict cutoff imply exact set equality.
+            if latest_learned>=now or len(learned)!=expected:
                 raise ValueError("Lernstand enthält falsche Abschlüsse")
             decisions+=1
             tr,shape,n,nj,logged_base,logged_est,retry,paused=e["details"].split()

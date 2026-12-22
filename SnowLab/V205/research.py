@@ -177,6 +177,8 @@ def run(root, dest):
     write_memory(rows,dest/"experience.sqlite")
     if root.resolve()==ROOT.resolve():
         from .entries import train
+        from .confirmation import run as compare_filters
+        compare_filters(dest)
         train(rows,dest,"Historisches Dynamik-Archiv · 2025 und Januar bis November 2026. Fortlaufende Lerngeschichte, getrennte ursprüngliche Testkonten.")
     for name, text in (("results.json",json.dumps(data,indent=2,allow_nan=False)),
                        ("decisions.json",json.dumps(decisions,indent=2,allow_nan=False)),
