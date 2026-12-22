@@ -14,7 +14,7 @@ def open_view(app):
     snapshot=root/"SnowLab"/"V205"/"report.html"
     win=tk.Toplevel(app,bg="#09121f")
     win.title("ULTIMA · V205 Lernlabor")
-    win.geometry("1100x540")
+    win.geometry("1100x600")
     head=tk.Frame(win,bg="#09121f")
     head.pack(fill="x",padx=20,pady=16)
     app.label(head,"V205 · Selbstlernende Forschung","#48dfba",17,True).pack(anchor="w")
@@ -129,6 +129,24 @@ def open_view(app):
             webbrowser.open(path.resolve().as_uri())
         else:
             status.config(text="Der Vergleich erscheint nach dem Ausstiegstest.")
+    def partial_report():
+        path=output/"MT5"/"ScaleOut"/"report.html"
+        if path.is_file():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Der Bericht erscheint nach dem Teilgewinn-Test.")
+    def fit_report():
+        path=output/"MT5"/"Entries2025"/"report.html"
+        if path.is_file():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Der Bericht erscheint nach dem Einstiegstest.")
+    def external_report():
+        path=output/"MT5"/"ScaleOut"/"external.html"
+        if path.is_file():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Die Zusatzprüfung ist noch nicht verfügbar.")
     def latest():
         file=output/"MT5"/"campaign"/"comparison.json"
         try:
@@ -163,14 +181,18 @@ def open_view(app):
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
         if campaign:
             args=[sys.executable,"-m","SnowLab.V205.campaign"]
-        if trend=="exit":
+        if trend=="fit":
+            args=[sys.executable,"-m","SnowLab.V205.entry_fit"]
+        elif trend=="partial":
+            args=[sys.executable,"-m","SnowLab.V205.scaleout"]
+        elif trend=="exit":
             args=[sys.executable,"-m","SnowLab.V205.continuation"]
         elif trend:
             args=[sys.executable,"-m","SnowLab.V205.trend_mt5"]
         elif portfolio and not campaign and all_profiles.get():
             from .mt5 import PROFILES
             args.extend(["--profiles",*PROFILES])
-        logname="exit-run.log" if trend=="exit" else "trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
+        logname="entry-fit.log" if trend=="fit" else "partial-run.log" if trend=="partial" else "exit-run.log" if trend=="exit" else "trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
         try:
             output.mkdir(parents=True,exist_ok=True)
             with (output/logname).open("w",encoding="utf-8") as log:
@@ -180,7 +202,7 @@ def open_view(app):
             status.config(text=str(exc))
             return
         app.v205_portfolio=portfolio
-        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton):
             b.config(state="disabled")
         picker.config(state="disabled")
         check.config(state="disabled")
@@ -192,12 +214,16 @@ def open_view(app):
             win.after(600,lambda:poll(portfolio,logname,campaign,trend))
             return
         app.v205_portfolio=False
-        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton):
             b.config(state="normal")
         picker.config(state="readonly")
         check.config(state="normal")
         status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
-        if trend=="exit" and rc==0:
+        if trend=="fit" and rc==0:
+            fit_report()
+        elif trend=="partial" and rc==0:
+            partial_report()
+        elif trend=="exit" and rc==0:
             exit_report()
         elif trend and rc==0:
             entry_report(True)
@@ -243,6 +269,15 @@ def open_view(app):
     exitbutton=app.button(exits,"Trendfortsetzung testen",lambda:start(True,False,"exit"),True)
     exitbutton.pack(side="left",padx=(0,8))
     app.button(exits,"Ausstiege vergleichen",exit_report).pack(side="left")
+    partialbutton=app.button(exits,"Teilgewinne testen",lambda:start(True,False,"partial"),True)
+    partialbutton.pack(side="left",padx=8)
+    app.button(exits,"Teilgewinn-Bericht",partial_report).pack(side="left")
+    fitrow=tk.Frame(win,bg="#09121f")
+    fitrow.pack(fill="x",padx=20,pady=(4,6))
+    fitbutton=app.button(fitrow,"Einstiege lernen und testen",lambda:start(True,False,"fit"),True)
+    fitbutton.pack(side="left",padx=(0,8))
+    app.button(fitrow,"Einstiegsqualität",fit_report).pack(side="left")
+    app.button(fitrow,"Zusatzprüfung",external_report).pack(side="left",padx=8)
     progress=app.label(win,"","#48dfba",11)
     progress.pack(anchor="w",padx=20,pady=8)
     latest()

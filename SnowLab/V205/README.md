@@ -254,3 +254,30 @@ Im Lernlabor „Trendfortsetzung testen“ oder `py -3.13 -m SnowLab.V205.contin
 | TrendLate | 42,62 % / 16,08 % | 350,22 % / 8,50 % | 2 / 22 |
 
 Keine der drei Varianten verbessert Rendite oder Rückgang gegenüber Dynamik in diesen Fenstern. Sie bleiben separate Testerprofile. Jede Neuberechnung prüft die Richtung der Stopänderungen, die einmalige Zielanhebung und die Anzahl der Verlängerungen anhand der Ereignisse. Veränderte Haltedauern beeinflussen Folgegeschäfte.
+
+### Teilgewinne, Fortsetzungslernen und Einstiegsqualität
+
+Im V205-Lernlabor öffnen die Schaltflächen „Teilgewinne testen“ und „Einstiege lernen und testen“ getrennte Serien. Alternativ im Projektordner mit Python 3.13 ausführen.
+
+```powershell
+py -3.13 -m SnowLab.V205.scaleout
+py -3.13 -m SnowLab.V205.scaleout --external
+py -3.13 -m SnowLab.V205.entry_fit
+```
+
+Alle Versuche laufen als isolierte MT5-Einzeltests mit der vorhandenen Testersperre. Dynamik bleibt unverändert. Teil50 und TeilTrend schließen bei 90 % des Gold-Zielwegs mit bestätigtem M15/H1-Trend höchstens die Hälfte. Die Menge wird auf den Volumenschritt abgerundet. Beide Teile müssen die Mindestgröße erreichen. Der Rest behält das Ziel bzw. erhält 135 % der ursprünglichen Distanz. Ein vorhandener engerer Stop bleibt bestehen.
+
+TeilLernen trennt die Situationen nach Richtung und M15-Kerzenrichtung. Eine Fortsetzung erfordert ab der nächsten Sekunde einen Tick bei 135 % vor einem Rücklauf auf 70 % innerhalb einer Stunde. Nach acht abgeschlossenen Beobachtungen je Gruppe darf bei einer geglätteten Quote (Treffer + 1) / (Beispiele + 2) von mindestens 60 % geteilt und verlängert werden. Dieses Kriterium ist eine Forschungshypothese. Unabhängig von der Freigabe bleiben die Kurse für die Auswertung beobachtbar. Die vier Zählerpaare starten bei jedem Test neu. Abrechnungen prüfen Volumina und Buchungen pro Positionskennung einschließlich Kosten, Teil- und Restabschluss.
+
+| Profil | 2025 | Januar bis November 2026 | Gold 2024 USD |
+|---|---:|---:|---:|
+| Dynamik | +42,93 % | +402,16 % | −8,73 % |
+| Teil50 | +35,26 % | +317,76 % | −9,03 % |
+| TeilTrend | +24,53 % | +274,18 % | −8,24 % |
+| TeilLernen | +42,93 % | +402,16 % | −8,73 % |
+
+TeilLernen beobachtete 45, 58 und 16 Situationen, davon 8, 12 und 3 Fortsetzungen. Keine Freigaben. Der eingeschränkte Goldtest 2024 verwendet ein USD-Konto ohne Fremdsignale. 2024 war für andere Strategien bereits bekannt. Für den 21.12.2026 lagen bei der Zusatzprüfung nur 237 Minuten und keine Trades vor. Die gespeicherten Teststände sind keine unabhängigen Nachweise. Für einen späteren vollständigen Tageslauf einen eigenen Archivpfad verwenden.
+
+Das Einstiegsmodell trainiert nur auf abgeschlossenen Goldpositionen der Referenz 2025. Beide Halbjahre müssen je mindestens zehn Trades derselben Trend- und Kerzenklasse enthalten. Der Test lässt nur Klassen mit zweimal negativer R-Summe aus. Positive Klassen erhalten kein zusätzliches Risiko. Die Ergebnisse von 2026 dienen dem Vergleich. Das Projekt kannte diesen Zeitraum bereits vor Entwicklung des Filters. Die Einstiegs- und Ausstiegsversuche werden nicht miteinander vermischt.
+
+Einstieg2025 erreichte im MT5-Test von Januar bis November 2026 bei 991 Positionen +345,59 % und 8,43 % maximalen relativen Equity-Rückgang. Der Filter bewertete 104 Gold-Signale positiv, 882 neutral und pausierte 32. Die pausierte Klasse war in der Referenz 2026 wieder positiv. Geänderte Folgegeschäfte erklären, warum die Tradezahl trotz der Pausen gleich blieb. Die Referenz erzielte +402,16 % bei 8,36 % Rückgang. Keine Übernahme als Standard.
