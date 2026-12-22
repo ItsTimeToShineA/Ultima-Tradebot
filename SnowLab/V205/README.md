@@ -241,3 +241,16 @@ Abgeschlossene MT5-Tests auf historischen Ticks mit je 1.500 EUR, Hebel 1:20 und
 | Jan.–Nov. 2026 | TrendWick | 5.682,38 € | 378,83 % | 8,10 % | 1,72 | 985 | 370,59 % |
 
 TrendWick lernte 2026 aus allen 985 abgeschlossenen Testpositionen und pausierte bei 30 von 1.015 Entscheidungen. Der geringere Rückgang ging mit 350,02 EUR weniger Gewinn einher. Der Filter bleibt eine Forschungsvariante. Die bekannten Zeiträume liefern keinen unabhängigen Nachweis für künftige Erträge. Roharchive bleiben lokal.
+
+### Trendfortsetzungen und Ausstiege
+
+Im Lernlabor „Trendfortsetzung testen“ oder `py -3.13 -m SnowLab.V205.continuation` aufrufen. Die geprüfte MT5-Serie stellt die Dynamik-Kontrollen bereit. „Ausstiege vergleichen“ öffnet `Backtests/V205/MT5/Continuation/report.html`. Alle Varianten verwenden Dynamik mit unveränderten Einstiegen, Positionslimits und Sitzungsschlüssen. Bei Gold müssen M15 und H1 mit der Handelsrichtung übereinstimmen. Trend125 aktiviert die vorhandene Zielverlängerung ab 80 % des ursprünglichen Wegs mit Stop bei rund 60 %. Trend150 verlängert weiter und zieht den Stop anhand des letzten abgeschlossenen Minutenkurses nach. TrendLate wurde nach Sichtung der ersten 2025-Ergebnisse ergänzt, nimmt Sniper aus und setzt die Schwellen auf 95 % und 90 %. Alle Tests nutzen bekannte Entwicklungsdaten.
+
+| Profil | 2025 Rendite / Equity-DD | Jan.–Nov. 2026 Rendite / Equity-DD | 2026 über ursprünglichem Ziel / verlängert |
+|---|---|---|---|
+| Dynamik | 42,93 % / 15,84 % | 402,16 % / 8,36 % | – |
+| Trend125 | 19,79 % / 16,58 % | 211,40 % / 11,05 % | 23 / 83 |
+| Trend150 | 16,51 % / 16,28 % | 254,11 % / 9,60 % | 15 / 82 |
+| TrendLate | 42,62 % / 16,08 % | 350,22 % / 8,50 % | 2 / 22 |
+
+Keine der drei Varianten verbessert Rendite oder Rückgang gegenüber Dynamik in diesen Fenstern. Sie bleiben separate Testerprofile. Jede Neuberechnung prüft die Richtung der Stopänderungen, die einmalige Zielanhebung und die Anzahl der Verlängerungen anhand der Ereignisse. Veränderte Haltedauern beeinflussen Folgegeschäfte.

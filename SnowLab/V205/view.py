@@ -123,6 +123,12 @@ def open_view(app):
             webbrowser.open(path.resolve().as_uri())
         else:
             status.config(text="Zuerst „Neu lernen und auswerten“ starten.")
+    def exit_report():
+        path=output/"MT5"/"Continuation"/"report.html"
+        if path.is_file():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Der Vergleich erscheint nach dem Ausstiegstest.")
     def latest():
         file=output/"MT5"/"campaign"/"comparison.json"
         try:
@@ -157,12 +163,14 @@ def open_view(app):
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
         if campaign:
             args=[sys.executable,"-m","SnowLab.V205.campaign"]
-        if trend:
+        if trend=="exit":
+            args=[sys.executable,"-m","SnowLab.V205.continuation"]
+        elif trend:
             args=[sys.executable,"-m","SnowLab.V205.trend_mt5"]
         elif portfolio and not campaign and all_profiles.get():
             from .mt5 import PROFILES
             args.extend(["--profiles",*PROFILES])
-        logname="trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
+        logname="exit-run.log" if trend=="exit" else "trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
         try:
             output.mkdir(parents=True,exist_ok=True)
             with (output/logname).open("w",encoding="utf-8") as log:
@@ -172,7 +180,7 @@ def open_view(app):
             status.config(text=str(exc))
             return
         app.v205_portfolio=portfolio
-        for b in (button,mt5button,campaignbutton,trendbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton):
             b.config(state="disabled")
         picker.config(state="disabled")
         check.config(state="disabled")
@@ -184,12 +192,14 @@ def open_view(app):
             win.after(600,lambda:poll(portfolio,logname,campaign,trend))
             return
         app.v205_portfolio=False
-        for b in (button,mt5button,campaignbutton,trendbutton):
+        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton):
             b.config(state="normal")
         picker.config(state="readonly")
         check.config(state="normal")
         status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
-        if trend and rc==0:
+        if trend=="exit" and rc==0:
+            exit_report()
+        elif trend and rc==0:
             entry_report(True)
         elif campaign:
             campaign_report()
@@ -228,6 +238,11 @@ def open_view(app):
     app.button(trendrow,"TrendWick-Renditen",lambda:entry_report(True)).pack(side="left",padx=(0,8))
     app.button(trendrow,"Tradejournal & Kerzen",candles_report).pack(side="left")
     app.button(trendrow,"Lernfilter prüfen",confirmation_report).pack(side="left",padx=(8,0))
+    exits=tk.Frame(win,bg="#09121f")
+    exits.pack(fill="x",padx=20,pady=(4,6))
+    exitbutton=app.button(exits,"Trendfortsetzung testen",lambda:start(True,False,"exit"),True)
+    exitbutton.pack(side="left",padx=(0,8))
+    app.button(exits,"Ausstiege vergleichen",exit_report).pack(side="left")
     progress=app.label(win,"","#48dfba",11)
     progress.pack(anchor="w",padx=20,pady=8)
     latest()
