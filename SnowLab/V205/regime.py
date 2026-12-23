@@ -42,11 +42,12 @@ def build(dest,name):
     return src
 
 
-def collect(root,name,w):
-    mt5.WINDOWS[w]=DATES[w]
+def collect(root,name,w,*,builder=build,dates=None):
+    period=(dates or DATES)[w]
+    mt5.WINDOWS[w]=period
     cfg=dict(robust.settings("Dynamik",w.startswith("Gold")),leverage=20)
     with tempfile.TemporaryDirectory() as work:
-        source=build(Path(work)/"source",name)
+        source=builder(Path(work)/"source",name)
         digest=mt5.fingerprint(source,name,w,cfg)
         dst=root/w/name/digest[:16]
         if not (dst/"tag.txt").exists():
@@ -54,7 +55,7 @@ def collect(root,name,w):
             folder=Path(tempfile.mkdtemp(dir=dst.parent,prefix="trial-"))
             print("START",name,w,flush=True)
             runpy.run_path(str(source/"tester.py"))["run"]("WickPattern",1500,folder,
-                *map(date.fromisoformat,DATES[w]),**cfg)
+                *map(date.fromisoformat,period),**cfg)
             tag=(folder/"tag.txt").read_text().strip()
             if not (folder/(tag+".htm")).exists() or not list(desk.audit(folder,"summary")):
                 raise ValueError("Test abgebrochen")

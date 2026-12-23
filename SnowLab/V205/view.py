@@ -153,6 +153,20 @@ def open_view(app):
             webbrowser.open(path.resolve().as_uri())
         else:
             status.config(text="Der Bericht erscheint nach dem Marktphasentest.")
+    def wick_report():
+        path=output/"MT5"/"WickStudy"/"report.html"
+        if path.is_file():
+            webbrowser.open(path.resolve().as_uri())
+        else:
+            status.config(text="Der Bericht erscheint nach dem K5/K10-Wick-Test.")
+    studies={
+        True: ("trend_mt5", "trend-run.log", lambda:entry_report(True)),
+        "exit": ("continuation", "exit-run.log", exit_report),
+        "partial": ("scaleout", "partial-run.log", partial_report),
+        "fit": ("entry_fit", "entry-fit.log", fit_report),
+        "regime": ("regime", "regime.log", regime_report),
+        "wick": ("wick_study", "wick-study.log", wick_report),
+    }
     def latest():
         file=output/"MT5"/"campaign"/"comparison.json"
         try:
@@ -187,20 +201,13 @@ def open_view(app):
         args=[sys.executable,"-m","SnowLab.V205.mt5","--window",window] if portfolio else [sys.executable,"-m","SnowLab.V205.research"]
         if campaign:
             args=[sys.executable,"-m","SnowLab.V205.campaign"]
-        if trend=="regime":
-            args=[sys.executable,"-m","SnowLab.V205.regime"]
-        elif trend=="fit":
-            args=[sys.executable,"-m","SnowLab.V205.entry_fit"]
-        elif trend=="partial":
-            args=[sys.executable,"-m","SnowLab.V205.scaleout"]
-        elif trend=="exit":
-            args=[sys.executable,"-m","SnowLab.V205.continuation"]
-        elif trend:
-            args=[sys.executable,"-m","SnowLab.V205.trend_mt5"]
+        logname="campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
+        if trend:
+            module,logname,_=studies[trend]
+            args=[sys.executable,"-m",f"SnowLab.V205.{module}"]
         elif portfolio and not campaign and all_profiles.get():
             from .mt5 import PROFILES
             args.extend(["--profiles",*PROFILES])
-        logname="regime.log" if trend=="regime" else "entry-fit.log" if trend=="fit" else "partial-run.log" if trend=="partial" else "exit-run.log" if trend=="exit" else "trend-run.log" if trend else "campaign-run.log" if campaign else ("mt5-run.log" if portfolio else "run.log")
         try:
             output.mkdir(parents=True,exist_ok=True)
             with (output/logname).open("w",encoding="utf-8") as log:
@@ -210,7 +217,7 @@ def open_view(app):
             status.config(text=str(exc))
             return
         app.v205_portfolio=portfolio
-        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton,regimebutton):
+        for b in test_buttons:
             b.config(state="disabled")
         picker.config(state="disabled")
         check.config(state="disabled")
@@ -222,21 +229,14 @@ def open_view(app):
             win.after(600,lambda:poll(portfolio,logname,campaign,trend))
             return
         app.v205_portfolio=False
-        for b in (button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton,regimebutton):
+        for b in test_buttons:
             b.config(state="normal")
         picker.config(state="readonly")
         check.config(state="normal")
         status.config(text="Auswertung abgeschlossen." if rc==0 else f"Auswertung fehlgeschlagen. Details in Backtests/V205/{logname}.")
-        if trend=="regime" and rc==0:
-            regime_report()
-        elif trend=="fit" and rc==0:
-            fit_report()
-        elif trend=="partial" and rc==0:
-            partial_report()
-        elif trend=="exit" and rc==0:
-            exit_report()
-        elif trend and rc==0:
-            entry_report(True)
+        if trend and rc==0:
+            open_report=studies[trend][2]
+            open_report()
         elif campaign:
             campaign_report()
         elif rc==0:
@@ -288,9 +288,15 @@ def open_view(app):
     fitbutton.pack(side="left",padx=(0,8))
     app.button(fitrow,"Einstiegsqualität",fit_report).pack(side="left")
     app.button(fitrow,"Zusatzprüfung",external_report).pack(side="left",padx=8)
-    regimebutton=app.button(fitrow,"StartSchutz testen",lambda:start(True,False,"regime"),True)
+    phaserow=tk.Frame(win,bg="#09121f")
+    phaserow.pack(fill="x",padx=20,pady=(4,6))
+    regimebutton=app.button(phaserow,"StartSchutz testen",lambda:start(True,False,"regime"),True)
     regimebutton.pack(side="left",padx=(0,8))
-    app.button(fitrow,"Marktphasen & Verluste",regime_report).pack(side="left")
+    app.button(phaserow,"Marktphasen & Verluste",regime_report).pack(side="left",padx=(0,8))
+    wickbutton=app.button(phaserow,"K5/K10-Wicks testen",lambda:start(True,False,"wick"),True)
+    wickbutton.pack(side="left",padx=(0,8))
+    app.button(phaserow,"K5/K10-Wick-Bericht",wick_report).pack(side="left")
+    test_buttons=(button,mt5button,campaignbutton,trendbutton,exitbutton,partialbutton,fitbutton,regimebutton,wickbutton)
     progress=app.label(win,"","#48dfba",11)
     progress.pack(anchor="w",padx=20,pady=8)
     latest()
