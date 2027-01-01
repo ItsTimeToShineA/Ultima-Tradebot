@@ -27,3 +27,5 @@ Zehn geprüfte MT5-Läufe. Der ausgewählte M1-8 erreichte im September 35,29 % 
 Runde 2 verwendet die gleichen Entwicklungsfenster und den separaten Zeitraum 08.–17.08.2022 für die Validierung. Reproduktion mit python -m SnowLab.PerfectEntry.round2 und python -m SnowLab.PerfectEntry.report. Die Engine archiviert die Ergebnisse in Backtests/PerfectEntryV2. Beide Validierungsfenster sind jetzt für weitere Entwicklung als bekannt zu behandeln.
 
 Retest nach Sweep/Ausbruch: python -m SnowLab.PerfectEntry.waiting und python -m SnowLab.PerfectEntry.wait_report. Sechs Minuten vorab festgelegt. Die Goldfenster 1.–4. und 6. Juli 2022 sind jetzt ausgewertet.
+
+K10 getrennt auswerten mit python -m SnowLab.PerfectEntry.split und python -m SnowLab.PerfectEntry.split_report. 21 Läufe, März und April 2022 sowie der vorher freie Teil des 18. August bis 15:59 Uhr. Der eine neue Retest wurde zum Testende abgerechnet.

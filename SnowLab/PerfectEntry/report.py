@@ -14,6 +14,8 @@ def write(second=False):
         html=html.replace("<section><table><tr>",'<p><a href="round2.html">Zweite Forschungsrunde öffnen</a></p><section><table><tr>',1)
     if not second and (HERE/"waiting.json").exists():
         html=html.replace("<section><table><tr>",'<p><a href="waiting.html">MT5-Vergleich mit wartendem Retest</a></p><section><table><tr>',1)
+    if not second and (HERE/"split.json").exists():
+        html=html.replace("<section><table><tr>",'<p><a href="split.html">K10 · Sweep und Ausbruch nach Wartezeit</a></p><section><table><tr>',1)
     cols=["Stichprobe","Variante","Trades","Treffer %","CRV Geld","CRV in R","Trades/Werktag","Max. DD %","Netto","Kostenstress netto","Neue Signale"]
     html+="".join("<th>"+h+"</th>" for h in cols)+"</tr>"
     for r in rows:
