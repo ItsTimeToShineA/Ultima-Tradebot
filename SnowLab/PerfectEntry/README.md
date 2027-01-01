@@ -25,3 +25,5 @@ Zuerst die in progress.json protokollierten Modulzahlen und die R-Verteilung pr�
 Zehn geprüfte MT5-Läufe. Der ausgewählte M1-8 erreichte im September 35,29 % Treffer, ein auf Anfangsrisiko normiertes realisiertes CRV von 0,86, 1,70 Trades pro Werktag und 5,42 % maximalen Equity-Rückgang. Ergebnis −42,05 USD gegenüber −39,47 USD mit Dynamik. Für die nächste Forschung bleibt Dynamik die Referenz. Alle Varianten sind im Forschungsbericht einsehbar.
 
 Runde 2 verwendet die gleichen Entwicklungsfenster und den separaten Zeitraum 08.–17.08.2022 für die Validierung. Reproduktion mit python -m SnowLab.PerfectEntry.round2 und python -m SnowLab.PerfectEntry.report. Die Engine archiviert die Ergebnisse in Backtests/PerfectEntryV2. Beide Validierungsfenster sind jetzt für weitere Entwicklung als bekannt zu behandeln.
+
+Retest nach Sweep/Ausbruch: python -m SnowLab.PerfectEntry.waiting und python -m SnowLab.PerfectEntry.wait_report. Sechs Minuten vorab festgelegt. Die Goldfenster 1.–4. und 6. Juli 2022 sind jetzt ausgewertet.

@@ -12,6 +12,8 @@ def write(second=False):
         html=html[:html.index("<h1>")]+"<h1>Perfect Entry V1 · Zweite Runde</h1><p>M1-Trend verlangt EMA-Trendbestätigung und Ausbruch oder Retest. M1-Sweep verlangt die Rückeroberung einer über acht Vorperioden gebildeten Liquiditätsmarke und einen positiven Kerzenkörper in Signalrichtung. Beide Filter prüfen bestehende Signale. Referenz ist Dynamik.</p><section><table><tr>"
     if not second and (HERE/"round2.json").exists():
         html=html.replace("<section><table><tr>",'<p><a href="round2.html">Zweite Forschungsrunde öffnen</a></p><section><table><tr>',1)
+    if not second and (HERE/"waiting.json").exists():
+        html=html.replace("<section><table><tr>",'<p><a href="waiting.html">MT5-Vergleich mit wartendem Retest</a></p><section><table><tr>',1)
     cols=["Stichprobe","Variante","Trades","Treffer %","CRV Geld","CRV in R","Trades/Werktag","Max. DD %","Netto","Kostenstress netto","Neue Signale"]
     html+="".join("<th>"+h+"</th>" for h in cols)+"</tr>"
     for r in rows:
