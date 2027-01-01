@@ -308,6 +308,7 @@ class App(tk.Tk):
         self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
         self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
         entries=tk.Frame(win,bg=BG);entries.pack(fill='x',padx=16,pady=4)
+        self.button(entries,'Perfect Entry V3',lambda:os.startfile(ROOT/'SnowLab/PerfectEntry/phase.html')).pack(side='left',padx=4)
         self.button(entries,'Perfect Entry V2',lambda:os.startfile(ROOT/'SnowLab/PerfectEntry/impulse.html')).pack(side='left',padx=4)
         self.button(entries,'Perfect Entry V1',lambda:os.startfile(ROOT/'SnowLab/PerfectEntry/report.html')).pack(side='left',padx=4)
         self.label(win,'C++ mit M1-Daten   ·   MT5 mit echten Ticks und getrennten Hebelprofilen   ·   Archivierte Läufe   ·   Doppelklick öffnet das Profil',MUTE).pack(anchor='w',padx=18)

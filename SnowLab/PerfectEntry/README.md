@@ -40,3 +40,7 @@ K10-Kursverlauf und Retesttiefe über python -m SnowLab.PerfectEntry.depth, dann
 
 ## Perfect Entry V2 · Impuls
 Nacheinander mit python -m SnowLab.PerfectEntry.impulse, dann den Modulen impulse_check, impulse_report und report im selben Paket reproduzieren. Lokale Rohdaten in Backtests/PerfectImpulse. 34 Mai-Läufe 2025, 11 Gold-Läufe Oktober 2024 und drei Kontrollen vom 21.12.2026 04:02 bis 04:04:59 Brokerzeit. Oktober war projektweit bekannt. Die Lücke zwischen archivierten Beobachtungen ist jetzt verbraucht. Keine Freigabe. Für künftige unabhängige Tests neue Tickdaten verwenden und die im Testgenerator fest eingebaute Zeitsperre ab 21.12.2026 04:05 auf den Lückentest beschränken. Die Strategie selbst bleibt im Tester.
+
+## Perfect Entry V3
+
+[Ergebnisse und Wiederaufnahme](V3-Stand.md) · 44 MT5-Läufe, reine Einstiegsforschung.

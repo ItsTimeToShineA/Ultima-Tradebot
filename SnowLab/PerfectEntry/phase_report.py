@@ -76,7 +76,7 @@ def render():
     joined={n:sum([data[w,n] for w in windows],[]) for n in variants+follow+extra}
     page=(HERE/"report.html").read_text("utf8").split("<h1>")[0].replace("Perfect Entry V1","Perfect Entry V3")
     page+="""<h1>Perfect Entry V3 · Marktphasen bei K10</h1>
-    <p>MT5 · drei bekannte Monate mit jeweils 1.500 EUR Startkapital, Hebel 1:20 und 100 % echten Ticks laut Tester. Jede Variante startet jeden Monat neu. Dynamik reproduziert die früheren Kontrollwerte. Die Filter betreffen ausschließlich den Einstieg. Risiko, Haltezeit und Ausstieg bleiben gleich.</p>
+    <p><b>Kontra</b> lag in allen vier Zeitfenstern vor Dynamik. 20 ausgeführte K10-Trades mit 50 % Treffern und insgesamt +15,58 EUR reichen für eine Freigabe nicht aus. Dynamik bleibt Referenz.</p><p>MT5 · drei bekannte Monate mit jeweils 1.500 EUR Startkapital, Hebel 1:20 und 100 % echten Ticks laut Tester. Jede Variante startet jeden Monat neu. Dynamik reproduziert die früheren Kontrollwerte. Die Filter betreffen ausschließlich den Einstieg. Risiko, Haltezeit und Ausstieg bleiben gleich.</p>
     <h2>Welche ursprünglichen K10-Trades funktionierten?</h2>
     <p>Nur ausgeführte Dynamik-Positionen. Die Gruppen verschiedener Merkmale überschneiden sich. Dafür und dagegen beziehen sich auf die Handelsrichtung. CRV in R vergleicht mittlere Gewinne und Verluste nach Kosten, geteilt durch das jeweilige geplante Geldrisiko. Ohne beide Gruppen bleibt es offen.</p>"""
     head=["Gruppe","Trades","Treffer %","CRV in R","Netto EUR"]

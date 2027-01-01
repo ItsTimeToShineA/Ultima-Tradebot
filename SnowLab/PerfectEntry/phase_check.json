@@ -1,0 +1,222 @@
+[
+  {
+    "window": "maerz",
+    "variant": "Dynamik",
+    "start": "2025-03-03",
+    "end": "2025-03-28",
+    "account": "EUR",
+    "trades": 57,
+    "win_pct": 33.333333333333336,
+    "payoff": 2.398921585949207,
+    "per_weekday": 2.85,
+    "dd": 4.152207967321698,
+    "net": 37.3,
+    "stressed_net": 33.05,
+    "modules": {
+      "K0": 2,
+      "K1": 0,
+      "K2": 1,
+      "K3": 12,
+      "K4": 1,
+      "K5": 3,
+      "K6": 0,
+      "K7": 21,
+      "K8": 1,
+      "K9": 0,
+      "K10": 11,
+      "K11": 4,
+      "K12": 1
+    },
+    "new_signals": 0,
+    "tag": "Modce45b466423c",
+    "archive": "b67f3d0573df",
+    "payoff_R": 1.9087214995880473,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 11,
+      "win": 27.272727272727273,
+      "crv": 1.5212835465630905
+    },
+    "ages": {}
+  },
+  {
+    "window": "maerz",
+    "variant": "Kontra",
+    "start": "2025-03-03",
+    "end": "2025-03-28",
+    "account": "EUR",
+    "trades": 53,
+    "win_pct": 33.9622641509434,
+    "payoff": 2.672843142067115,
+    "per_weekday": 2.65,
+    "dd": 3.4642906974426353,
+    "net": 56.37,
+    "stressed_net": 52.64,
+    "modules": {
+      "K0": 2,
+      "K1": 1,
+      "K2": 2,
+      "K3": 12,
+      "K4": 1,
+      "K5": 4,
+      "K6": 0,
+      "K7": 21,
+      "K8": 1,
+      "K9": 0,
+      "K10": 4,
+      "K11": 4,
+      "K12": 1
+    },
+    "new_signals": 0,
+    "tag": "Mod86ef84aa76cf",
+    "archive": "a74622159f18",
+    "payoff_R": 1.901520531592949,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 4,
+      "win": 50.0,
+      "crv": 1.6312724381138703
+    },
+    "ages": {}
+  },
+  {
+    "window": "maerz",
+    "variant": "Lage",
+    "start": "2025-03-03",
+    "end": "2025-03-28",
+    "account": "EUR",
+    "trades": 55,
+    "win_pct": 30.90909090909091,
+    "payoff": 2.5283003334293834,
+    "per_weekday": 2.75,
+    "dd": 4.084859840406095,
+    "net": 25.41,
+    "stressed_net": 21.42,
+    "modules": {
+      "K0": 2,
+      "K1": 0,
+      "K2": 1,
+      "K3": 12,
+      "K4": 1,
+      "K5": 4,
+      "K6": 0,
+      "K7": 21,
+      "K8": 1,
+      "K9": 0,
+      "K10": 8,
+      "K11": 4,
+      "K12": 1
+    },
+    "new_signals": 0,
+    "tag": "Modc2ff1bf21eaa",
+    "archive": "f9ca29929d89",
+    "payoff_R": 1.876887156037878,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 8,
+      "win": 12.5,
+      "crv": 0.7328058512587917
+    },
+    "ages": {}
+  },
+  {
+    "window": "maerz",
+    "variant": "NurTrend",
+    "start": "2025-03-03",
+    "end": "2025-03-28",
+    "account": "EUR",
+    "trades": 50,
+    "win_pct": 32.0,
+    "payoff": 2.8320375489518543,
+    "per_weekday": 2.5,
+    "dd": 3.4642906974426353,
+    "net": 48.59,
+    "stressed_net": 45.13,
+    "modules": {
+      "K0": 2,
+      "K1": 1,
+      "K2": 2,
+      "K3": 12,
+      "K4": 1,
+      "K5": 4,
+      "K6": 0,
+      "K7": 21,
+      "K8": 1,
+      "K9": 0,
+      "K10": 1,
+      "K11": 4,
+      "K12": 1
+    },
+    "new_signals": 0,
+    "tag": "Modc2102836649b",
+    "archive": "8001e4fa6da1",
+    "payoff_R": 1.9606677448469711,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 1,
+      "win": 0.0,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "maerz",
+    "variant": "OhneSeitwaerts",
+    "start": "2025-03-03",
+    "end": "2025-03-28",
+    "account": "EUR",
+    "trades": 51,
+    "win_pct": 31.372549019607842,
+    "payoff": 2.6619439579684765,
+    "per_weekday": 2.55,
+    "dd": 3.777232952620138,
+    "net": 36.07,
+    "stressed_net": 32.4,
+    "modules": {
+      "K0": 2,
+      "K1": 0,
+      "K2": 1,
+      "K3": 12,
+      "K4": 1,
+      "K5": 4,
+      "K6": 0,
+      "K7": 21,
+      "K8": 1,
+      "K9": 0,
+      "K10": 4,
+      "K11": 4,
+      "K12": 1
+    },
+    "new_signals": 0,
+    "tag": "Mod1c76f9aceabb",
+    "archive": "3a6e153fb8f5",
+    "payoff_R": 1.9532706651879663,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 4,
+      "win": 0.0,
+      "crv": null
+    },
+    "ages": {}
+  }
+]
