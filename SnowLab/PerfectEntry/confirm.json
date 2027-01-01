@@ -1,0 +1,788 @@
+[
+  {
+    "window": "july",
+    "variant": "Dynamik",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 55,
+    "win_pct": 34.54545454545455,
+    "payoff": 1.0756143560234925,
+    "per_weekday": 2.391304347826087,
+    "dd": 5.997438296799191,
+    "net": -80.35,
+    "stressed_net": -84.33,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 2,
+      "K3": 2,
+      "K4": 4,
+      "K5": 4,
+      "K6": 0,
+      "K7": 22,
+      "K8": 2,
+      "K9": 0,
+      "K10": 10,
+      "K11": 5,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Mod188290665ad2",
+    "archive": "09809d9c46a6",
+    "payoff_R": 1.2395706462198373,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 10,
+      "win": 30.0,
+      "crv": 1.708674709425901
+    },
+    "ages": {}
+  },
+  {
+    "window": "july",
+    "variant": "F0",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 74,
+    "win_pct": 41.891891891891895,
+    "payoff": 0.8846676492934807,
+    "per_weekday": 3.217391304347826,
+    "dd": 6.693064841345649,
+    "net": -58.9,
+    "stressed_net": -62.93,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 4,
+      "K3": 2,
+      "K4": 2,
+      "K5": 1,
+      "K6": 0,
+      "K7": 26,
+      "K8": 2,
+      "K9": 0,
+      "K10": 25,
+      "K11": 8,
+      "K12": 0
+    },
+    "new_signals": 69,
+    "tag": "Modc526cd2a9ee7",
+    "archive": "b64f560a2a56",
+    "payoff_R": 1.1771665190671354,
+    "retests": {
+      "n": 16,
+      "win": 43.75,
+      "crv": 1.2494022735379149
+    },
+    "native": {
+      "n": 9,
+      "win": 44.44444444444444,
+      "crv": 1.556964257455021
+    },
+    "ages": {
+      "1": {
+        "n": 13,
+        "win": 38.46153846153846,
+        "crv": 1.2294881263737159
+      },
+      "2": {
+        "n": 1,
+        "win": 0.0,
+        "crv": null
+      },
+      "4": {
+        "n": 1,
+        "win": 100.0,
+        "crv": null
+      },
+      "6": {
+        "n": 1,
+        "win": 100.0,
+        "crv": null
+      }
+    }
+  },
+  {
+    "window": "july",
+    "variant": "F2",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 71,
+    "win_pct": 40.84507042253521,
+    "payoff": 0.8683909427829966,
+    "per_weekday": 3.0869565217391304,
+    "dd": 6.785922742226479,
+    "net": -66.61,
+    "stressed_net": -70.63,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 4,
+      "K3": 2,
+      "K4": 2,
+      "K5": 1,
+      "K6": 0,
+      "K7": 26,
+      "K8": 2,
+      "K9": 0,
+      "K10": 23,
+      "K11": 7,
+      "K12": 0
+    },
+    "new_signals": 49,
+    "tag": "Mod04d025404021",
+    "archive": "506dd9b129d6",
+    "payoff_R": 1.1669544943672052,
+    "retests": {
+      "n": 12,
+      "win": 41.666666666666664,
+      "crv": 1.1413705018123455
+    },
+    "native": {
+      "n": 11,
+      "win": 36.36363636363637,
+      "crv": 1.5782205114692576
+    },
+    "ages": {
+      "1": {
+        "n": 11,
+        "win": 36.36363636363637,
+        "crv": 1.0102861491797117
+      },
+      "4": {
+        "n": 1,
+        "win": 100.0,
+        "crv": null
+      }
+    }
+  },
+  {
+    "window": "july",
+    "variant": "F8",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 71,
+    "win_pct": 42.25352112676056,
+    "payoff": 0.8399358262371962,
+    "per_weekday": 3.0869565217391304,
+    "dd": 6.929189217871167,
+    "net": -62.46,
+    "stressed_net": -66.44,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 4,
+      "K3": 2,
+      "K4": 2,
+      "K5": 1,
+      "K6": 0,
+      "K7": 26,
+      "K8": 2,
+      "K9": 0,
+      "K10": 22,
+      "K11": 8,
+      "K12": 0
+    },
+    "new_signals": 57,
+    "tag": "Mod8deb31e18cf5",
+    "archive": "e6ed5c951502",
+    "payoff_R": 1.137406263608543,
+    "retests": {
+      "n": 13,
+      "win": 46.15384615384615,
+      "crv": 1.0575467120687643
+    },
+    "native": {
+      "n": 9,
+      "win": 44.44444444444444,
+      "crv": 1.5572419923623757
+    },
+    "ages": {
+      "1": {
+        "n": 10,
+        "win": 40.0,
+        "crv": 0.9768526373242764
+      },
+      "2": {
+        "n": 1,
+        "win": 0.0,
+        "crv": null
+      },
+      "4": {
+        "n": 1,
+        "win": 100.0,
+        "crv": null
+      },
+      "6": {
+        "n": 1,
+        "win": 100.0,
+        "crv": null
+      }
+    }
+  },
+  {
+    "window": "july",
+    "variant": "F4",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 69,
+    "win_pct": 40.57971014492754,
+    "payoff": 0.8740191517747428,
+    "per_weekday": 3.0,
+    "dd": 6.975618168311583,
+    "net": -65.61,
+    "stressed_net": -69.44,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 4,
+      "K3": 2,
+      "K4": 2,
+      "K5": 1,
+      "K6": 0,
+      "K7": 26,
+      "K8": 2,
+      "K9": 0,
+      "K10": 20,
+      "K11": 8,
+      "K12": 0
+    },
+    "new_signals": 57,
+    "tag": "Moded0454af4c73",
+    "archive": "3023001c73a3",
+    "payoff_R": 1.1381304122647438,
+    "retests": {
+      "n": 11,
+      "win": 36.36363636363637,
+      "crv": 1.0494028905526946
+    },
+    "native": {
+      "n": 9,
+      "win": 44.44444444444444,
+      "crv": 1.5563922436357682
+    },
+    "ages": {
+      "1": {
+        "n": 11,
+        "win": 36.36363636363637,
+        "crv": 1.0494028905526946
+      }
+    }
+  },
+  {
+    "window": "july",
+    "variant": "F12",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 68,
+    "win_pct": 41.1764705882353,
+    "payoff": 0.8556983432129864,
+    "per_weekday": 2.9565217391304346,
+    "dd": 6.937811737238681,
+    "net": -65.04,
+    "stressed_net": -68.86,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 4,
+      "K3": 2,
+      "K4": 2,
+      "K5": 1,
+      "K6": 0,
+      "K7": 26,
+      "K8": 2,
+      "K9": 0,
+      "K10": 19,
+      "K11": 8,
+      "K12": 0
+    },
+    "new_signals": 48,
+    "tag": "Modbcf6775a6b98",
+    "archive": "097436bb2245",
+    "payoff_R": 1.1269409323918367,
+    "retests": {
+      "n": 10,
+      "win": 40.0,
+      "crv": 0.9780989110687999
+    },
+    "native": {
+      "n": 9,
+      "win": 44.44444444444444,
+      "crv": 1.5572419923623757
+    },
+    "ages": {
+      "1": {
+        "n": 10,
+        "win": 40.0,
+        "crv": 0.9780989110687999
+      }
+    }
+  },
+  {
+    "window": "july",
+    "variant": "F10",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 68,
+    "win_pct": 41.1764705882353,
+    "payoff": 0.842583477090653,
+    "per_weekday": 2.9565217391304346,
+    "dd": 6.671176907566602,
+    "net": -64.88,
+    "stressed_net": -68.69,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 4,
+      "K3": 2,
+      "K4": 2,
+      "K5": 1,
+      "K6": 0,
+      "K7": 26,
+      "K8": 2,
+      "K9": 0,
+      "K10": 20,
+      "K11": 7,
+      "K12": 0
+    },
+    "new_signals": 40,
+    "tag": "Mod7d6f8755cba2",
+    "archive": "edac0d53d359",
+    "payoff_R": 1.1244976834456466,
+    "retests": {
+      "n": 9,
+      "win": 44.44444444444444,
+      "crv": 0.860680870928371
+    },
+    "native": {
+      "n": 11,
+      "win": 36.36363636363637,
+      "crv": 1.5782205114692576
+    },
+    "ages": {
+      "1": {
+        "n": 8,
+        "win": 37.5,
+        "crv": 0.6303334390683195
+      },
+      "4": {
+        "n": 1,
+        "win": 100.0,
+        "crv": null
+      }
+    }
+  },
+  {
+    "window": "july",
+    "variant": "F14",
+    "start": "2025-07-01",
+    "end": "2025-07-31",
+    "account": "EUR",
+    "trades": 67,
+    "win_pct": 40.298507462686565,
+    "payoff": 0.8496580855124979,
+    "per_weekday": 2.9130434782608696,
+    "dd": 6.695054653507379,
+    "net": -67.61,
+    "stressed_net": -71.38,
+    "modules": {
+      "K0": 2,
+      "K1": 2,
+      "K2": 4,
+      "K3": 2,
+      "K4": 2,
+      "K5": 1,
+      "K6": 0,
+      "K7": 26,
+      "K8": 2,
+      "K9": 0,
+      "K10": 19,
+      "K11": 7,
+      "K12": 0
+    },
+    "new_signals": 32,
+    "tag": "Mod9d8818e31148",
+    "archive": "aee61dfa1892",
+    "payoff_R": 1.1003463902349928,
+    "retests": {
+      "n": 8,
+      "win": 37.5,
+      "crv": 0.6322838737773239
+    },
+    "native": {
+      "n": 11,
+      "win": 36.36363636363637,
+      "crv": 1.5782205114692576
+    },
+    "ages": {
+      "1": {
+        "n": 8,
+        "win": 37.5,
+        "crv": 0.6322838737773239
+      }
+    }
+  },
+  {
+    "window": "morning",
+    "variant": "Dynamik",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Modd4aa70024423",
+    "archive": "50a32e30ab84",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "morning",
+    "variant": "F0",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 1,
+    "tag": "Mod138e100c29b5",
+    "archive": "9dcbcc195025",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "morning",
+    "variant": "F2",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 1,
+    "tag": "Mod4d9dc7189a6b",
+    "archive": "6947489089dd",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "morning",
+    "variant": "F8",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Modf2a588cfee75",
+    "archive": "23ca046fde22",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "morning",
+    "variant": "F4",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 1,
+    "tag": "Mod7a18abcb745f",
+    "archive": "58c83ed58166",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "morning",
+    "variant": "F12",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Modb61da20e4546",
+    "archive": "e81bde07d1ad",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "morning",
+    "variant": "F10",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Modf65ff2008a5b",
+    "archive": "26edaae6b3b5",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "morning",
+    "variant": "F14",
+    "start": "2022-07-07",
+    "end": "2022-07-07",
+    "account": "USD",
+    "trades": 1,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.0,
+    "dd": 0.37220761061357116,
+    "net": -3.74,
+    "stressed_net": -3.88,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 1,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Mod92f885fa6b6c",
+    "archive": "88a93f5c584f",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  }
+]

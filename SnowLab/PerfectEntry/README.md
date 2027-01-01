@@ -31,3 +31,5 @@ Retest nach Sweep/Ausbruch: python -m SnowLab.PerfectEntry.waiting und python -m
 K10 getrennt auswerten mit python -m SnowLab.PerfectEntry.split und python -m SnowLab.PerfectEntry.split_report. 21 Läufe, März und April 2022 sowie der vorher freie Teil des 18. August bis 15:59 Uhr. Der eine neue Retest wurde zum Testende abgerechnet.
 
 Retest-Qualität: python -m SnowLab.PerfectEntry.quality und python -m SnowLab.PerfectEntry.quality_report. Zehn MT5-Läufe auf bekannten Mai- und Junidaten 2025. Der gemeinsame Filter verschlechterte in allen vier Paaren das Kontoergebnis gegenüber der jeweiligen Retest-Variante. Forschungsstand, Dynamik bleibt Referenz.
+
+Einzelmerkmale und Kombinationen: Module SnowLab.PerfectEntry.factors, confirm, factor_report und report in dieser Reihenfolge mit python -m starten. 40 ausgeführte Trades zur Vorprüfung, sechs Finalisten plus Kontrollen. Am 7. Juli 2022 bis 12:59 Uhr fehlten Sweep-Ausführungen. Der Juli 2025 gehört zu den bekannten Daten.

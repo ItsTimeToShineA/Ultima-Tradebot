@@ -1,0 +1,428 @@
+{
+  "results": [
+    {
+      "id": 0,
+      "label": "Sweep pur",
+      "counts": [
+        25,
+        15
+      ],
+      "score": -1.6006336317507235,
+      "total": 3.6782772220247293,
+      "n": 40,
+      "win": 47.5,
+      "crv": 1.3631100080643772
+    },
+    {
+      "id": 1,
+      "label": "Impuls",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 2,
+      "label": "Tiefe",
+      "counts": [
+        20,
+        10
+      ],
+      "score": 0.6224184383722844,
+      "total": 1.495888328183324,
+      "n": 30,
+      "win": 46.666666666666664,
+      "crv": 1.2864207231550486
+    },
+    {
+      "id": 3,
+      "label": "Impuls+Tiefe",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 4,
+      "label": "Kerze",
+      "counts": [
+        19,
+        11
+      ],
+      "score": 0.21342319655659517,
+      "total": 3.9001147373089458,
+      "n": 30,
+      "win": 46.666666666666664,
+      "crv": 1.5334118286691514
+    },
+    {
+      "id": 5,
+      "label": "Impuls+Kerze",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 6,
+      "label": "Tiefe+Kerze",
+      "counts": [
+        15,
+        6
+      ],
+      "score": -0.9698008746508178,
+      "total": 0.8489463049632313,
+      "n": 21,
+      "win": 42.857142857142854,
+      "crv": 1.4677235077799518
+    },
+    {
+      "id": 7,
+      "label": "Impuls+Tiefe+Kerze",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 8,
+      "label": "Trend",
+      "counts": [
+        21,
+        11
+      ],
+      "score": 0.36725940271690927,
+      "total": 1.173126794068288,
+      "n": 32,
+      "win": 46.875,
+      "crv": 1.2400365305570764
+    },
+    {
+      "id": 9,
+      "label": "Impuls+Trend",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 10,
+      "label": "Tiefe+Trend",
+      "counts": [
+        18,
+        8
+      ],
+      "score": -0.27095458268951217,
+      "total": 2.1342511776058934,
+      "n": 26,
+      "win": 50.0,
+      "crv": 1.2247130846920948
+    },
+    {
+      "id": 11,
+      "label": "Impuls+Tiefe+Trend",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 12,
+      "label": "Kerze+Trend",
+      "counts": [
+        15,
+        8
+      ],
+      "score": 0.9858329457737622,
+      "total": 3.1671491767979902,
+      "n": 23,
+      "win": 47.82608695652174,
+      "crv": 1.5171502899105282
+    },
+    {
+      "id": 13,
+      "label": "Impuls+Kerze+Trend",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 14,
+      "label": "Tiefe+Kerze+Trend",
+      "counts": [
+        13,
+        5
+      ],
+      "score": -0.09098902826712857,
+      "total": 3.2594940218312867,
+      "n": 18,
+      "win": 50.0,
+      "crv": 1.5421507509118648
+    },
+    {
+      "id": 15,
+      "label": "Impuls+Tiefe+Kerze+Trend",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 16,
+      "label": "Platz",
+      "counts": [
+        4,
+        3
+      ],
+      "score": -1.923116786589036,
+      "total": -0.6699084483947682,
+      "n": 7,
+      "win": 42.857142857142854,
+      "crv": 1.0595094456681131
+    },
+    {
+      "id": 17,
+      "label": "Impuls+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 18,
+      "label": "Tiefe+Platz",
+      "counts": [
+        3,
+        2
+      ],
+      "score": -2.3831799109549054,
+      "total": -2.9315406916339075,
+      "n": 5,
+      "win": 20.0,
+      "crv": 0.40521385740630617
+    },
+    {
+      "id": 19,
+      "label": "Impuls+Tiefe+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 20,
+      "label": "Kerze+Platz",
+      "counts": [
+        3,
+        2
+      ],
+      "score": -1.0499524244482834,
+      "total": -0.12719515195870235,
+      "n": 5,
+      "win": 40.0,
+      "crv": 1.420131220731311
+    },
+    {
+      "id": 21,
+      "label": "Impuls+Kerze+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 22,
+      "label": "Tiefe+Kerze+Platz",
+      "counts": [
+        2,
+        1
+      ],
+      "score": -1.5100155488141527,
+      "total": -2.3888273951978416,
+      "n": 3,
+      "win": 0.0,
+      "crv": null
+    },
+    {
+      "id": 23,
+      "label": "Impuls+Tiefe+Kerze+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 24,
+      "label": "Trend+Platz",
+      "counts": [
+        2,
+        1
+      ],
+      "score": -1.747130169268984,
+      "total": -1.4166791035642974,
+      "n": 3,
+      "win": 33.333333333333336,
+      "crv": 0.37827870128640817
+    },
+    {
+      "id": 25,
+      "label": "Impuls+Trend+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 26,
+      "label": "Tiefe+Trend+Platz",
+      "counts": [
+        2,
+        1
+      ],
+      "score": -1.747130169268984,
+      "total": -1.4166791035642974,
+      "n": 3,
+      "win": 33.333333333333336,
+      "crv": 0.37827870128640817
+    },
+    {
+      "id": 27,
+      "label": "Impuls+Tiefe+Trend+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 28,
+      "label": "Kerze+Trend+Platz",
+      "counts": [
+        1,
+        0
+      ],
+      "score": -0.8739658071282315,
+      "total": -0.8739658071282315,
+      "n": 1,
+      "win": 0.0,
+      "crv": null
+    },
+    {
+      "id": 29,
+      "label": "Impuls+Kerze+Trend+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    {
+      "id": 30,
+      "label": "Tiefe+Kerze+Trend+Platz",
+      "counts": [
+        1,
+        0
+      ],
+      "score": -0.8739658071282315,
+      "total": -0.8739658071282315,
+      "n": 1,
+      "win": 0.0,
+      "crv": null
+    },
+    {
+      "id": 31,
+      "label": "Impuls+Tiefe+Kerze+Trend+Platz",
+      "counts": [
+        0,
+        0
+      ],
+      "score": 0,
+      "total": 0,
+      "n": 0,
+      "win": null,
+      "crv": null
+    }
+  ],
+  "winners": [
+    2,
+    8,
+    4,
+    12,
+    10,
+    14
+  ]
+}
