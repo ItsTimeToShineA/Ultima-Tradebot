@@ -33,8 +33,8 @@ def metrics(values):
     return dict(n=len(values),win=100*len(w)/len(values) if values else None,
                 crv=statistics.mean(w)/statistics.mean(l) if w and l else None)
 
-def main():
-    base.ROOT=mt5.ROOT/"Backtests"/"PerfectEntrySplit"
+def main(windows=windows,names=names,build=build,folder="PerfectEntrySplit",output="split.json"):
+    base.ROOT=mt5.ROOT/"Backtests"/folder
     base.source=build;base.WINDOWS=windows
     rows=[]
     for window in windows:
@@ -56,6 +56,6 @@ def main():
             row.update(retests=metrics([r for v in ages.values() for r in v]),native=metrics(native),
                        ages={k:metrics(v) for k,v in sorted(ages.items())})
             rows.append(row)
-            (base.HERE/"split.json").write_text(json.dumps(rows,indent=2),"utf8")
+            (base.HERE/output).write_text(json.dumps(rows,indent=2),"utf8")
 
 if __name__=="__main__":main()

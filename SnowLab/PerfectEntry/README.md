@@ -29,3 +29,5 @@ Runde 2 verwendet die gleichen Entwicklungsfenster und den separaten Zeitraum 08
 Retest nach Sweep/Ausbruch: python -m SnowLab.PerfectEntry.waiting und python -m SnowLab.PerfectEntry.wait_report. Sechs Minuten vorab festgelegt. Die Goldfenster 1.–4. und 6. Juli 2022 sind jetzt ausgewertet.
 
 K10 getrennt auswerten mit python -m SnowLab.PerfectEntry.split und python -m SnowLab.PerfectEntry.split_report. 21 Läufe, März und April 2022 sowie der vorher freie Teil des 18. August bis 15:59 Uhr. Der eine neue Retest wurde zum Testende abgerechnet.
+
+Retest-Qualität: python -m SnowLab.PerfectEntry.quality und python -m SnowLab.PerfectEntry.quality_report. Zehn MT5-Läufe auf bekannten Mai- und Junidaten 2025. Der gemeinsame Filter verschlechterte in allen vier Paaren das Kontoergebnis gegenüber der jeweiligen Retest-Variante. Forschungsstand, Dynamik bleibt Referenz.
