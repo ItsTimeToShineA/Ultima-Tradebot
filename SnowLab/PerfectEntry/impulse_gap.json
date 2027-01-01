@@ -1,0 +1,134 @@
+[
+  {
+    "window": "rest",
+    "variant": "Dynamik",
+    "start": "2026-12-21",
+    "end": "2026-12-22",
+    "account": "EUR",
+    "trades": 0,
+    "win_pct": null,
+    "payoff": null,
+    "per_weekday": 0.0,
+    "dd": 0.0,
+    "net": 0.0,
+    "stressed_net": 0.0,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 0,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Modac2c7497ed36",
+    "archive": "57e8278862ec",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "rest",
+    "variant": "V2-00",
+    "start": "2026-12-21",
+    "end": "2026-12-22",
+    "account": "EUR",
+    "trades": 0,
+    "win_pct": null,
+    "payoff": null,
+    "per_weekday": 0.0,
+    "dd": 0.0,
+    "net": 0.0,
+    "stressed_net": 0.0,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 0,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Modcd7140b70bb6",
+    "archive": "6e6c233e0c37",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "rest",
+    "variant": "V2-31",
+    "start": "2026-12-21",
+    "end": "2026-12-22",
+    "account": "EUR",
+    "trades": 0,
+    "win_pct": null,
+    "payoff": null,
+    "per_weekday": 0.0,
+    "dd": 0.0,
+    "net": 0.0,
+    "stressed_net": 0.0,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 0,
+      "K6": 0,
+      "K7": 0,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Mod528af199647d",
+    "archive": "cd05d22293a0",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  }
+]

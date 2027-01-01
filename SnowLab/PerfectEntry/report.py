@@ -20,6 +20,8 @@ def write(second=False):
         html=html.replace("<section><table><tr>",'<p><a href="quality.html">K10 · Retest-Qualität im EUR-Portfolio</a></p><section><table><tr>',1)
     if not second and (HERE/"factors.html").exists():
         html=html.replace("<section><table><tr>",'<p><a href="factors.html">K10 · Einzelmerkmale und Kombinationen</a></p><section><table><tr>',1)
+    if not second and (HERE/"impulse.html").exists():
+        html=html.replace("<section><table><tr>",'<p><a href="impulse.html">Perfect Entry V2 · K10-Impulsvergleich</a></p><section><table><tr>',1)
     if not second and (HERE/"depth.html").exists():
         html=html.replace("<section><table><tr>",'<p><a href="depth.html">K10 · Kursverlauf, tiefere und spätere Retests</a></p><section><table><tr>',1)
     if not second and (HERE/"liquidity.html").exists():

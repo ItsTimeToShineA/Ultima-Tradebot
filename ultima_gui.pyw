@@ -303,11 +303,13 @@ class App(tk.Tk):
         head=tk.Frame(win,bg=BG);head.pack(fill='x',padx=16,pady=14)
         self.label(head,'V203  /  5.000 €  /  01.09.2025 – 11.12.2026',TEXT,13,True).pack(side='left')
         from SnowLab.V205 import view as learning_view
-        self.button(head,'Perfect Entry V1',lambda:os.startfile(ROOT/'SnowLab/PerfectEntry/report.html')).pack(side='right',padx=4)
         self.button(head,'V205 Lernlabor',lambda:learning_view.open_view(self),True).pack(side='right',padx=5)
         self.button(head,'Zeiträume',self.period_tests).pack(side='right',padx=5)
         self.button(head,'Versuchsbericht',lambda:os.startfile(ROOT/'SnowLab/Forschung.html')).pack(side='right',padx=6)
         self.button(head,'Studie zu K9 und K7',lambda:os.startfile(ROOT/'SnowLab/SNOW5-Bericht.html')).pack(side='right')
+        entries=tk.Frame(win,bg=BG);entries.pack(fill='x',padx=16,pady=4)
+        self.button(entries,'Perfect Entry V2',lambda:os.startfile(ROOT/'SnowLab/PerfectEntry/impulse.html')).pack(side='left',padx=4)
+        self.button(entries,'Perfect Entry V1',lambda:os.startfile(ROOT/'SnowLab/PerfectEntry/report.html')).pack(side='left',padx=4)
         self.label(win,'C++ mit M1-Daten   ·   MT5 mit echten Ticks und getrennten Hebelprofilen   ·   Archivierte Läufe   ·   Doppelklick öffnet das Profil',MUTE).pack(anchor='w',padx=18)
         cols=['Profil','Hebel','Faktor','Endsaldo €','Rendite %','Max. DD %','PF','Trades','Gewinner','Quote %','Paare','Nur C++','Nur MT5','Sperren']
         table=tk.Frame(win,bg=BG)
