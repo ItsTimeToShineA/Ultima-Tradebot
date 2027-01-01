@@ -1,0 +1,90 @@
+[
+  {
+    "window": "extended",
+    "variant": "Dynamik",
+    "start": "2026-12-21",
+    "end": "2026-12-22",
+    "account": "EUR",
+    "trades": 3,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.5,
+    "dd": 1.225617468876896,
+    "net": -6.79,
+    "stressed_net": -6.92,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 0,
+      "K6": 0,
+      "K7": 3,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 0,
+    "tag": "Modc3fe60892216",
+    "archive": "92d8fa9dd95a",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  },
+  {
+    "window": "extended",
+    "variant": "Liquiditaet",
+    "start": "2026-12-21",
+    "end": "2026-12-22",
+    "account": "EUR",
+    "trades": 3,
+    "win_pct": 0.0,
+    "payoff": null,
+    "per_weekday": 1.5,
+    "dd": 1.225617468876896,
+    "net": -6.79,
+    "stressed_net": -6.92,
+    "modules": {
+      "K0": 0,
+      "K1": 0,
+      "K2": 0,
+      "K3": 0,
+      "K4": 0,
+      "K5": 0,
+      "K6": 0,
+      "K7": 3,
+      "K8": 0,
+      "K9": 0,
+      "K10": 0,
+      "K11": 0,
+      "K12": 0
+    },
+    "new_signals": 1,
+    "tag": "Mod420aff16354d",
+    "archive": "7ae43fa4a7c0",
+    "payoff_R": null,
+    "retests": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "native": {
+      "n": 0,
+      "win": null,
+      "crv": null
+    },
+    "ages": {}
+  }
+]

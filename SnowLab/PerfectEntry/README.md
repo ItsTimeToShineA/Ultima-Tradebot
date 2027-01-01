@@ -33,3 +33,5 @@ K10 getrennt auswerten mit python -m SnowLab.PerfectEntry.split und python -m Sn
 Retest-Qualität: python -m SnowLab.PerfectEntry.quality und python -m SnowLab.PerfectEntry.quality_report. Zehn MT5-Läufe auf bekannten Mai- und Junidaten 2025. Der gemeinsame Filter verschlechterte in allen vier Paaren das Kontoergebnis gegenüber der jeweiligen Retest-Variante. Forschungsstand, Dynamik bleibt Referenz.
 
 Einzelmerkmale und Kombinationen: Module SnowLab.PerfectEntry.factors, confirm, factor_report und report in dieser Reihenfolge mit python -m starten. 40 ausgeführte Trades zur Vorprüfung, sechs Finalisten plus Kontrollen. Am 7. Juli 2022 bis 12:59 Uhr fehlten Sweep-Ausführungen. Der Juli 2025 gehört zu den bekannten Daten.
+
+Liquidität und Strukturbruch: Module SnowLab.PerfectEntry.liquidity, extended, liquidity_report und report mit python -m in dieser Reihenfolge ausführen. Die Dezemberwiederholung umfasst 21.12.2026 04:05 bis 22:58:58 Brokerzeit. Nur die vollständige Wiederholung zählt. Dynamik bleibt Referenz.

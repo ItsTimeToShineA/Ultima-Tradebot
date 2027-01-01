@@ -20,6 +20,8 @@ def write(second=False):
         html=html.replace("<section><table><tr>",'<p><a href="quality.html">K10 · Retest-Qualität im EUR-Portfolio</a></p><section><table><tr>',1)
     if not second and (HERE/"factors.html").exists():
         html=html.replace("<section><table><tr>",'<p><a href="factors.html">K10 · Einzelmerkmale und Kombinationen</a></p><section><table><tr>',1)
+    if not second and (HERE/"liquidity.html").exists():
+        html=html.replace("<section><table><tr>",'<p><a href="liquidity.html">K10 · Liquidität, Fehlausbruch, Strukturbruch und Retest</a></p><section><table><tr>',1)
     cols=["Stichprobe","Variante","Trades","Treffer %","CRV Geld","CRV in R","Trades/Werktag","Max. DD %","Netto","Kostenstress netto","Neue Signale"]
     html+="".join("<th>"+h+"</th>" for h in cols)+"</tr>"
     for r in rows:
